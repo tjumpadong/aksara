@@ -16,7 +16,7 @@ This document defines the phased delivery plan for Aksara, the exit criteria for
 | 5 | Evaluation automation | Reproducible benchmark runs and CI quality gates with stored baselines | Planned |
 | 6 | Operational hardening | Observability, runbooks, load tests, cost controls, and recovery drills | Planned |
 | 7 | Security validation | Threat-model tests, adversarial evaluation, dependency and secret scanning in CI | Planned |
-| 8 | Public showcase | Curated demo corpus, benchmark report, and architecture write-up suitable for public review | Planned |
+| 8 | Production launch | Reference corpus, benchmark report, and operational readiness review | Planned |
 
 ## Phase Details
 
@@ -77,11 +77,11 @@ Execute the full security test plan, dependency and secret scanning, and an exte
 
 Exit criteria: no unresolved high-severity findings; security gates enforced in CI.
 
-### Phase 8: Public Showcase
+### Phase 8: Production Launch
 
-Publish a synthetic demo corpus, a benchmark report with methodology, and architecture write-ups.
+Publish a synthetic reference corpus, a benchmark report with methodology, and operational readiness evidence.
 
-Exit criteria: a reviewer can reproduce the benchmark from the repository and understand the design without private context.
+Exit criteria: operational, security, and evaluation gates verified; the benchmark is reproducible from the repository.
 
 ## Milestones
 
@@ -93,7 +93,7 @@ Exit criteria: a reviewer can reproduce the benchmark from the repository and un
 | M4: First gated release | Phase 5 complete |
 | M5: Operationally ready | Phase 6 complete |
 | M6: Security reviewed | Phase 7 complete |
-| M7: Public release | Phase 8 complete |
+| M7: Production release | Phase 8 complete |
 
 ## Risks
 

@@ -4,7 +4,7 @@
 
 This directory is the authoritative documentation set for Aksara, an enterprise knowledge intelligence platform for Thai-English document retrieval and grounded answering. It records what the system must do, how it is intended to work, how it is secured, how its quality is measured, and how it will be operated.
 
-The documentation is written to be read by engineers, security reviewers, evaluators, and prospective collaborators. It is also the input for the technology research phase that follows repository initialization.
+The documentation is written to be read by engineers, security reviewers, evaluators, and operations reviewers. It is also the input for the technology research phase that follows repository initialization.
 
 ## Documentation Status
 

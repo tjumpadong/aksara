@@ -2,7 +2,7 @@
 
 ## Purpose
 
-This directory will hold synthetic example material for Aksara: a fictional document corpus, sample queries, and illustrative request and response payloads. It exists so that documentation, tests, and demos can use realistic content without exposing real enterprise data.
+This directory will hold synthetic example material for Aksara: a fictional document corpus, sample queries, and illustrative request and response payloads. It exists so that documentation, tests, and reference deployments can use realistic content without exposing real enterprise data.
 
 ## Current State
 
@@ -12,7 +12,7 @@ No examples exist yet. The repository is at a documentation baseline, and creati
 
 | Path | Purpose | Status |
 |---|---|---|
-| `corpus/` | Synthetic Thai and English documents for the fictional Varnethara Group | Planned |
+| `corpus/` | Synthetic Thai and English documents for the Varnethara Group | Planned |
 | `queries/` | Sample questions by language and stratum | Planned |
 | `payloads/` | Illustrative API requests and responses, with no real identifiers | Planned |
 | `evaluation/` | A small, non-authoritative sample of golden dataset records | Planned |
@@ -33,7 +33,7 @@ It will include:
 
 - Thai, English, and mixed-language documents.
 - Headings, numbered procedures, and tables.
-- At least two versions of one policy to demonstrate supersession.
+- At least two versions of one policy to exercise supersession.
 - A restricted document with a distinct ACL.
 - An unanswerable question set.
 - A prompt-injection document clearly marked as a test fixture.
@@ -44,7 +44,7 @@ It will include:
 2. No credentials, tokens, personal data, or production excerpts.
 3. Files are small enough for review and licensed for inclusion.
 4. Synthetic content is labeled as synthetic in the document metadata.
-5. Security fixtures are isolated from the demo corpus so that injection text is never served as legitimate guidance.
+5. Security fixtures are isolated from the reference corpus so that injection text is never served as legitimate guidance.
 
 ## Status
 

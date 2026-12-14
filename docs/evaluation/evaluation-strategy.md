@@ -62,7 +62,7 @@ Each record contains:
 
 ### Construction Process
 
-1. Draft queries from realistic employee tasks in the fictional Varnethara context.
+1. Draft queries from realistic employee tasks in the Varnethara Group operating context.
 2. Have a second person review for realism, ambiguity, and answerability.
 3. Retrieve candidate evidence and annotate relevance independently.
 4. Adjudicate disagreements and freeze the dataset version.

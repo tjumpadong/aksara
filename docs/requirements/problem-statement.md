@@ -6,7 +6,9 @@ This document explains the enterprise knowledge failures that motivate Aksara, t
 
 ## Context
 
-The initial business context is **Varnethara Group**, a fictional Thai transportation and energy enterprise. It operates urban rail stations, intercity terminals, and fuel-handling facilities. Its workforce is bilingual: Thai is the working language for most operational staff, while engineering, safety, and vendor documentation is frequently written in English. Some documents mix both languages in the same section.
+The initial business context is **Varnethara Group**, a Thai transportation and energy enterprise. It operates urban rail stations, intercity terminals, and fuel-handling facilities. Its workforce is bilingual: Thai is the working language for most operational staff, while engineering, safety, and vendor documentation is frequently written in English. Some documents mix both languages in the same section.
+
+The organization and its documents are fictional, created for this project. See the [repository disclaimer](../../README.md#disclaimer).
 
 The document estate includes:
 

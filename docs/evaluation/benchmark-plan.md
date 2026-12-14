@@ -20,7 +20,7 @@ The benchmark must answer:
 
 ## Corpus Profile
 
-The benchmark uses a synthetic corpus modeled on the fictional Varnethara Group.
+The benchmark uses a synthetic corpus modeled on the Varnethara Group operating context.
 
 | Attribute | Proposed initial value |
 |---|---|

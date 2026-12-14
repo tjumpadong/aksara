@@ -4,7 +4,7 @@
 
 Aksara is a bilingual Thai-English enterprise knowledge platform featuring intelligent document retrieval, grounded AI responses, document-level security, and continuous evaluation. It is built for enterprises whose operational truth is buried in documents: it ingests internal documentation, retrieves the right passages under document-level access control, and produces grounded answers with verifiable citations.
 
-> **Project status:** documentation baseline. The repository contains architecture, requirements, design, security, evaluation, and operations documentation only. No application code, infrastructure code, or technology selections exist yet. All product capabilities are marked `Planned` unless stated otherwise.
+> **Project status:** architecture and documentation phase. The repository contains the architecture, requirements, design, security, evaluation, and operations baseline. Implementation has not started, and product capabilities are marked `Planned` unless stated otherwise.
 
 ---
 
@@ -36,9 +36,9 @@ Enterprise knowledge is rarely missing. It is fragmented across policy documents
 
 Aksara addresses that reality. Employees ask a question in Thai, English, or a mixture of both. The platform resolves the question against an authorized subset of the enterprise corpus, retrieves candidate passages using lexical and semantic search, reranks them, and generates an answer that is limited to the retrieved evidence. Every answer carries citations that a reviewer can open and check. When the evidence is insufficient, the platform is expected to abstain rather than guess.
 
-The design targets a fictional Thai transportation and energy enterprise, **Varnethara Group**, which operates urban rail stations, intercity terminals, and fuel-handling facilities. Its document estate includes HR policies, employee handbooks, station operation manuals, standard operating procedures, fuel handling and safety regulations, emergency response procedures, and equipment maintenance documentation. This context keeps the requirements concrete without using any real organization's information.
+The initial enterprise context is **Varnethara Group**, a Thai transportation and energy enterprise that operates urban rail stations, intercity terminals, and fuel-handling facilities. Its document estate includes HR policies, employee handbooks, station operation manuals, standard operating procedures, fuel handling and safety regulations, emergency response procedures, and equipment maintenance documentation. This context keeps the requirements concrete without using any real organization's information. Varnethara Group and its documents are fictional; see the [Disclaimer](#disclaimer).
 
-Aksara is also an engineering showcase. The repository is intended to demonstrate how a production-grade retrieval-augmented generation (RAG) system is reasoned about: explicit boundaries, measurable quality, enforceable authorization, observable operations, and honest status reporting.
+Aksara is engineered as a production system rather than a prototype: explicit component boundaries, measurable retrieval and grounding quality, authorization enforced through the request path, observable operations, and honest status reporting. This repository is the engineering baseline for that system; implementation follows the roadmap.
 
 ## Problem Statement
 
@@ -314,9 +314,9 @@ aksara/
 | 5 | Evaluation automation | Reproducible benchmark runs and CI quality gates | Planned |
 | 6 | Operational hardening | Observability, runbooks, load tests, cost controls, disaster-recovery drills | Planned |
 | 7 | Security validation | Threat-model tests, adversarial evaluation, dependency and secret scanning in CI | Planned |
-| 8 | Public showcase | Curated demo corpus, architecture write-ups, benchmark report | Planned |
+| 8 | Production launch | Reference corpus, benchmark report, and operational readiness review | Planned |
 
-Phase 0 is the only phase with completed work. Its deliverable is documentation, not software.
+Phase 0 is complete. Its deliverable is the documentation and repository baseline, not a running service.
 
 ## Current Development Status
 
@@ -328,9 +328,9 @@ Phase 0 is the only phase with completed work. Its deliverable is documentation,
 | Technology selection | TBD | Research phase follows this baseline |
 | Infrastructure and CI | Planned | No workflows, IaC, containers, or cloud resources exist |
 | Evaluation harness | Planned | Methodology documented, no implementation |
-| Public demo | Planned | Requires a later phase |
+| Production service | Planned | Requires later phases and operational gates |
 
-This repository does not claim production readiness. There is no runnable service, no dataset, and no benchmark result at this stage.
+Aksara is not yet in production. There is no runnable service, no dataset, and no benchmark result at this stage.
 
 ## Future Expansion
 
@@ -364,9 +364,9 @@ Each expansion requires an ADR and an update to the threat model and evaluation 
 
 ## Disclaimer
 
-All organizations, people, documents, policies, stations, procedures, and operational details used as examples in this repository are fictional. **Varnethara Group** is an invented enterprise used to frame realistic requirements. No real company's confidential information is included or referenced.
+All organizations, people, documents, policies, stations, procedures, and operational details referenced in this repository are fictional. **Varnethara Group** is an invented enterprise used as the reference operating context. Any resemblance to an actual organization, person, or event is coincidental. No real company's confidential information is included or referenced.
 
-Any future sample corpus must remain synthetic. Do not add customer data, production documents, credentials, or personally identifiable information to this repository.
+This repository is an independent engineering project. Its documentation is provided for educational and evaluation purposes and does not constitute operational, safety, legal, or compliance advice. Any future sample corpus must remain synthetic. Do not add customer data, production documents, credentials, or personally identifiable information to this repository.
 
 ## License
 
