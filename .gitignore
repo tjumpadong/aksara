@@ -1,0 +1,94 @@
+# =============================================================================
+# Aksara .gitignore
+#
+# Security first: local environment files, credentials, and generated
+# artifacts must never be tracked. The repository is intended to be safe to
+# publish publicly.
+# =============================================================================
+
+# --- Environment and secrets -------------------------------------------------
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+*.keystore
+credentials.json
+secrets/
+.secrets/
+id_rsa*
+id_ed25519*
+id_ecdsa*
+
+# --- Cloud and CLI credentials -----------------------------------------------
+.aws/
+.azure/
+.config/gcloud/
+.kube/
+kubeconfig
+
+# --- Python artifacts (for future use) ---------------------------------------
+__pycache__/
+*.py[cod]
+*.pyo
+.venv/
+venv/
+.envrc
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.tox/
+.nox/
+*.egg-info/
+.eggs/
+.ipynb_checkpoints/
+
+# --- Node.js artifacts (for future frontend tooling) -------------------------
+node_modules/
+.next/
+.nuxt/
+.svelte-kit/
+.turbo/
+
+# --- IDE and operating system ------------------------------------------------
+.idea/
+.vscode/
+*.swp
+*.swo
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# --- Logs and temporary files ------------------------------------------------
+*.log
+logs/
+tmp/
+temp/
+*.tmp
+*.bak
+
+# --- Build, test, and generated artifacts ------------------------------------
+dist/
+build/
+coverage/
+htmlcov/
+.coverage
+.coverage.*
+generated/
+cache/
+*.tsbuildinfo
+
+# --- Infrastructure state (for future use) -----------------------------------
+*.tfstate
+*.tfstate.*
+.terraform/
+*.tfvars
+!*.tfvars.example
+crash.log
+
+# --- Local tooling and editor state ------------------------------------------
+.omo/
+.direnv/

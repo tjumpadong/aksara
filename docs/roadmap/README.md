@@ -1,0 +1,119 @@
+# Roadmap
+
+## Purpose
+
+This document defines the phased delivery plan for Aksara, the exit criteria for each phase, and the risks that could change the sequence. It is a plan, not a schedule commitment.
+
+## Phase Overview
+
+| Phase | Scope | Exit criteria | Status |
+|---|---|---|---|
+| 0 | Documentation baseline and repository initialization | Complete documentation set, secret-safe Git configuration, no code or stack | Implemented |
+| 1 | Architecture and technology research | Accepted ADRs for search, embeddings, chunking, reranking, queueing, authorization, evaluation, observability, and deployment | Planned |
+| 2 | Ingestion vertical slice | Synthetic Thai and English documents ingest, chunk, embed, index, and activate with version metadata | Planned |
+| 3 | Retrieval and authorization | Hybrid retrieval, fusion, reranking, and ACL enforcement meet initial quality and security targets | Planned |
+| 4 | Grounded answering | RAG orchestration, abstention, citation validation, and answer review pass quality gates | Planned |
+| 5 | Evaluation automation | Reproducible benchmark runs and CI quality gates with stored baselines | Planned |
+| 6 | Operational hardening | Observability, runbooks, load tests, cost controls, and recovery drills | Planned |
+| 7 | Security validation | Threat-model tests, adversarial evaluation, dependency and secret scanning in CI | Planned |
+| 8 | Public showcase | Curated demo corpus, benchmark report, and architecture write-up suitable for public review | Planned |
+
+## Phase Details
+
+### Phase 0: Documentation Baseline
+
+Deliverables: requirements, architecture, design, security, evaluation, operations, development, decisions, roadmap, governance files, and repository protections.
+
+Not delivered: application code, infrastructure, workflows, dependency installation, technology selection.
+
+### Phase 1: Architecture and Technology Research
+
+Questions to resolve:
+
+- Search backend and index topology.
+- Embedding and reranking models with measured Thai quality.
+- Thai-aware chunking strategy.
+- Queue and worker architecture.
+- Authorization policy model and enforcement implementation.
+- Evaluation harness and CI integration.
+- Observability backend and cost model.
+- Cloud platform, deployment topology, and residency.
+
+Exit criteria: each decision has an accepted ADR with evaluated options, trade-offs, and a validation plan.
+
+### Phase 2: Ingestion Vertical Slice
+
+Build the smallest end-to-end path: submit a synthetic document, process it, embed it, index it, and confirm it is retrievable with correct metadata.
+
+Exit criteria: idempotent processing, version metadata, ACL metadata, and a reproducible local setup.
+
+### Phase 3: Retrieval and Authorization
+
+Implement lexical and dense retrieval, fusion, reranking, and authorization filters. Evaluate on the golden dataset.
+
+Exit criteria: Recall@5 and MRR@10 targets met or a documented deviation; zero unauthorized retrieval in the adversarial suite.
+
+### Phase 4: Grounded Answering
+
+Implement context assembly, generation policy, abstention, and citation validation.
+
+Exit criteria: human-reviewed accuracy, grounding, citation accuracy, and abstention targets met on the benchmark.
+
+### Phase 5: Evaluation Automation
+
+Automate dataset versioning, benchmark execution, baseline comparison, and gate reporting.
+
+Exit criteria: a pull request that regresses quality is blocked automatically.
+
+### Phase 6: Operational Hardening
+
+Add dashboards, alerts, load testing, cost controls, runbooks, and recovery drills.
+
+Exit criteria: service-level objectives are measured; a recovery drill meets RTO and RPO.
+
+### Phase 7: Security Validation
+
+Execute the full security test plan, dependency and secret scanning, and an external review.
+
+Exit criteria: no unresolved high-severity findings; security gates enforced in CI.
+
+### Phase 8: Public Showcase
+
+Publish a synthetic demo corpus, a benchmark report with methodology, and architecture write-ups.
+
+Exit criteria: a reviewer can reproduce the benchmark from the repository and understand the design without private context.
+
+## Milestones
+
+| Milestone | Definition |
+|---|---|
+| M1: Decisions accepted | Phase 1 ADRs approved |
+| M2: First indexed document | Phase 2 complete |
+| M3: First grounded answer | Phase 4 complete |
+| M4: First gated release | Phase 5 complete |
+| M5: Operationally ready | Phase 6 complete |
+| M6: Security reviewed | Phase 7 complete |
+| M7: Public release | Phase 8 complete |
+
+## Risks
+
+| Risk | Impact | Mitigation |
+|---|---|---|
+| Thai retrieval quality below target | Product value reduced | Early model and chunking experiments; stratified evaluation |
+| Authorization complexity | Security exposure or delayed delivery | Simple policy model first; adversarial tests from day one |
+| Model cost or latency | Budget or UX failure | Provider abstraction; budgets; caching where safe |
+| Synthetic corpus unrealistic | Misleading benchmark | Diverse document structures; documented limitations |
+| Scope expansion | Delay and complexity | ADR-gated expansion; out-of-scope list |
+| Provider model drift | Silent quality change | Pinned versions; re-baseline on change |
+
+## Status Rules
+
+A phase is `Implemented` only when its exit criteria are verified with evidence. Documentation describing a phase does not move it to `In Progress`. The status of each capability is tracked in the [README](../../README.md) and updated in the pull request that delivers it.
+
+## Related Documents
+
+- [Requirements](../requirements/README.md)
+- [Architecture](../architecture/README.md)
+- [Decisions](../decisions/README.md)
+- [Evaluation strategy](../evaluation/evaluation-strategy.md)
+- [Deployment strategy](../operations/deployment-strategy.md)

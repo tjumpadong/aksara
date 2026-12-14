@@ -1,0 +1,78 @@
+# Aksara Documentation
+
+## Purpose
+
+This directory is the authoritative documentation set for Aksara, an enterprise knowledge intelligence platform for Thai-English document retrieval and grounded answering. It records what the system must do, how it is intended to work, how it is secured, how its quality is measured, and how it will be operated.
+
+The documentation is written to be read by engineers, security reviewers, evaluators, and prospective collaborators. It is also the input for the technology research phase that follows repository initialization.
+
+## Documentation Status
+
+| Area | Status | Notes |
+|---|---|---|
+| Repository baseline | Implemented | Structure, policies, and documentation conventions |
+| Requirements | Implemented | Problem, objectives, functional and non-functional requirements |
+| Architecture and design | Implemented | Conceptual design only; no implementation |
+| Security documentation | Implemented | Preliminary threat model and controls specification |
+| Evaluation documentation | Implemented | Strategy, metrics, and benchmark plan |
+| Operations documentation | Implemented | Initial runbook and recovery plans |
+| Architecture decisions | TBD | Template available; decisions not yet made |
+| Application code and infrastructure | Planned | Out of scope for this phase |
+
+## Navigation
+
+| Document set | Read this when you need to understand |
+|---|---|
+| [Architecture](architecture/README.md) | System boundaries, components, request and ingestion flows, security architecture |
+| [Requirements](requirements/README.md) | Why the platform exists, what it must do, and how success is measured |
+| [Design](design/README.md) | How ingestion, retrieval, RAG, authorization, evaluation, and observability are intended to work |
+| [Security](security/README.md) | Threats, data protection, and security verification |
+| [Evaluation](evaluation/README.md) | Evaluation layers, metric definitions, and benchmark methodology |
+| [Operations](operations/README.md) | Runbook, deployment strategy, and disaster recovery |
+| [Development](development/README.md) | Coding standards, Git workflow, and local setup expectations |
+| [Decisions](decisions/README.md) | ADR process, template, and the decisions that remain open |
+| [Roadmap](roadmap/README.md) | Phased delivery plan and exit criteria |
+
+## Documentation Conventions
+
+### Status labels
+
+Every capability, control, or process uses one of the following labels. A label describes the current repository, not an aspiration.
+
+| Label | Meaning |
+|---|---|
+| `Implemented` | Present and usable in this repository |
+| `In Progress` | Actively being produced, not yet complete |
+| `Planned` | Designed and accepted as future work, not started |
+| `Deprecated` | Retained for reference; superseded |
+| `TBD` | Not yet decided; requires research or approval |
+
+Documentation itself can be `Implemented` while the described capability is `Planned`. Read the label's subject carefully.
+
+### Writing rules
+
+- Technical documentation is written in English. Thai examples are included where they clarify bilingual behavior.
+- Headings form a meaningful hierarchy; each document begins with a short purpose statement.
+- Structured comparisons use tables. Processes and architectures use Mermaid diagrams.
+- Relative links connect related documents. Links are checked before a pull request is merged.
+- Status labels are used consistently and are never inflated.
+- Emojis and marketing language are not used.
+- Claims about performance, security, or quality are labeled as targets unless measured evidence is cited.
+
+### Diagram conventions
+
+Mermaid is the source format for diagrams. Conventions for node naming, layout, and accessibility are in [architecture/diagrams/README.md](architecture/diagrams/README.md).
+
+## Ownership and Change Process
+
+- Architecture documents are reviewed by the architecture owner before merge.
+- Security documents require review by the security owner.
+- Requirement changes that affect targets or scope require an ADR or an explicit decision record.
+- Any document describing a capability must state its status. When implementation begins, the status changes in the same pull request that delivers the capability.
+- Superseded content is marked `Deprecated` rather than silently deleted when it explains a past decision.
+
+## Related Documents
+
+- [Contributing guide](../CONTRIBUTING.md)
+- [Security policy](../SECURITY.md)
+- [Repository README](../README.md)

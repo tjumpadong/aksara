@@ -1,0 +1,68 @@
+# Architecture Documentation
+
+## Purpose
+
+This section describes the intended structure of Aksara: its boundaries, external actors, components, data flows, and security architecture. It is a conceptual architecture, written before technology selection, and deliberately avoids vendor-specific commitments.
+
+## Scope
+
+The architecture covers:
+
+- The asynchronous document ingestion path.
+- The synchronous query and answering path.
+- Shared identity, authorization, metadata, and audit services.
+- Evaluation and observability as first-class platform capabilities.
+
+It does not cover implementation details, deployment topology, or infrastructure configuration. Those follow from accepted ADRs and will be documented when decided.
+
+## Documents
+
+| Document | Purpose |
+|---|---|
+| [System overview](system-overview.md) | Boundaries, actors, responsibilities, and the high-level view |
+| [Components](components.md) | Responsibility, interfaces, and failure behavior of each major component |
+| [Data flow](data-flow.md) | Ingestion, query, authorization, evaluation, and deletion flows |
+| [Security architecture](security-architecture.md) | Authentication, authorization, isolation, protection, and auditability |
+| [Diagram conventions](diagrams/README.md) | How diagrams are written and maintained |
+
+## Architecture Principles
+
+1. **Separation of concerns.** Ingestion, retrieval, generation, authorization, and evaluation have distinct responsibilities and contracts.
+2. **Modular architecture.** Components communicate through explicit interfaces so that a backend, model, or provider can be replaced without redesigning the system.
+3. **Stateless query API where practical.** Request state lives in the request, the identity token, and durable stores, allowing horizontal scaling.
+4. **Asynchronous ingestion.** Document processing is queued, retryable, and idempotent; query latency is never coupled to ingestion work.
+5. **Explicit authorization boundaries.** Every access to documents or derived content passes through a policy enforcement point.
+6. **Retrieval before generation.** The generation stage receives only evidence that has passed authorization and relevance checks.
+7. **Grounded responses with verifiable citations.** Answers are limited to retrieved evidence, and citations are validated before the response is released.
+8. **Measurable quality.** Retrieval, grounding, citation, security, latency, and cost are evaluated against versioned datasets and targets.
+9. **Observable operations.** Every request is traceable across stages, and cost is attributable to a query and a component.
+10. **Secure by default.** Deny-by-default policies, encrypted transport, least-privilege identities, and no secrets in source control.
+
+## Architectural Style
+
+Aksara is organized as a modular service architecture rather than a single application:
+
+- A **query API** coordinates synchronous retrieval and generation.
+- **Ingestion workers** process documents asynchronously from a queue.
+- A **metadata and ACL store** is the system of record for document identity and permissions.
+- A **search and vector index** serves candidate retrieval and is treated as a derived, rebuildable store.
+- An **evaluation harness** exercises the same interfaces as production clients.
+
+This style supports independent scaling of ingestion and query traffic, isolates failure domains, and allows technology choices to differ per component. It also introduces distributed-systems obligations: idempotency, eventual consistency, retry policy, and observable message flow. Those obligations are documented in the design and operations sections.
+
+## Quality Attributes
+
+| Attribute | Architectural response |
+|---|---|
+| Security | Policy enforcement at retrieval and citation, tenant-scoped data access, audit trail, secret isolation |
+| Reliability | Asynchronous ingestion with retries and dead-letter handling; graceful degradation when the generation provider fails |
+| Scalability | Stateless query tier; independently scaled ingestion workers; index partitioning strategy to be decided |
+| Performance | Parallel lexical and dense retrieval; bounded candidate sets; reranking within a latency budget |
+| Maintainability | Explicit component contracts; ADR-backed decisions; provider abstractions at model boundaries |
+| Testability | Deterministic evaluation harness; fixtures for bilingual documents and adversarial queries |
+| Cost efficiency | Token and reranking budgets; caching where semantically safe; per-stage cost metrics |
+| Data consistency | Versioned documents; index rebuild from source; deletion propagated through a durable workflow |
+
+## Status
+
+All architecture content is `Planned` at the capability level. The documentation itself is `Implemented` as a baseline. No component exists in code.
