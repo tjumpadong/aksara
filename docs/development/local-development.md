@@ -2,102 +2,125 @@
 
 ## Purpose
 
-This document describes the intended local development workflow for Aksara. Because no technology stack has been selected, the concrete commands are `TBD`. The workflow below defines what must be true once implementation begins.
+This document describes how to run, test, and validate Aksara locally. The stack is recorded in [ADR-0011](../decisions/adr-0011-azure-technology-stack.md).
 
 ## Current State
 
-- No application code, dependency manifest, container definition, or local service exists.
-- No dependencies are installed by this repository.
-- The only runnable content is documentation and repository configuration.
+- A FastAPI service skeleton exists with configuration, structured JSON logging, request IDs, OpenTelemetry bootstrap, and a `/health` endpoint.
+- Unit tests cover configuration, health, request IDs, and the log format.
+- Ingestion, retrieval, generation, authorization, and evaluation remain `Planned`.
+- Local PostgreSQL and Azurite are defined in `compose.yaml`. Azure AI Search, Azure OpenAI, Service Bus, Document Intelligence, and Key Vault have no local emulators; use a fake or a sandbox subscription.
 
 ## Prerequisites
 
-The final prerequisites depend on the selected language and services. The following will be required in some form:
+| Capability | Requirement |
+|---|---|
+| Python | 3.12 |
+| Package manager | uv 0.11 or later |
+| Containers | Docker with Compose for local PostgreSQL and Azurite |
+| Cloud access | Azure CLI with a sandbox subscription, only when exercising Azure services |
+| Infrastructure | OpenTofu 1.10 or later, only for infrastructure work |
+| Git | Required |
 
-| Capability | Purpose | Status |
-|---|---|---|
-| Language runtime and package manager | Application and tooling | TBD |
-| Container runtime | Local dependencies such as search and metadata stores | TBD |
-| Git | Version control | Required |
-| Access to a development identity provider or local stub | Authentication testing | TBD |
-| Synthetic corpus | Ingestion and retrieval testing | Planned |
+## Setup
 
-## Setup Outline
+```bash
+git clone https://github.com/tjumpadong/aksara.git
+cd aksara
+cp .env.example .env
+```
 
-1. Clone the repository.
-2. Copy `.env.example` to `.env` and leave values empty until a local stack is documented.
-3. Install dependencies with the project's locked package manager command (`TBD`).
-4. Start local dependencies with the documented command (`TBD`).
-5. Load the synthetic corpus (`TBD`).
-6. Run the documented test and lint commands (`TBD`).
+Set a local-only PostgreSQL password in `.env`:
 
-No step may require a real credential or production endpoint. If a provider is needed for local work, use a sandbox account with least-privilege, non-production credentials stored outside the repository.
+```dotenv
+POSTGRES_PASSWORD=choose-a-local-password
+DATABASE_URL=postgresql://aksara:choose-a-local-password@localhost:5432/aksara
+```
+
+Install dependencies and start local services:
+
+```bash
+uv sync
+docker compose up -d postgres azurite
+uv run uvicorn aksara.main:app --reload
+```
+
+The API starts without cloud configuration. Cloud-backed features fail with a clear configuration error until their endpoints and identity are provided.
+
+Verify the service:
+
+```bash
+curl -i http://127.0.0.1:8000/health
+```
+
+The response reports the service name, environment, and version; the `X-Request-ID` header carries the correlation ID.
+
+## Commands
+
+| Check | Command |
+|---|---|
+| Install dependencies | `uv sync` |
+| Format | `uv run ruff format .` |
+| Lint | `uv run ruff check .` |
+| Type check | `uv run mypy` |
+| Unit tests | `uv run pytest` |
+| Run the API | `uv run uvicorn aksara.main:app --reload` |
+| Build the container | `docker build -t aksara:local .` |
+| Validate infrastructure | `tofu -chdir=infra init -backend=false && tofu -chdir=infra validate` |
+
+The same format, lint, type, and test commands run in CI. Integration, security, and benchmark commands will be added with those capabilities.
+
+## Azure Services
+
+`DefaultAzureCredential` authenticates to Azure services. Locally, sign in with an account that has the least-privilege role on a sandbox resource:
+
+```bash
+az login
+```
+
+Service keys are disabled in the infrastructure baseline, so a connection string or account key will not work. Use the sandbox subscription's Entra roles.
+
+Do not point a local environment at production data stores. Tests and fixtures use synthetic Thai and English content only.
 
 ## Environment Variables
 
-- `.env.example` lists provisional variable names.
+- `.env.example` is the source of truth for names. Copy it to `.env`.
+- Empty values are treated as unset.
 - `.env` is ignored and must never be committed.
-- Variable names will change as decisions are made; the example file is the source of truth for names.
-- Secrets are injected by the local environment, never hard-coded.
-- A missing required variable must fail at startup with a clear message.
-
-## Local Services
-
-The eventual local stack is expected to include:
-
-- The query API.
-- The ingestion worker.
-- A metadata store.
-- A search or vector index.
-- A queue.
-- A local identity stub or development tenant.
-
-Whether these run as containers, embedded processes, or remote development services is `TBD`. The choice must keep setup reproducible and must not require cloud credentials for core development.
+- Deployed environments use workload identity and Key Vault, not `.env` files.
+- A missing value fails when the feature that needs it is used, with an error that names the setting.
 
 ## Synthetic Data
 
 - All local data is synthetic.
 - Thai and English fixtures cover policy, procedure, safety, and maintenance document types.
-- Restricted and injection fixtures are included for security testing.
+- Restricted and injection fixtures are added with the security test suite.
 - Fixtures never contain real names, employee records, or production excerpts.
 - Corpus versions used for evaluation are recorded.
 
-## Testing Locally
-
-The intended commands are:
-
-| Check | Command |
-|---|---|
-| Format | `TBD` |
-| Lint | `TBD` |
-| Type check | `TBD` |
-| Unit tests | `TBD` |
-| Integration tests | `TBD` |
-| Security tests | `TBD` |
-| Benchmark smoke run | `TBD` |
-
-Tests that require a model provider must be skippable or runnable against a deterministic fake, so that contributors without provider access can still work.
-
 ## Debugging
 
-- Use correlation IDs to trace a request across services.
-- Debug logging must not print document content, query text, or tokens.
+- Use the `X-Request-ID` header to correlate a request across logs and traces.
+- Logs are JSON on stdout with timestamp, level, logger, message, and request ID.
+- Do not log document content, query text, prompts, completions, tokens, or personal data.
 - If content capture is unavoidable, use a local-only flag, synthetic data, and delete the output afterward.
-- Never point a local environment at production data stores.
 
 ## Common Problems
 
 | Symptom | Likely cause | Resolution |
 |---|---|---|
-| Startup fails on missing configuration | `.env` not created or required value absent | Follow the startup error; do not hard-code a secret |
-| Authentication fails locally | Identity stub not running or wrong issuer | Start the stub; verify issuer and audience |
-| Search returns nothing | Index not loaded or wrong index version | Load the synthetic corpus; check index alias |
-| Provider calls fail | Missing sandbox credential or quota | Use the fake provider or request sandbox access |
-| Tests pass locally but fail in CI | Environment or version drift | Align with the locked toolchain and CI configuration |
+| `docker compose up` fails with `set POSTGRES_PASSWORD` | The local password is absent | Set `POSTGRES_PASSWORD` in `.env` |
+| Startup fails on configuration | A required value for an enabled feature is absent | Follow the error; do not hard-code a secret |
+| PostgreSQL rejects the connection | Wrong URL or the container is not healthy | Check `docker compose ps` and the `DATABASE_URL` |
+| Azure calls fail with authentication errors | Not signed in or missing a role | Run `az login`; verify the sandbox role assignment |
+| Search returns nothing | Index not created or not loaded | Create and load the index; check `AZURE_SEARCH_INDEX_NAME` |
+| Tests pass locally but fail in CI | Toolchain drift | Use `uv sync --frozen` and the versions in `uv.lock` |
+| `tofu validate` cannot find providers | Not initialized | Run `tofu -chdir=infra init -backend=false` |
 
 ## Related Documents
 
 - [Coding standards](coding-standards.md)
 - [Git workflow](git-workflow.md)
+- [Infrastructure baseline](../../infra/README.md)
 - [Contributing](../../CONTRIBUTING.md)
 - [Security policy](../../SECURITY.md)

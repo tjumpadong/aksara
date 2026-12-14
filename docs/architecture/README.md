@@ -2,7 +2,7 @@
 
 ## Purpose
 
-This section describes the intended structure of Aksara: its boundaries, external actors, components, data flows, and security architecture. It is a conceptual architecture, written before technology selection, and deliberately avoids vendor-specific commitments.
+This section describes the intended structure of Aksara: its boundaries, external actors, components, data flows, and security architecture. It describes the conceptual architecture and keeps vendor-specific commitments in [ADR-0011](../decisions/adr-0011-azure-technology-stack.md). Component boundaries remain provider-neutral.
 
 ## Scope
 
@@ -13,7 +13,7 @@ The architecture covers:
 - Shared identity, authorization, metadata, and audit services.
 - Evaluation and observability as first-class platform capabilities.
 
-It does not cover implementation details, deployment topology, or infrastructure configuration. Those follow from accepted ADRs and will be documented when decided.
+It does not cover implementation details, deployment topology, or infrastructure configuration. Those follow from accepted ADRs; the platform stack is recorded in ADR-0011 and the infrastructure baseline in [infra/README.md](../../infra/README.md).
 
 ## Documents
 
@@ -65,4 +65,4 @@ This style supports independent scaling of ingestion and query traffic, isolates
 
 ## Status
 
-All architecture content is `Planned` at the capability level. The documentation itself is `Implemented` as a baseline. No component exists in code.
+All architecture content is `Planned` at the capability level. The documentation itself is `Implemented` as a baseline. The repository contains an API skeleton with a health endpoint, but no architecture component is implemented.

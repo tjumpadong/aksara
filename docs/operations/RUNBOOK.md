@@ -4,7 +4,7 @@
 
 This runbook defines the planned operational procedures for Aksara. It is written for an on-call engineer who needs to diagnose and contain an incident without guessing.
 
-All procedures are `Planned`. Commands, endpoints, dashboard links, and thresholds are `TBD` until the technology stack and deployment topology are selected.
+All procedures are `Planned`. The stack is selected in [ADR-0011](../decisions/adr-0011-azure-technology-stack.md), but no environment is deployed, so commands, endpoints, dashboard links, and thresholds remain `TBD`.
 
 ## Scope
 

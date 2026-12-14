@@ -4,7 +4,7 @@
 
 This directory is the authoritative documentation set for Aksara, an enterprise knowledge intelligence platform for Thai-English document retrieval and grounded answering. It records what the system must do, how it is intended to work, how it is secured, how its quality is measured, and how it will be operated.
 
-The documentation is written to be read by engineers, security reviewers, evaluators, and operations reviewers. It is also the input for the technology research phase that follows repository initialization.
+The documentation is written to be read by engineers, security reviewers, evaluators, and operations reviewers. It records the accepted platform stack and the decisions that remain open.
 
 ## Documentation Status
 
@@ -16,8 +16,8 @@ The documentation is written to be read by engineers, security reviewers, evalua
 | Security documentation | Implemented | Preliminary threat model and controls specification |
 | Evaluation documentation | Implemented | Strategy, metrics, and benchmark plan |
 | Operations documentation | Implemented | Initial runbook and recovery plans |
-| Architecture decisions | TBD | Template available; decisions not yet made |
-| Application code and infrastructure | Planned | Out of scope for this phase |
+| Architecture decisions | Implemented | ADR-0011 accepted; retrieval, chunking, reranking, authorization, and evaluation decisions remain open |
+| Application code and infrastructure | In Progress | FastAPI skeleton, container image, CI workflows, and OpenTofu baseline; product capabilities remain `Planned` |
 
 ## Navigation
 

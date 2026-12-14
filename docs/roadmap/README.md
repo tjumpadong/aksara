@@ -8,8 +8,8 @@ This document defines the phased delivery plan for Aksara, the exit criteria for
 
 | Phase | Scope | Exit criteria | Status |
 |---|---|---|---|
-| 0 | Documentation baseline and repository initialization | Complete documentation set, secret-safe Git configuration, no code or stack | Implemented |
-| 1 | Architecture and technology research | Accepted ADRs for search, embeddings, chunking, reranking, queueing, authorization, evaluation, observability, and deployment | Planned |
+| 0 | Documentation baseline and repository initialization | Complete documentation set and secret-safe Git configuration | Implemented |
+| 1 | Architecture and technology research | Accepted ADRs for search, embeddings, chunking, reranking, queueing, authorization, evaluation, observability, and deployment | In Progress |
 | 2 | Ingestion vertical slice | Synthetic Thai and English documents ingest, chunk, embed, index, and activate with version metadata | Planned |
 | 3 | Retrieval and authorization | Hybrid retrieval, fusion, reranking, and ACL enforcement meet initial quality and security targets | Planned |
 | 4 | Grounded answering | RAG orchestration, abstention, citation validation, and answer review pass quality gates | Planned |
@@ -30,14 +30,13 @@ Not delivered: application code, infrastructure, workflows, dependency installat
 
 Questions to resolve:
 
-- Search backend and index topology.
-- Embedding and reranking models with measured Thai quality.
+- Platform technology stack — accepted in [ADR-0011](../decisions/adr-0011-azure-technology-stack.md).
+- Search and embedding fit, measured on the golden dataset.
 - Thai-aware chunking strategy.
-- Queue and worker architecture.
+- Hybrid fusion and reranking approach.
 - Authorization policy model and enforcement implementation.
 - Evaluation harness and CI integration.
-- Observability backend and cost model.
-- Cloud platform, deployment topology, and residency.
+- Progressive delivery mechanism and environment topology details.
 
 Exit criteria: each decision has an accepted ADR with evaluated options, trade-offs, and a validation plan.
 

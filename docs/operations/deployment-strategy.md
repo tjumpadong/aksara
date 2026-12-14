@@ -4,7 +4,17 @@
 
 This document defines how Aksara will move from a code change to a production deployment with controlled risk. It covers environments, artifact promotion, configuration, migrations, progressive delivery, rollback, and release gates.
 
-Deployment technology is not selected. Commands, pipelines, and platform-specific controls are `TBD`.
+Deployment technology is selected in [ADR-0011](../decisions/adr-0011-azure-technology-stack.md). The progressive-delivery mechanism is still `TBD`.
+
+| Concern | Choice |
+|---|---|
+| Container registry | Azure Container Registry |
+| Orchestration | Azure Kubernetes Service |
+| Infrastructure as Code | OpenTofu |
+| CI/CD | GitHub Actions |
+| Telemetry | OpenTelemetry to Azure Monitor |
+
+The infrastructure baseline is described in [infra/README.md](../../infra/README.md). No environment has been deployed.
 
 ## Environments
 
@@ -33,11 +43,11 @@ Artifacts are promoted, not rebuilt. A rebuild invalidates the evidence gathered
 ## Configuration
 
 - Configuration is externalized and environment-specific.
-- Secrets come from managed identity or an approved secrets manager.
+- Secrets come from workload identity or Key Vault; application API keys are disabled in the baseline.
 - Configuration changes are versioned and reviewed like code.
 - A configuration hash is recorded with every deployment and evaluation run.
 - Model identifiers, prompt versions, and thresholds are configuration, not hidden defaults.
-- Environment variables follow the provisional names in [.env.example](../../.env.example); final names are TBD.
+- Environment variable names are defined in [.env.example](../../.env.example) and `src/aksara/config.py`.
 
 ## Database and Index Migrations
 
@@ -49,7 +59,7 @@ Artifacts are promoted, not rebuilt. A rebuild invalidates the evidence gathered
 
 ## Progressive Delivery
 
-The rollout mechanism is `TBD` and will be chosen with the platform. Requirements:
+The rollout mechanism is `TBD` (for example Argo Rollouts, Flagger, or a native AKS strategy). Requirements:
 
 - Route a small percentage of traffic to the new version first.
 - Compare error rate, latency, abstention rate, and citation validation failures against the baseline.
@@ -102,4 +112,4 @@ Before full traffic:
 
 ## Status
 
-All deployment practices are `Planned`. No pipeline, environment, or infrastructure exists in this repository.
+CI, container packaging, and the OpenTofu infrastructure baseline are `In Progress`. No environment has been deployed, no release has been promoted, and rollback has not been rehearsed. Product capabilities remain `Planned`.
