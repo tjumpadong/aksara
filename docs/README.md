@@ -65,6 +65,7 @@ Mermaid is the source format for diagrams. Conventions for node naming, layout, 
 
 ## Ownership and Change Process
 
+- Every change, including documentation, follows [AGENTS.md](../AGENTS.md): work happens on a non-`main` branch, a pull request targets `main`, and human review is mandatory before merge.
 - Architecture documents are reviewed by the architecture owner before merge.
 - Security documents require review by the security owner.
 - Requirement changes that affect targets or scope require an ADR or an explicit decision record.
@@ -73,6 +74,7 @@ Mermaid is the source format for diagrams. Conventions for node naming, layout, 
 
 ## Related Documents
 
+- [AI agent instructions](../AGENTS.md)
 - [Contributing guide](../CONTRIBUTING.md)
 - [Security policy](../SECURITY.md)
 - [Repository README](../README.md)
