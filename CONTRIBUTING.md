@@ -2,7 +2,7 @@
 
 ## Purpose
 
-This guide explains how to contribute to Aksara, what standards apply, and how to keep the repository safe for public viewing. The project is at a documentation baseline: contributions to documentation and repository configuration are welcome, while application implementation is intentionally deferred.
+This guide explains how to contribute to Aksara, what standards apply, and how to keep the repository safe for public viewing. The project is in its architecture and documentation phase: contributions to documentation and repository configuration are welcome, while application implementation is intentionally deferred.
 
 ## Before You Start
 
@@ -10,6 +10,19 @@ This guide explains how to contribute to Aksara, what standards apply, and how t
 2. Read the [documentation index](docs/README.md) and the section relevant to your change.
 3. Check [docs/decisions/README.md](docs/decisions/README.md) for decisions already made or still open.
 4. For security issues, follow [SECURITY.md](SECURITY.md). Do not open a public issue.
+
+## Mandatory Workflow
+
+`main` is protected. Every change, including documentation and configuration, must go through a short-lived branch and a pull request targeting `main`. Human review is mandatory.
+
+- Never commit or push directly to `main`.
+- Never force-push `main` or a shared branch.
+- Never approve or merge your own pull request.
+- Never enable auto-merge for your own pull request.
+- Do not treat passing checks as human approval.
+- After opening a pull request, stop and wait for an authorized human reviewer.
+
+These rules apply to human contributors and AI agents. The complete agent instruction set is in [AGENTS.md](AGENTS.md).
 
 ## What You Can Contribute Now
 
@@ -29,12 +42,12 @@ This guide explains how to contribute to Aksara, what standards apply, and how t
 ## Contribution Workflow
 
 1. Open an issue or discussion for anything beyond a small correction.
-2. Create a short-lived branch using the prefixes in [Git workflow](docs/development/git-workflow.md).
+2. Start from an up-to-date `main` and create a short-lived branch using the prefixes in [Git workflow](docs/development/git-workflow.md). Never work on `main`.
 3. Make the change with the smallest scope that solves the problem.
 4. Run the available checks. During the documentation phase, verify links and Mermaid syntax manually.
-5. Open a pull request using the template.
-6. Address review comments and keep the branch current with `main`.
-7. Squash merge after approval.
+5. Open a pull request targeting `main` using the template.
+6. Address review comments on the same branch and keep it current with `main`.
+7. An authorized human reviewer merges the pull request after approval. Authors and agents must not merge their own pull requests.
 
 ## Documentation Standards
 
@@ -88,6 +101,8 @@ Reviewers check:
 - Scope discipline: no unrelated edits, no premature implementation.
 - Clarity for a reader who is new to the project.
 
+Human approval is required before merge. Successful CI is not a substitute for human review. The author and any agent must not approve or merge their own pull request.
+
 A pull request that changes authorization, citation validation, or evaluation gates requires a second reviewer with the relevant expertise.
 
 ## Commit and Pull Request Conventions
@@ -96,6 +111,8 @@ A pull request that changes authorization, citation validation, or evaluation ga
 - Conventional Commits are used for release-affecting changes, for example `docs(security): clarify rotation procedure`.
 - Pull requests state what changed, why, how it was verified, and what security or documentation impact it has.
 - Keep pull requests reviewable in one sitting.
+- Do not rewrite or force-push shared branch history.
+- Agents must not approve, auto-merge, or merge their own pull requests.
 
 ## Code of Conduct Expectations
 
@@ -107,6 +124,7 @@ By contributing, you agree that your contribution is licensed under the [MIT Lic
 
 ## Related Documents
 
+- [AI agent instructions](AGENTS.md)
 - [Documentation index](docs/README.md)
 - [Git workflow](docs/development/git-workflow.md)
 - [Coding standards](docs/development/coding-standards.md)

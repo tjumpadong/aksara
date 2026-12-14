@@ -48,6 +48,7 @@
 
 ## Checklist
 
+- [ ] The branch is not `main`, and this pull request targets `main`.
 - [ ] The change is scoped to the stated goal and does not include unrelated edits.
 - [ ] Tests cover the changed behavior, including failure paths where relevant.
 - [ ] No secrets, credentials, production data, or personal data are included.
@@ -56,4 +57,6 @@
 - [ ] New dependencies are justified and reviewed.
 - [ ] Security-relevant changes have a second reviewer.
 - [ ] Commit messages follow the project convention.
-- [ ] I have read [CONTRIBUTING.md](../CONTRIBUTING.md) and [SECURITY.md](../SECURITY.md).
+- [ ] Known limitations are documented.
+- [ ] Human review has been requested; no agent will approve, auto-merge, or merge this pull request.
+- [ ] I have read [AGENTS.md](../AGENTS.md), [CONTRIBUTING.md](../CONTRIBUTING.md), and [SECURITY.md](../SECURITY.md).

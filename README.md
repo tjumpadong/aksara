@@ -238,6 +238,7 @@ The decision process, evaluation criteria, and proposed ADR list are in [docs/de
 ```text
 aksara/
 ├── README.md
+├── AGENTS.md
 ├── LICENSE
 ├── CONTRIBUTING.md
 ├── SECURITY.md
@@ -360,6 +361,7 @@ Each expansion requires an ADR and an update to the threat model and evaluation 
 | [Decisions](docs/decisions/README.md) | ADR process, template, and proposed decisions |
 | [Roadmap](docs/roadmap/README.md) | Phased delivery plan |
 | [Contributing](CONTRIBUTING.md) | Contribution workflow and documentation standards |
+| [AI agent instructions](AGENTS.md) | Mandatory pull-request workflow and engineering rules for agents |
 | [Security policy](SECURITY.md) | Vulnerability reporting and secret-handling rules |
 
 ## Disclaimer

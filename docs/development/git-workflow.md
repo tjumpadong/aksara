@@ -4,11 +4,13 @@
 
 This document defines how changes move from a local branch to the main branch and to a release. The workflow favors small, reviewable changes and a linear, auditable history.
 
+`main` is protected. Direct commits and pushes to `main` are prohibited. Every change goes through a short-lived branch, a pull request targeting `main`, and human review.
+
 ## Branching Model
 
 Aksara uses trunk-based development with short-lived branches.
 
-- `main` is always releasable.
+- `main` is protected, always releasable, and updated only through reviewed pull requests.
 - Feature branches live for days, not weeks.
 - Long-running work is split behind explicit contracts or feature flags, not a permanent branch.
 - Release tags are created from `main` after gates pass.
@@ -17,11 +19,12 @@ Aksara uses trunk-based development with short-lived branches.
 
 | Prefix | Use |
 |---|---|
-| `feat/` | New capability |
+| `feature/` | New capability |
 | `fix/` | Defect correction |
 | `docs/` | Documentation only |
 | `refactor/` | Behavior-preserving restructure |
 | `test/` | Test additions or corrections |
+| `infra/` | Infrastructure and deployment changes |
 | `chore/` | Tooling, dependencies, repository maintenance |
 | `security/` | Security hardening or remediation |
 
@@ -58,11 +61,13 @@ A pull request states:
 - Prefer pull requests under roughly 400 changed lines, excluding generated files and documentation moves.
 - A pull request that changes authorization, citation validation, or evaluation gates requires a second reviewer with the relevant expertise.
 - Reviewers check behavior, tests, security, and documentation, not only style.
-- Approval does not transfer responsibility: the author confirms checks pass before merge.
+- Human review is mandatory. The author and any agent must not approve or merge their own pull request.
+- Passing checks do not replace human approval.
+- Approval does not transfer responsibility: the author confirms checks pass before requesting review.
 
 ### Merge strategy
 
-Squash merge by default to keep `main` linear. The squash commit message follows the Conventional Commits format. Merge commits are allowed only when preserving a meaningful branch structure is necessary and approved.
+Squash merge by default after human approval to keep `main` linear. The squash commit message follows the Conventional Commits format. Merge commits are allowed only when preserving a meaningful branch structure is necessary and approved. Only an authorized human reviewer merges; agents never merge.
 
 ## Required Checks
 
@@ -75,7 +80,7 @@ Before merge:
 - Secret and dependency scans pass once implemented.
 - Evaluation gates pass for changes that affect retrieval, prompting, or models.
 
-Checks are never bypassed by force-merging. A failing check is fixed or the change is withdrawn.
+Checks are never bypassed by force-merging. A failing check is fixed or the change is withdrawn. Passing checks do not replace human approval.
 
 ## Releases
 
@@ -110,11 +115,13 @@ If a secret is committed, stop, revoke it, follow [SECURITY.md](../../SECURITY.m
 
 - Annotated tags are used for releases.
 - History is not rewritten on shared branches except for an authorized security remediation.
-- Force pushes to `main` are prohibited.
+- Force pushes to `main` and shared branches are prohibited.
+- Agents must not rewrite shared history or bypass branch protection.
 - Signed commits and tags are `Planned`.
 
 ## Related Documents
 
+- [AI agent instructions](../../AGENTS.md)
 - [Contributing](../../CONTRIBUTING.md)
 - [Coding standards](coding-standards.md)
 - [Deployment strategy](../operations/deployment-strategy.md)
