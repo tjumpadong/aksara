@@ -2,14 +2,15 @@
 
 ## Purpose
 
-This directory contains automated tests for Aksara. The baseline covers configuration, the health endpoint, request IDs, and structured logging.
+This directory contains automated tests for Aksara. The baseline covers configuration, the health and readiness endpoints, request IDs, structured logging, API error envelopes, migration definitions, and PostgreSQL persistence.
 
 ## Current State
 
 - pytest 9 is configured in `pyproject.toml`.
-- Unit tests cover settings, health, request IDs, JSON log format, schema validation, document parsing, chunking, retrieval result handling, citation mapping, abstention, and typed mock-adapter failures.
+- Unit tests cover settings validation, health, readiness, request IDs, the JSON log format, API error envelopes, migration pairing/ordering, schema validation, document parsing, chunking, retrieval result handling, citation mapping, abstention, and typed mock-adapter failures.
 - The MVP test foundation provides synthetic Thai/English/mixed PDF and text documents, retrieval fixtures, mock adapters, reusable builders, and temporary test data helpers under `tests/support/` and `tests/fixtures/`.
 - `tests/integration/` adds contract-level ingestion-to-retrieval, retrieval-to-answer, empty-retrieval, citation-validation, invalid-document, provider-failure, authorization-boundary, and end-to-end API workflow tests using deterministic fakes and a test-only API workflow harness. Production API handlers, capture storage, and authorization-policy modules remain `Planned`; the harness is not production code.
+- Integration tests in `tests/integration/` also exercise PostgreSQL migrations and the document/version/chunk repositories against a disposable database. They are skipped unless `AKSARA_TEST_DATABASE_URL` is set; see [local development](../docs/development/local-development.md).
 - `tests/evaluation/` tests the versioned smoke dataset loader, metric calculations, runner repeatability/replay, incomplete-run handling, security exposure detection, HTTP capture join, and CLI. The evaluation package lives in `src/aksara/evaluation/` with dataset artifacts under `evaluation/`.
 - The foundation uses the shared contracts in `src/aksara/domain/` and `src/aksara/interfaces/` and follows the MVP decision ADRs. Test-only fixture container schemas live in `tests/support/models.py`; reference helpers, the reference chunker, and integration harnesses are documented provisional utilities, not production implementations. See [fixtures/README.md](fixtures/README.md).
 - Performance and production security-adapter suites do not exist yet. See [evaluation methodology](../docs/evaluation/methodology.md).
