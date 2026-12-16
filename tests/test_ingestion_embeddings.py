@@ -197,7 +197,7 @@ def test_azure_openai_provider_from_settings_uses_configured_dimensions() -> Non
     client = _FakeOpenAIClient(response)
     settings = Settings(
         azure_openai_endpoint="https://example.openai.azure.com",
-        aksara_embedding_dimensions=2,
+        embedding_dimensions=2,
     )
 
     provider = AzureOpenAIEmbeddingProvider.from_settings(settings, client=client)

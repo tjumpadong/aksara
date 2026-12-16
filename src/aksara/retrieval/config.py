@@ -71,15 +71,15 @@ class RetrievalConfig:
     def from_settings(cls, settings: Settings) -> Self:
         """Build retrieval configuration from application settings."""
         return cls(
-            business_timezone=settings.aksara_business_timezone,
-            thai_tokenizer_engine=settings.aksara_thai_tokenizer_engine,
-            embedding_dimensions=settings.aksara_embedding_dimensions,
-            search_candidate_limit=settings.aksara_search_candidate_limit,
-            search_rerank_min_score=settings.aksara_search_rerank_min_score,
-            retrieval_result_limit=settings.aksara_retrieval_result_limit,
-            search_timeout_seconds=settings.aksara_search_timeout_seconds,
-            search_max_retries=settings.aksara_search_max_retries,
-            embedding_timeout_seconds=settings.aksara_embedding_timeout_seconds,
-            embedding_max_retries=settings.aksara_embedding_max_retries,
+            business_timezone=settings.business_timezone,
+            thai_tokenizer_engine=settings.thai_tokenizer_engine,
+            embedding_dimensions=settings.embedding_dimensions,
+            search_candidate_limit=settings.search_candidate_limit,
+            search_rerank_min_score=settings.search_rerank_min_score,
+            retrieval_result_limit=settings.retrieval_result_limit,
+            search_timeout_seconds=settings.search_timeout_seconds,
+            search_max_retries=settings.search_max_retries,
+            embedding_timeout_seconds=settings.embedding_timeout_seconds,
+            embedding_max_retries=settings.embedding_max_retries,
             index_name=settings.azure_search_index_name,
         )
