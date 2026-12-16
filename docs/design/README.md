@@ -6,6 +6,8 @@ This section explains how the major capabilities of Aksara are intended to work.
 
 The designs are conceptual. They define behavior and constraints without committing to a programming language, framework, vendor, or deployment topology. All capabilities are `Planned`.
 
+For the MVP, the shared contracts in [`docs/contracts`](../contracts/README.md) and the implementation-ready [MVP specifications](../specifications/README.md) take precedence where a target design describes excluded or deferred behavior (for example DOCX/HTML/Markdown, malware scanning, per-document ACLs, streaming, or runtime semantic entailment). See [Implementation readiness](../development/implementation-readiness.md).
+
 ## Documents
 
 | Document | Scope |

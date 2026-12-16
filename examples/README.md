@@ -6,7 +6,7 @@ This directory will hold synthetic example material for Aksara: a fictional docu
 
 ## Current State
 
-No examples exist yet. The repository is at a documentation baseline, and creating a corpus before the ingestion format and evaluation design are settled would produce material that quickly becomes stale.
+No examples exist yet. The MVP document formats, ingestion behavior, and evaluation approach are accepted (PDF/UTF-8 TXT; see [ADR-0012](../docs/decisions/adr-0012-mvp-scope-and-document-support.md), [ADR-0013](../docs/decisions/adr-0013-ingestion-lifecycle-and-metadata.md), and [ADR-0008](../docs/decisions/adr-0008-evaluation-framework.md)); the synthetic corpus and sample payloads remain `Planned`.
 
 ## Planned Contents
 

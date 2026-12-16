@@ -6,11 +6,13 @@ This document defines how Aksara classifies, handles, retains, and deletes data.
 
 All controls are `Planned`; this is a specification, not evidence of implementation.
 
+**MVP alignment.** The shared MVP contract accepts classifications `Internal`, `Confidential`, and `Restricted` only; `Public` in the target table below is not accepted in the MVP ([ADR-0012](../decisions/adr-0012-mvp-scope-and-document-support.md)). MVP authorization uses the classification/department/role-group matrix in [ADR-0007](../decisions/adr-0007-document-authorization.md), not per-document ACL fields, site scope, or tenant isolation (Q5). Malware scanning and OCR are excluded (Q1/Q7); deletion semantics remain internal with no HTTP endpoint (Q3).
+
 ## Data Classification
 
 | Classification | Description | Typical examples | Handling intent |
 |---|---|---|---|
-| `Public` | Approved for external release | Public schedules, published notices | Standard protection; still access-controlled by default |
+| `Public` | Approved for external release | Public schedules, published notices | Target design only; not in the MVP contract or accepted metadata |
 | `Internal` | Available to all employees | General HR guidance, station directories | Authenticated access; no external sharing |
 | `Confidential` | Restricted to a department, role, or site | Operational procedures, maintenance records | Explicit ACL; minimized retrieval; restricted telemetry |
 | `Restricted` | Highly sensitive, need-to-know | Investigation reports, safety incidents, personal data | Explicit grants, audit review, exclusion from broad evaluation |

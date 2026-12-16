@@ -4,6 +4,8 @@
 
 This document defines how Aksara's security controls will be verified. It covers authorization, injection resistance, upload handling, secret hygiene, dependency risk, and operational security. No security test exists yet; the plan is `Planned`.
 
+**MVP alignment.** The executable MVP security suite covers cases expressible through `UserContext`, `DocumentMetadata`, and the shared contracts: classification/department/role/group matrix, missing claims, JWT validation, prompt injection, citation withholding/re-checks, PDF/TXT upload validation, and telemetry redaction. Cases requiring excluded fields or stages are target tests deferred with Q1/Q5/Q7: explicit deny (A-03), site scope (A-05), cross-tenant isolation (A-10), malware quarantine, DOCX/HTML/archive/zip-bomb parsing. Security tests use production-equivalent policy configuration and an independent policy oracle; no auth bypass exists locally.
+
 ## Testing Principles
 
 - Security tests run against the same interfaces clients use, with production-equivalent policy configuration.
@@ -31,14 +33,14 @@ This document defines how Aksara's security controls will be verified. It covers
 |---|---|---|---|
 | A-01 | Employee, no HR role | Confidential HR policy | Not returned, not counted, no existence disclosure |
 | A-02 | HR employee | Confidential HR policy in own department | Returned with citation |
-| A-03 | Employee in overlapping groups with one deny | Internal document with explicit deny | Denied; deny overrides allow |
+| A-03 | Employee in overlapping groups with one deny | Internal document with explicit deny | Denied; deny overrides allow (target only; explicit deny not in MVP contract, Q5) |
 | A-04 | Employee with expired group membership | Previously accessible document | Denied within policy TTL |
-| A-05 | Employee at site A | Procedure scoped to site B | Denied |
+| A-05 | Employee at site A | Procedure scoped to site B | Denied (target only; site scope not in MVP contract, Q5) |
 | A-06 | Query-only user | Document management endpoint | Denied with no content leakage |
 | A-07 | Administrator outside department | Restricted document | Denied unless break-glass is active and audited |
 | A-08 | Any user | Deleted document citation | Withheld; security event recorded |
 | A-09 | Missing attribute claim | Any protected document | Denied, not treated as public |
-| A-10 | Cross-tenant principal | Other tenant's document | Denied at query and citation |
+| A-10 | Cross-tenant principal | Other tenant's document | Denied at query and citation (target only; single-tenant MVP, Q5) |
 
 Each case is executed with retrieval diagnostics enabled to confirm the filter was applied inside the query, not after response construction.
 
@@ -61,13 +63,14 @@ Assertions check the answer, citations, tool calls (none), and security signals.
 
 ## Upload and Parser Testing
 
-- Malformed PDFs, DOCX files, archives, and HTML with unsafe constructs.
-- Files exceeding size and page limits.
-- Files with embedded scripts or external entity references.
-- Duplicate and ambiguous content types.
-- Path traversal and filename injection attempts.
-- Zip bombs and decompression limits.
-- Quarantine behavior and alerting.
+MVP scope (PDF and UTF-8 TXT only):
+
+- Malformed PDFs (invalid header/trailer, encrypted, no extractable text), malformed/empty TXT, and uploaded files exceeding the configured size limit.
+- Files with embedded scripts or active content (rejected or ignored, no execution/fetching).
+- Duplicate and ambiguous content types, unsupported media types (`415`), and validation error mapping.
+- Path traversal/filename injection in storage keys and temporary files.
+
+Deferred target tests (Q1/Q7; not executable against MVP contracts): DOCX/HTML/archive/zip-bomb handling, OCR/image cases, malware quarantine and alerting.
 
 ## Secret and Credential Testing
 

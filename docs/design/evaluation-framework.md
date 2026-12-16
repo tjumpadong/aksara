@@ -4,13 +4,15 @@
 
 The evaluation framework makes quality claims falsifiable. It defines how datasets are versioned, how runs are executed and recorded, how metrics are computed per layer, and how results become release gates.
 
+**MVP alignment.** [ADR-0008](../decisions/adr-0008-evaluation-framework.md) and the [evaluation specification](../specifications/evaluation.md) define the MVP: an offline, deterministic Python harness sends queries through the production `POST /api/v1/questions` endpoint and joins server-side evaluation capture by `X-Request-ID` (candidate IDs/ranks/scores, degraded flags, stage timings, filter hash). There is no public evaluation/diagnostics endpoint and no CI quality gate in the MVP; gate reports are manual and security cases are reported separately. Retrieval profiles are selected by server-side deployment configuration, not request parameters. Capture/report storage and retention remain open question Q11.
+
 ## Responsibilities
 
 - Maintain versioned golden datasets and judgments.
 - Execute reproducible runs against a pinned corpus and configuration.
 - Compute retrieval, reranking, generation, grounding, citation, security, performance, and cost metrics.
 - Compare results with a baseline and flag regressions.
-- Produce reports suitable for review and CI gates.
+- Produce reports suitable for manual review; CI gate automation is deferred beyond the MVP (Q11).
 - Keep evaluation data separate from production data.
 
 ## Inputs and Outputs

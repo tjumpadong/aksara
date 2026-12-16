@@ -7,8 +7,9 @@ This document describes how to run, test, and validate Aksara locally. The stack
 ## Current State
 
 - A FastAPI service skeleton exists with configuration, structured JSON logging, request IDs, OpenTelemetry bootstrap, and a `/health` endpoint.
-- Unit tests cover configuration, health, request IDs, and the log format.
-- Ingestion, retrieval, generation, authorization, and evaluation remain `Planned`.
+- Baseline unit tests cover configuration, health, request IDs, and the log format.
+- Shared MVP contracts, synthetic fixtures, mock adapters, and initial contract tests exist under `src/aksara/` and `tests/`.
+- Ingestion, retrieval, generation, authorization, and evaluation remain `Planned`; see [implementation readiness](implementation-readiness.md) for blockers and workstream boundaries.
 - Local PostgreSQL and Azurite are defined in `compose.yaml`. Azure AI Search, Azure OpenAI, Service Bus, Document Intelligence, and Key Vault have no local emulators; use a fake or a sandbox subscription.
 
 ## Prerequisites

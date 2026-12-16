@@ -2,13 +2,13 @@
 
 ## Purpose
 
-This directory will hold repository automation: validation, local setup helpers, corpus generation, benchmark orchestration, and operational utilities. It is empty because no toolchain or runtime has been selected.
+This directory will hold repository automation: validation, local setup helpers, corpus generation, benchmark orchestration, and operational utilities. Python 3.12 with uv is the selected repository toolchain (ADR-0011, coding standards); no automation scripts have been committed yet.
 
 ## Current State
 
-- No scripts exist.
-- No dependencies are installed.
-- Documentation validation is performed manually during initialization.
+- No scripts exist yet.
+- The application and infrastructure baseline, shared contracts, and test foundation exist.
+- Documentation validation is currently performed manually; link and diagram checks are `Planned`.
 
 ## Planned Scripts
 
@@ -36,7 +36,7 @@ This directory will hold repository automation: validation, local setup helpers,
 
 ## Language and Tooling
 
-Script language, shebang conventions, and linting are `TBD`. The choice should favor the repository's primary language or a portable shell with strict error handling.
+Repository scripts use the selected Python 3.12 toolchain and uv where practical (ADR-0011, [coding standards](../docs/development/coding-standards.md)); a portable shell may be used for minimal wrappers with strict error handling. Script conventions and linting remain `Planned` until the first scripts are added.
 
 ## Status
 

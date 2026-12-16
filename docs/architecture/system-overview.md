@@ -110,18 +110,15 @@ The two paths meet at the index and the metadata store. Index writes are derived
 - Retrieved documents are untrusted input and may contain prompt injection attempts.
 - The platform must be operable by a small team; complexity must be justified by a requirement.
 
-## Open Decisions
+## Accepted Decisions and Remaining Open Items
 
-The following decisions materially shape this overview and are not yet made:
+The platform decisions that shape this overview are accepted:
 
-- Search backend and index topology.
-- Embedding and reranking models, including Thai quality.
-- Chunking strategy for Thai procedure documents.
-- Queue and worker architecture.
-- Authorization policy model and enforcement points.
-- Cloud platform, deployment topology, and residency.
+- Platform stack, search backend, queue/worker architecture, observability, and deployment foundation in [ADR-0011](../decisions/adr-0011-azure-technology-stack.md).
+- Thai-aware chunking, hybrid retrieval, reranking, authorization policy, and evaluation harness in [ADR-0003](../decisions/adr-0003-thai-aware-chunking.md), [ADR-0004](../decisions/adr-0004-hybrid-retrieval.md), [ADR-0005](../decisions/adr-0005-reranking-approach.md), [ADR-0007](../decisions/adr-0007-document-authorization.md), and [ADR-0008](../decisions/adr-0008-evaluation-framework.md).
+- MVP scope, ingestion lifecycle, RAG/citations, and security baseline in [ADR-0012](../decisions/adr-0012-mvp-scope-and-document-support.md) through [ADR-0015](../decisions/adr-0015-mvp-security-baseline.md).
 
-Each is tracked in [../decisions/README.md](../decisions/README.md).
+Remaining items are model/quality validation, production hardening, and future contract extensions in [Open Questions](../decisions/open-questions.md). The MVP narrows this target view per [MVP scope specification](../specifications/mvp-scope.md).
 
 ## Related Documents
 

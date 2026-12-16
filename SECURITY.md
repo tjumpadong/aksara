@@ -4,7 +4,7 @@
 
 This document states how to report security issues in Aksara and the rules every contributor must follow to keep credentials and confidential data out of the repository. It applies to the repository and to any future deployment.
 
-Aksara is currently a documentation baseline. There is no runnable service and no supported release.
+Aksara is currently a documentation baseline plus an application and infrastructure skeleton. The FastAPI skeleton serves `/health`; product capabilities are not implemented and there is no supported release.
 
 ## Supported Versions
 

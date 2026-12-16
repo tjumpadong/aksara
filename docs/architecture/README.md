@@ -15,6 +15,8 @@ The architecture covers:
 
 It does not cover implementation details, deployment topology, or infrastructure configuration. Those follow from accepted ADRs; the platform stack is recorded in ADR-0011 and the infrastructure baseline in [infra/README.md](../../infra/README.md).
 
+**MVP alignment.** The architecture documents describe the broader target platform. The MVP scope is narrowed by [ADR-0012](../decisions/adr-0012-mvp-scope-and-document-support.md), [ADR-0013](../decisions/adr-0013-ingestion-lifecycle-and-metadata.md), and the [MVP specifications](../specifications/README.md); where a document in this section describes excluded features (for example DOCX/HTML/Markdown, malware scanning, update/delete APIs, per-document ACLs, site scope, or multi-tenancy), the shared contracts and MVP specifications take precedence. See [Implementation readiness](../development/implementation-readiness.md).
+
 ## Documents
 
 | Document | Purpose |
@@ -54,7 +56,7 @@ This style supports independent scaling of ingestion and query traffic, isolates
 
 | Attribute | Architectural response |
 |---|---|
-| Security | Policy enforcement at retrieval and citation, tenant-scoped data access, audit trail, secret isolation |
+| Security | Policy enforcement at retrieval and citation, document-level authorization (single-tenant MVP), audit trail, secret isolation |
 | Reliability | Asynchronous ingestion with retries and dead-letter handling; graceful degradation when the generation provider fails |
 | Scalability | Stateless query tier; independently scaled ingestion workers; index partitioning strategy to be decided |
 | Performance | Parallel lexical and dense retrieval; bounded candidate sets; reranking within a latency budget |

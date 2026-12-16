@@ -4,6 +4,8 @@
 
 This document defines how Aksara decides whether a principal may read a document, retrieve its chunks, or receive a citation to it. Authorization is deny-by-default and enforced at multiple points in the request path.
 
+**MVP alignment.** The MVP implements the contract-aligned subset in [ADR-0007](../decisions/adr-0007-document-authorization.md) and the [security specification](../specifications/security.md): `UserContext` roles/groups/department from the validated JWT and document `classification` plus `department`/effective dates. Tenant, site scope, explicit deny, per-document grants, directory lookups, and permission caches are target-design extensions not present in the MVP contract (Q5). No per-request authorization decision cache exists in the MVP.
+
 ## Responsibilities
 
 - Resolve a principal's effective attributes from trusted identity claims.
@@ -87,9 +89,9 @@ flowchart LR
 4. **Citation.** Re-evaluate cited documents before the response is released. A failure is a security event.
 5. **Document operations.** Check ownership and administrative role on every mutation.
 
-## Conceptual ACL Shape
+## Conceptual ACL Shape (target design, not in MVP contract)
 
-The exact schema is TBD, but the model requires:
+The exact schema is TBD for a future contract extension; the MVP uses only `UserContext` and `DocumentMetadata` fields. The target model requires:
 
 | Field | Purpose |
 |---|---|
@@ -109,10 +111,9 @@ ACLs are authoritative in metadata. The search index stores references and the a
 
 ## Caching and Propagation
 
-- Effective permissions are cached with a short TTL. The TTL is a security and performance trade-off, recorded as a decision.
-- Permission changes increment a policy version. Caches keyed to an older policy version are invalid.
-- Revocation must be effective within the configured TTL; the target is documented in the non-functional requirements.
-- Retrieval filters include policy version where the backend supports it.
+**MVP.** Authorization decisions and effective permissions are not cached per request. Claims are taken from the validated token on every request; metadata/state is fetched fresh for post-retrieval and citation re-checks; only JWKS keys are cached, for at most 300 seconds (`AKSARA_AUTH_JWKS_CACHE_SECONDS`). Role/group/department changes take effect when the identity provider reissues the token (target access-token lifetime <= 15 minutes).
+
+**Target design (not MVP).** Effective permissions may be cached with a short TTL, policy-versioned caches invalidated on change, and retrieval filters may include policy version where supported.
 
 ## Administrative Roles
 

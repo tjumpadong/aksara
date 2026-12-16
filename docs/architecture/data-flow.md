@@ -4,7 +4,7 @@
 
 This document describes the five flows that define Aksara's behavior: document ingestion, query execution, authorization, evaluation, and document update or deletion. Each flow names its participants, ordering guarantees, and failure behavior.
 
-All flows are `Planned`. They describe intended behavior, not implemented behavior.
+All flows are `Planned`. They describe intended behavior, not implemented behavior. The MVP narrows these flows per [ADR-0012](../decisions/adr-0012-mvp-scope-and-document-support.md) and the [MVP specifications](../specifications/README.md): no update/delete HTTP endpoints, no per-document ACL/site/tenant fields, no per-request permission cache, and no malware-scan stage are in the MVP; contracts and specifications take precedence where this target design differs.
 
 ## 1. Document Ingestion Flow
 
@@ -91,7 +91,7 @@ sequenceDiagram
 | Stage | Input | Output | Bound |
 |---|---|---|---|
 | Authentication | Bearer token | Principal and claims | Provider latency |
-| Authorization | Principal, requested action | Effective scope | Policy cache TTL |
+| Authorization | Principal, requested action | Effective scope | No per-request decision cache in MVP; JWKS cache <= 300s |
 | Query analysis | Question | Normalized query, language, intent hints | Fixed budget |
 | Retrieval | Query, scope, filters | Candidate set | Candidate limit |
 | Reranking | Query, candidates | Ordered evidence | Latency budget |
@@ -99,7 +99,7 @@ sequenceDiagram
 | Generation | Prompt, parameters | Draft answer, usage | Provider timeout |
 | Citation validation | Answer, evidence | Final answer or violation | Fixed budget |
 
-**Failure behavior.** Authentication failures return `401`; authorization failures return `403` without revealing document existence. Retrieval failure returns a degraded or error response, never an unfiltered result. Generation failure does not trigger a broader search. Citation violations follow the configured withhold policy.
+**Failure behavior.** Authentication failures return `401`; authorization failures return `403` without revealing document existence. Query-embedding failure degrades to lexical-only search with the same filters; reranker failure falls back to RRF order; search service failure returns `503 dependency_unavailable`; never an unfiltered result. Generation failure returns `503 dependency_unavailable` and does not trigger a broader search. Citation validation failure withholds the whole answer as `abstained` with no citations.
 
 ## 3. Authorization Flow
 
@@ -109,7 +109,7 @@ Authorization is evaluated at multiple points. The flow below shows the decision
 flowchart TD
     REQ["Request with identity token"] --> AUTHN{"Token valid?"}
     AUTHN -->|"No"| DENY1["401 Unauthorized"]
-    AUTHN -->|"Yes"| SCOPE["Resolve roles, groups, site scope"]
+    AUTHN -->|"Yes"| SCOPE["Resolve roles, groups, department"]
     SCOPE --> POLICY{"Document policy allows action?"}
     POLICY -->|"No"| DENY2["Deny and audit"]
     POLICY -->|"Yes"| FILTER["Apply authorization filter to retrieval"]
@@ -123,7 +123,7 @@ flowchart TD
 
 - Deny by default; absence of a matching allow rule is a denial.
 - Filters are applied inside the search query so unauthorized chunks are not scored, counted, or returned.
-- Effective permissions are refreshed within a bounded TTL, and citations are re-checked against current metadata before release.
+- The MVP does not cache authorization decisions or resolved permissions per request; claims are read from the validated token, metadata is fetched fresh, and JWKS keys are cached at most 300 seconds. Citations are re-checked against current metadata before release.
 - Denials are audited with the resource identifier and decision reason, but response bodies do not disclose whether the document exists.
 
 The full model is in [../design/authorization-model.md](../design/authorization-model.md) and [security-architecture.md](security-architecture.md).
@@ -151,9 +151,9 @@ flowchart LR
 
 **Security cases.** Unauthorized-access and prompt-injection cases run in the same harness but are reported as separate security results. A single unauthorized retrieval is a hard failure.
 
-## 5. Document Update and Deletion Flow
+## 5. Document Update and Deletion Flow (out of MVP HTTP scope)
 
-Updates produce new versions. Deletion removes content from every derived store and is audited.
+Updates produce new versions. Deletion removes content from every derived store and is audited. No HTTP endpoint exposes update, archive, or deletion in the MVP contract (ADR-0012/0013); these are internal/operator semantics and need contract extensions (Q2/Q3, including index removal) before being enabled through the API.
 
 ```mermaid
 sequenceDiagram
