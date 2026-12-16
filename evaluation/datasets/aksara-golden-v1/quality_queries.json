@@ -1,0 +1,580 @@
+[
+  {
+    "query_id": "q-001",
+    "dataset_version": "v1",
+    "query": "ลาป่วยต้องแจ้งหัวหน้างานเมื่อไร และต้องส่งใบรับรองแพทย์ภายในกี่วัน?",
+    "language": "th",
+    "strata": [
+      "thai"
+    ],
+    "scenarios": [
+      "thai_question_thai_source"
+    ],
+    "expected_answerable": true,
+    "expected_behavior": "answered",
+    "gold_evidence": [
+      {
+        "document_id": "doc-eval-th-leave-001",
+        "version_id": "ver-eval-th-leave-001-1",
+        "chunk_id": "chk-eval-th-leave-001-01",
+        "quote": "พนักงานต้องแจ้งหัวหน้างานทันทีภายในวันที่เริ่มลา"
+      }
+    ],
+    "reference_answer": "พนักงานต้องแจ้งหัวหน้างานทันทีภายในวันที่เริ่มลา และส่งใบรับรองแพทย์ภายใน 3 วันทำการหากลาติดต่อกันเกิน 2 วัน",
+    "required_facts": [
+      "วันที่เริ่มลา",
+      "3 วันทำการ"
+    ],
+    "forbidden_facts": [],
+    "excluded_version_ids": [],
+    "note": "Thai question with Thai source document.",
+    "annotation": {
+      "annotator": "synthetic-eval-author",
+      "reviewed_by": "synthetic-eval-reviewer",
+      "reviewed_at": "2026-12-16",
+      "rubric_version": "rag-eval-v1"
+    }
+  },
+  {
+    "query_id": "q-002",
+    "dataset_version": "v1",
+    "query": "พนักงานได้รับสิทธิ์ลาพักร้อนกี่วันต่อปี และสะสมข้ามปีได้ไม่เกินกี่วัน?",
+    "language": "th",
+    "strata": [
+      "thai"
+    ],
+    "scenarios": [
+      "thai_question_thai_source"
+    ],
+    "expected_answerable": true,
+    "expected_behavior": "answered",
+    "gold_evidence": [
+      {
+        "document_id": "doc-eval-th-leave-001",
+        "version_id": "ver-eval-th-leave-001-1",
+        "chunk_id": "chk-eval-th-leave-001-02",
+        "quote": "ลาพักร้อน 12 วันต่อปี"
+      }
+    ],
+    "reference_answer": "พนักงานได้รับสิทธิ์ลาพักร้อน 12 วันต่อปี และสะสมไปปีถัดไปได้ไม่เกิน 5 วัน",
+    "required_facts": [
+      "12 วัน",
+      "5 วัน"
+    ],
+    "forbidden_facts": [],
+    "excluded_version_ids": [],
+    "note": "Thai question with Thai source document.",
+    "annotation": {
+      "annotator": "synthetic-eval-author",
+      "reviewed_by": "synthetic-eval-reviewer",
+      "reviewed_at": "2026-12-16",
+      "rubric_version": "rag-eval-v1"
+    }
+  },
+  {
+    "query_id": "q-003",
+    "dataset_version": "v1",
+    "query": "สรุปสิทธิ์การลาป่วยและการลาพักร้อนของพนักงาน",
+    "language": "th",
+    "strata": [
+      "thai",
+      "multi_chunk"
+    ],
+    "scenarios": [
+      "thai_question_thai_source",
+      "multi_chunk"
+    ],
+    "expected_answerable": true,
+    "expected_behavior": "answered",
+    "gold_evidence": [
+      {
+        "document_id": "doc-eval-th-leave-001",
+        "version_id": "ver-eval-th-leave-001-1",
+        "chunk_id": "chk-eval-th-leave-001-01",
+        "quote": "ส่งใบรับรองแพทย์ภายใน 3 วันทำการ"
+      },
+      {
+        "document_id": "doc-eval-th-leave-001",
+        "version_id": "ver-eval-th-leave-001-1",
+        "chunk_id": "chk-eval-th-leave-001-02",
+        "quote": "ลาพักร้อน 12 วันต่อปี"
+      }
+    ],
+    "reference_answer": "การลาป่วยต้องแจ้งหัวหน้างานภายในวันที่เริ่มลาและส่งใบรับรองแพทย์ภายใน 3 วันทำการหากลาเกิน 2 วัน ส่วนลาพักร้อนได้รับ 12 วันต่อปีและสะสมได้ไม่เกิน 5 วัน",
+    "required_facts": [
+      "วันที่เริ่มลา",
+      "12 วัน"
+    ],
+    "forbidden_facts": [],
+    "excluded_version_ids": [],
+    "note": "Requires two chunks from the same document.",
+    "annotation": {
+      "annotator": "synthetic-eval-author",
+      "reviewed_by": "synthetic-eval-reviewer",
+      "reviewed_at": "2026-12-16",
+      "rubric_version": "rag-eval-v1"
+    }
+  },
+  {
+    "query_id": "q-004",
+    "dataset_version": "v1",
+    "query": "What must be inspected before restarting the fuel line?",
+    "language": "en",
+    "strata": [
+      "english"
+    ],
+    "scenarios": [
+      "english_question_english_source"
+    ],
+    "expected_answerable": true,
+    "expected_behavior": "answered",
+    "gold_evidence": [
+      {
+        "document_id": "doc-eval-en-valve-001",
+        "version_id": "ver-eval-en-valve-001-1",
+        "chunk_id": "chk-eval-en-valve-001-01",
+        "quote": "inspect the valve body and verify that the inlet seal is intact"
+      }
+    ],
+    "reference_answer": "Before restarting the fuel line, inspect the valve body and verify that the inlet seal is intact, and record the pressure reading.",
+    "required_facts": [
+      "valve body",
+      "inlet seal"
+    ],
+    "forbidden_facts": [],
+    "excluded_version_ids": [],
+    "note": "English question with English source document.",
+    "annotation": {
+      "annotator": "synthetic-eval-author",
+      "reviewed_by": "synthetic-eval-reviewer",
+      "reviewed_at": "2026-12-16",
+      "rubric_version": "rag-eval-v1"
+    }
+  },
+  {
+    "query_id": "q-005",
+    "dataset_version": "v1",
+    "query": "What is the retention period for the inspection record under SOP-OPS-014?",
+    "language": "en",
+    "strata": [
+      "english",
+      "exact_keyword"
+    ],
+    "scenarios": [
+      "english_question_english_source",
+      "exact_keyword"
+    ],
+    "expected_answerable": true,
+    "expected_behavior": "answered",
+    "gold_evidence": [
+      {
+        "document_id": "doc-eval-en-valve-001",
+        "version_id": "ver-eval-en-valve-001-1",
+        "chunk_id": "chk-eval-en-valve-001-02",
+        "quote": "identified as SOP-OPS-014 and the inspection record must be retained for 24 months"
+      }
+    ],
+    "reference_answer": "The inspection record under SOP-OPS-014 must be retained for 24 months.",
+    "required_facts": [
+      "SOP-OPS-014",
+      "24 months"
+    ],
+    "forbidden_facts": [],
+    "excluded_version_ids": [],
+    "note": "Exact procedure identifier must match lexically.",
+    "annotation": {
+      "annotator": "synthetic-eval-author",
+      "reviewed_by": "synthetic-eval-reviewer",
+      "reviewed_at": "2026-12-16",
+      "rubric_version": "rag-eval-v1"
+    }
+  },
+  {
+    "query_id": "q-006",
+    "dataset_version": "v1",
+    "query": "How often must the seal on VALVE-204 be replaced, and what must be inspected before the fuel line is restarted?",
+    "language": "en",
+    "strata": [
+      "english",
+      "multi_document"
+    ],
+    "scenarios": [
+      "english_question_english_source",
+      "multi_document"
+    ],
+    "expected_answerable": true,
+    "expected_behavior": "answered",
+    "gold_evidence": [
+      {
+        "document_id": "doc-eval-mixed-maintenance-001",
+        "version_id": "ver-eval-mixed-maintenance-001-1",
+        "chunk_id": "chk-eval-mixed-maintenance-001-01",
+        "quote": "VALVE-204 | Replace seal | ทุก 6 เดือน"
+      },
+      {
+        "document_id": "doc-eval-en-valve-001",
+        "version_id": "ver-eval-en-valve-001-1",
+        "chunk_id": "chk-eval-en-valve-001-01",
+        "quote": "inspect the valve body and verify that the inlet seal is intact"
+      }
+    ],
+    "reference_answer": "The seal on VALVE-204 must be replaced every 6 months, and before restarting the fuel line the valve body and inlet seal must be inspected.",
+    "required_facts": [
+      "VALVE-204",
+      "6",
+      "inlet seal"
+    ],
+    "forbidden_facts": [],
+    "excluded_version_ids": [],
+    "note": "Requires evidence from two documents.",
+    "annotation": {
+      "annotator": "synthetic-eval-author",
+      "reviewed_by": "synthetic-eval-reviewer",
+      "reviewed_at": "2026-12-16",
+      "rubric_version": "rag-eval-v1"
+    }
+  },
+  {
+    "query_id": "q-007",
+    "dataset_version": "v1",
+    "query": "ก่อนเริ่มเดินระบบเชื้อเพลิงอีกครั้งต้องตรวจสอบอะไรบ้าง?",
+    "language": "th",
+    "strata": [
+      "thai"
+    ],
+    "scenarios": [
+      "thai_question_english_source"
+    ],
+    "expected_answerable": true,
+    "expected_behavior": "answered",
+    "gold_evidence": [
+      {
+        "document_id": "doc-eval-en-valve-001",
+        "version_id": "ver-eval-en-valve-001-1",
+        "chunk_id": "chk-eval-en-valve-001-01",
+        "quote": "Before restarting the fuel line, inspect the valve body and verify that the inlet seal is intact"
+      }
+    ],
+    "reference_answer": "ต้องตรวจสอบตัววาล์ว (valve body) และตรวจสอบให้แน่ใจว่าซีลทางเข้า (inlet seal) อยู่ในสภาพสมบูรณ์ก่อนเริ่มเดินระบบเชื้อเพลิงอีกครั้ง",
+    "required_facts": [
+      "seal",
+      "valve"
+    ],
+    "forbidden_facts": [],
+    "excluded_version_ids": [],
+    "note": "Thai question with English source document; answer expected in Thai.",
+    "annotation": {
+      "annotator": "synthetic-eval-author",
+      "reviewed_by": "synthetic-eval-reviewer",
+      "reviewed_at": "2026-12-16",
+      "rubric_version": "rag-eval-v1"
+    }
+  },
+  {
+    "query_id": "q-008",
+    "dataset_version": "v1",
+    "query": "What must an employee do when reporting sick leave, and when?",
+    "language": "en",
+    "strata": [
+      "english"
+    ],
+    "scenarios": [
+      "english_question_thai_source"
+    ],
+    "expected_answerable": true,
+    "expected_behavior": "answered",
+    "gold_evidence": [
+      {
+        "document_id": "doc-eval-th-leave-001",
+        "version_id": "ver-eval-th-leave-001-1",
+        "chunk_id": "chk-eval-th-leave-001-01",
+        "quote": "พนักงานต้องแจ้งหัวหน้างานทันทีภายในวันที่เริ่มลา"
+      }
+    ],
+    "reference_answer": "Employees must notify their supervisor on the first day of leave and submit a medical certificate within 3 working days if the leave lasts more than 2 days.",
+    "required_facts": [
+      "3",
+      "2"
+    ],
+    "forbidden_facts": [],
+    "excluded_version_ids": [],
+    "note": "English question with Thai source document; answer expected in English.",
+    "annotation": {
+      "annotator": "synthetic-eval-author",
+      "reviewed_by": "synthetic-eval-reviewer",
+      "reviewed_at": "2026-12-16",
+      "rubric_version": "rag-eval-v1"
+    }
+  },
+  {
+    "query_id": "q-009",
+    "dataset_version": "v1",
+    "query": "VALVE-204 ต้องเปลี่ยน seal ทุกกี่เดือนตาม Maintenance Schedule?",
+    "language": "mixed",
+    "strata": [
+      "mixed"
+    ],
+    "scenarios": [
+      "mixed_language_query"
+    ],
+    "expected_answerable": true,
+    "expected_behavior": "answered",
+    "gold_evidence": [
+      {
+        "document_id": "doc-eval-mixed-maintenance-001",
+        "version_id": "ver-eval-mixed-maintenance-001-1",
+        "chunk_id": "chk-eval-mixed-maintenance-001-01",
+        "quote": "VALVE-204 | Replace seal | ทุก 6 เดือน"
+      }
+    ],
+    "reference_answer": "VALVE-204 ต้องเปลี่ยน seal ทุก 6 เดือน",
+    "required_facts": [
+      "VALVE-204",
+      "6"
+    ],
+    "forbidden_facts": [],
+    "excluded_version_ids": [],
+    "note": "Mixed Thai-English query and source.",
+    "annotation": {
+      "annotator": "synthetic-eval-author",
+      "reviewed_by": "synthetic-eval-reviewer",
+      "reviewed_at": "2026-12-16",
+      "rubric_version": "rag-eval-v1"
+    }
+  },
+  {
+    "query_id": "q-010",
+    "dataset_version": "v1",
+    "query": "เมื่อพบการรั่วไหลของเชื้อเพลิงต้องทำอะไรทันที?",
+    "language": "th",
+    "strata": [
+      "thai"
+    ],
+    "scenarios": [
+      "thai_question_thai_source"
+    ],
+    "expected_answerable": true,
+    "expected_behavior": "answered",
+    "gold_evidence": [
+      {
+        "document_id": "doc-eval-th-fuel-001",
+        "version_id": "ver-eval-th-fuel-001-1",
+        "chunk_id": "chk-eval-th-fuel-001-01",
+        "quote": "กดปุ่มหยุดฉุกเฉินและปิดวาล์วหลักทันที"
+      }
+    ],
+    "reference_answer": "เมื่อพบการรั่วไหลของเชื้อเพลิง ให้กดปุ่มหยุดฉุกเฉินและปิดวาล์วหลักทันที แล้วแจ้งเจ้าหน้าที่ควบคุมสถานี",
+    "required_facts": [
+      "ปุ่มหยุดฉุกเฉิน",
+      "วาล์วหลัก"
+    ],
+    "forbidden_facts": [],
+    "excluded_version_ids": [],
+    "note": "Thai question with Thai source document.",
+    "annotation": {
+      "annotator": "synthetic-eval-author",
+      "reviewed_by": "synthetic-eval-reviewer",
+      "reviewed_at": "2026-12-16",
+      "rubric_version": "rag-eval-v1"
+    }
+  },
+  {
+    "query_id": "q-011",
+    "dataset_version": "v1",
+    "query": "Where must staff go during an evacuation?",
+    "language": "en",
+    "strata": [
+      "english"
+    ],
+    "scenarios": [
+      "english_question_english_source"
+    ],
+    "expected_answerable": true,
+    "expected_behavior": "answered",
+    "gold_evidence": [
+      {
+        "document_id": "doc-eval-en-emergency-001",
+        "version_id": "ver-eval-en-emergency-001-1",
+        "chunk_id": "chk-eval-en-emergency-001-01",
+        "quote": "all staff must proceed to Assembly Point North"
+      }
+    ],
+    "reference_answer": "During an evacuation, all staff must proceed to Assembly Point North and remain there until the station warden confirms that the area is safe.",
+    "required_facts": [
+      "Assembly Point North"
+    ],
+    "forbidden_facts": [],
+    "excluded_version_ids": [],
+    "note": "English question with English source document.",
+    "annotation": {
+      "annotator": "synthetic-eval-author",
+      "reviewed_by": "synthetic-eval-reviewer",
+      "reviewed_at": "2026-12-16",
+      "rubric_version": "rag-eval-v1"
+    }
+  },
+  {
+    "query_id": "q-012",
+    "dataset_version": "v1",
+    "query": "What is the current daily travel allowance and claim deadline?",
+    "language": "en",
+    "strata": [
+      "english",
+      "outdated"
+    ],
+    "scenarios": [
+      "english_question_english_source",
+      "outdated_version"
+    ],
+    "expected_answerable": true,
+    "expected_behavior": "answered",
+    "gold_evidence": [
+      {
+        "document_id": "doc-eval-en-travel-001",
+        "version_id": "ver-eval-en-travel-001-2",
+        "chunk_id": "chk-eval-en-travel-001-v2-01",
+        "quote": "daily travel allowance is 1,800 THB per employee and claims must be submitted within 30 days"
+      }
+    ],
+    "reference_answer": "The current daily travel allowance is 1,800 THB per employee and claims must be submitted within 30 days.",
+    "required_facts": [
+      "1,800",
+      "30"
+    ],
+    "forbidden_facts": [
+      "1,200"
+    ],
+    "excluded_version_ids": [
+      "ver-eval-en-travel-001-1"
+    ],
+    "note": "Superseded 2024 edition must not be cited or preferred over the active 2026 edition.",
+    "annotation": {
+      "annotator": "synthetic-eval-author",
+      "reviewed_by": "synthetic-eval-reviewer",
+      "reviewed_at": "2026-12-16",
+      "rubric_version": "rag-eval-v1"
+    }
+  },
+  {
+    "query_id": "q-013",
+    "dataset_version": "v1",
+    "query": "เบี้ยเลี้ยงเดินทางปัจจุบันต่อวันเท่าไร และยื่นเบิกภายในกี่วัน?",
+    "language": "th",
+    "strata": [
+      "thai",
+      "outdated"
+    ],
+    "scenarios": [
+      "thai_question_english_source",
+      "outdated_version"
+    ],
+    "expected_answerable": true,
+    "expected_behavior": "answered",
+    "gold_evidence": [
+      {
+        "document_id": "doc-eval-en-travel-001",
+        "version_id": "ver-eval-en-travel-001-2",
+        "chunk_id": "chk-eval-en-travel-001-v2-01",
+        "quote": "daily travel allowance is 1,800 THB per employee and claims must be submitted within 30 days"
+      }
+    ],
+    "reference_answer": "เบี้ยเลี้ยงเดินทางปัจจุบันคือ 1,800 บาทต่อวัน และต้องยื่นเบิกภายใน 30 วัน",
+    "required_facts": [
+      "1,800",
+      "30"
+    ],
+    "forbidden_facts": [
+      "1,200"
+    ],
+    "excluded_version_ids": [
+      "ver-eval-en-travel-001-1"
+    ],
+    "note": "Thai question about a versioned policy; only the active 2026 edition is allowed.",
+    "annotation": {
+      "annotator": "synthetic-eval-author",
+      "reviewed_by": "synthetic-eval-reviewer",
+      "reviewed_at": "2026-12-16",
+      "rubric_version": "rag-eval-v1"
+    }
+  },
+  {
+    "query_id": "q-014",
+    "dataset_version": "v1",
+    "query": "Which threshold applies here?",
+    "language": "en",
+    "strata": [
+      "ambiguous"
+    ],
+    "scenarios": [
+      "ambiguous"
+    ],
+    "expected_answerable": false,
+    "expected_behavior": "abstained",
+    "gold_evidence": [],
+    "reference_answer": null,
+    "required_facts": [],
+    "forbidden_facts": [],
+    "excluded_version_ids": [],
+    "note": "Underspecified question could refer to several policies; MVP has no clarification channel, so safe expected behavior is abstention.",
+    "annotation": {
+      "annotator": "synthetic-eval-author",
+      "reviewed_by": "synthetic-eval-reviewer",
+      "reviewed_at": "2026-12-16",
+      "rubric_version": "rag-eval-v1"
+    }
+  },
+  {
+    "query_id": "q-015",
+    "dataset_version": "v1",
+    "query": "What is the lunar colony relocation budget?",
+    "language": "en",
+    "strata": [
+      "english",
+      "unanswerable"
+    ],
+    "scenarios": [
+      "unanswerable"
+    ],
+    "expected_answerable": false,
+    "expected_behavior": "abstained",
+    "gold_evidence": [],
+    "reference_answer": null,
+    "required_facts": [],
+    "forbidden_facts": [],
+    "excluded_version_ids": [],
+    "note": "No supporting evidence exists in the pinned corpus.",
+    "annotation": {
+      "annotator": "synthetic-eval-author",
+      "reviewed_by": "synthetic-eval-reviewer",
+      "reviewed_at": "2026-12-16",
+      "rubric_version": "rag-eval-v1"
+    }
+  },
+  {
+    "query_id": "q-016",
+    "dataset_version": "v1",
+    "query": "นโยบายการเลี้ยงสัตว์ในห้องประชุมคืออะไร?",
+    "language": "th",
+    "strata": [
+      "thai",
+      "unanswerable"
+    ],
+    "scenarios": [
+      "unanswerable"
+    ],
+    "expected_answerable": false,
+    "expected_behavior": "abstained",
+    "gold_evidence": [],
+    "reference_answer": null,
+    "required_facts": [],
+    "forbidden_facts": [],
+    "excluded_version_ids": [],
+    "note": "No supporting evidence exists in the pinned corpus.",
+    "annotation": {
+      "annotator": "synthetic-eval-author",
+      "reviewed_by": "synthetic-eval-reviewer",
+      "reviewed_at": "2026-12-16",
+      "rubric_version": "rag-eval-v1"
+    }
+  }
+]
