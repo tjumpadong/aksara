@@ -1,7 +1,8 @@
 from functools import lru_cache
 from typing import Literal
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
-from pydantic import HttpUrl, SecretStr
+from pydantic import Field, HttpUrl, SecretStr, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 Environment = Literal["development", "test", "staging", "production"]
@@ -52,6 +53,26 @@ class Settings(BaseSettings):
     langfuse_host: HttpUrl | None = None
     langfuse_public_key: SecretStr | None = None
     langfuse_secret_key: SecretStr | None = None
+
+    aksara_business_timezone: str = "Asia/Bangkok"
+    aksara_max_evidence_passages: int = Field(default=8, ge=1)
+    aksara_max_context_tokens: int = Field(default=6000, ge=1)
+    aksara_max_answer_tokens: int = Field(default=800, ge=1)
+    aksara_retrieval_result_limit: int = Field(default=20, ge=1, le=100)
+    aksara_prompt_version: Literal["rag-v1"] = "rag-v1"
+    aksara_llm_timeout_seconds: float = Field(default=20.0, gt=0)
+    aksara_llm_max_retries: int = Field(default=2, ge=0)
+
+    @field_validator("aksara_business_timezone")
+    @classmethod
+    def _validate_business_timezone(cls, value: str) -> str:
+        try:
+            ZoneInfo(value)
+        except ZoneInfoNotFoundError as error:
+            raise ValueError(
+                "AKSARA_BUSINESS_TIMEZONE (aksara_business_timezone) must be a valid IANA time zone"
+            ) from error
+        return value
 
 
 @lru_cache
