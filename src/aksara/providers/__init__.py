@@ -1,4 +1,4 @@
-"""Concrete provider adapters kept behind shared interfaces."""
+"""Concrete provider adapters behind shared Aksara interfaces."""
 
 from aksara.providers.azure_search import (
     AzureSearchProvider,

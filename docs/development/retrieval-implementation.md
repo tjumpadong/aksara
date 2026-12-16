@@ -139,7 +139,7 @@ Invalid timezone names, non-positive dimensions/timeouts, negative retry counts,
 - **Lifecycle state in the index (Q2):** `IndexedChunk` has no lifecycle status and `SearchProvider` has no removal operation, so the index query cannot filter superseded, archived, or purged chunks. Effective dates are filtered in-query; post-retrieval and citation re-checks compensate during a request. Document update/archive/deletion must remain disabled until the shared contract is extended.
 - **No client metadata filters (Q4):** `SearchQuery` has no filter field; only implicit authorization and effective-date predicates apply.
 - **Degraded flag propagation:** `SearchResult` carries no diagnostics; degradation is recorded only in internal diagnostics until the contract is extended.
-- **Embedding provider composition:** The search adapter consumes an injected `EmbeddingProvider` implementation; provisioning a specific Azure OpenAI embedding client and live connectivity validation remain deployment/composition work.
+- **Embedding provider composition:** The search adapter consumes an injected `EmbeddingProvider`; the Azure OpenAI implementation is provided by `AzureOpenAIEmbeddingProvider`, and live connectivity validation remains deployment work.
 - **Candidate and reranker diagnostics:** Per-retriever ranks are not returned by the Azure AI Search response and are not fabricated.
 - **Live validation:** Unit and integration tests use synthetic Thai/English fixtures and deterministic SDK doubles. Retrieval quality, Thai reranker calibration, latency, and cost targets require golden-dataset evaluation.
 
