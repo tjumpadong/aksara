@@ -13,10 +13,11 @@ This section defines how contributors work on Aksara: coding standards, Git work
 | [Local development](local-development.md) | Environment setup and expected developer workflow |
 | [Implementation readiness](implementation-readiness.md) | Pre-implementation review, confirmed scope and decisions, interfaces, blockers, and workstream boundaries |
 | [Ingestion implementation](ingestion-implementation.md) | Implemented MVP ingestion modules, decisions, contract dependencies, and validation |
+| [Retrieval engine implementation](retrieval-implementation.md) | Implemented retrieval modules, Azure AI Search adapter, filtering, ranking, orchestration, tests, and limitations |
 
 ## Current State
 
-The repository contains a Python 3.12 FastAPI skeleton, a dependency lockfile, a container image, local compose services, CI workflows, an OpenTofu infrastructure baseline, shared MVP contracts, and a test foundation. Product capabilities remain `Planned`. The concrete commands are in [local development](local-development.md); implementation blockers and workstream boundaries are in [implementation readiness](implementation-readiness.md).
+The repository contains a Python 3.12 FastAPI skeleton, a dependency lockfile, a container image, local compose services, CI workflows, an OpenTofu infrastructure baseline, shared MVP contracts, and a test foundation. The ingestion pipeline and retrieval engine are `Implemented` against shared contracts and deterministic test doubles; API routes, generation, and live Azure validation remain `Planned` or `In Progress`. The concrete commands are in [local development](local-development.md); implementation blockers and workstream boundaries are in [implementation readiness](implementation-readiness.md).
 
 ## Development Principles
 
