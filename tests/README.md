@@ -2,13 +2,13 @@
 
 ## Purpose
 
-This directory will contain automated tests for Aksara. It is currently empty because no application code exists yet; the repository initialization phase intentionally avoids creating test scaffolding before the language and frameworks are selected.
+This directory contains automated tests for Aksara. The baseline covers configuration, the health endpoint, request IDs, and structured logging.
 
 ## Current State
 
-- No test framework is installed.
-- No fixtures or test commands exist.
-- The evaluation methodology is documented but not implemented.
+- pytest 9 is configured in `pyproject.toml`.
+- Unit tests cover settings, health, request IDs, and the JSON log format.
+- No ingestion, retrieval, authorization, or evaluation fixtures exist yet.
 
 ## Planned Test Levels
 
@@ -21,7 +21,7 @@ This directory will contain automated tests for Aksara. It is currently empty be
 | Evaluation | Benchmark harness and metric implementation tests | `tests/evaluation/` |
 | Performance | Load and soak profiles | `tests/performance/` |
 
-The final layout is `TBD` and will follow the selected stack.
+The final layout is `tests/` for unit tests at the root, with subdirectories added for integration, end-to-end, security, evaluation, and performance suites as those capabilities exist.
 
 ## Test Data Rules
 
@@ -52,7 +52,12 @@ The test plan is specified in [docs/security/security-testing.md](../docs/securi
 
 ## Commands
 
-All test commands are `TBD`. They will be documented in [local development](../docs/development/local-development.md) once the toolchain is selected.
+```bash
+uv sync
+uv run pytest
+```
+
+Format, lint, and type-check commands are documented in [local development](../docs/development/local-development.md).
 
 ## Related Documents
 

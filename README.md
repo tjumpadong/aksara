@@ -4,7 +4,7 @@
 
 Aksara is a bilingual Thai-English enterprise knowledge platform featuring intelligent document retrieval, grounded AI responses, document-level security, and continuous evaluation. It is built for enterprises whose operational truth is buried in documents: it ingests internal documentation, retrieves the right passages under document-level access control, and produces grounded answers with verifiable citations.
 
-> **Project status:** architecture and documentation phase. The repository contains the architecture, requirements, design, security, evaluation, and operations baseline. Implementation has not started, and product capabilities are marked `Planned` unless stated otherwise.
+> **Project status:** documentation baseline plus an application and infrastructure skeleton. The repository contains the architecture, requirements, design, security, evaluation, operations, and governance baseline, a FastAPI service skeleton, a container image, CI workflows, and an OpenTofu infrastructure baseline. Product capabilities are marked `Planned` unless stated otherwise; no environment has been deployed.
 
 ---
 
@@ -19,7 +19,7 @@ Aksara is a bilingual Thai-English enterprise knowledge platform featuring intel
 - [Security Principles](#security-principles)
 - [Evaluation Strategy](#evaluation-strategy)
 - [Observability Strategy](#observability-strategy)
-- [Proposed Technology Categories](#proposed-technology-categories)
+- [Technology Stack](#technology-stack)
 - [Repository Structure](#repository-structure)
 - [Roadmap](#roadmap)
 - [Current Development Status](#current-development-status)
@@ -211,27 +211,33 @@ Operational signals are grouped into four categories:
 
 Service-level indicators, cost attribution, and privacy constraints are specified in [docs/design/observability-and-cost.md](docs/design/observability-and-cost.md) and [docs/operations/RUNBOOK.md](docs/operations/RUNBOOK.md).
 
-## Proposed Technology Categories
+## Technology Stack
 
-No technology has been selected. The categories below indicate the shape of the system and the evaluation work required before a decision is recorded. Candidate names are illustrative and provisional; they will be replaced by accepted ADRs.
+The platform stack is accepted in [ADR-0011](docs/decisions/adr-0011-azure-technology-stack.md). The application skeleton, dependency lockfile, container image, CI workflow, and infrastructure baseline exist. Product capabilities built on this stack remain `Planned`.
 
-| Category | What must be decided | Candidate approaches | Status |
-|---|---|---|---|
-| Application language and runtime | Primary backend language and runtime | Python, TypeScript | TBD |
-| API framework | HTTP API, validation, and async support | Framework-agnostic contract first | TBD |
-| Relational metadata store | Documents, versions, ACLs, audit references | Managed PostgreSQL-compatible service | TBD |
-| Search backend | Lexical and vector retrieval at scale | OpenSearch, PostgreSQL with vector extension, dedicated vector database | TBD |
-| Queue and background processing | Asynchronous ingestion and evaluation jobs | Redis Streams, RabbitMQ, Kafka, managed queue service | TBD |
-| Embedding model | Thai-English semantic representation, cost, and latency | Multilingual open models, managed embedding APIs | TBD |
-| Reranking model | Cross-encoder quality and latency | Open cross-encoder, managed reranking API | TBD |
-| Thai language processing | Segmentation, normalization, and language detection | Open-source Thai NLP libraries, custom rules | TBD |
-| Generation model | Grounded answering, instruction following, cost | Managed LLM providers, self-hosted models | TBD |
-| Cloud platform | Managed services, identity, regions | Azure, AWS, GCP | TBD |
-| Deployment | Container orchestration and environments | Managed Kubernetes, container apps | TBD |
-| Observability | Traces, metrics, logs, cost | OpenTelemetry-compatible backend | TBD |
-| CI/CD | Build, test, evaluation gates, secret scanning | GitHub Actions | TBD |
+| Layer | Choice | Notes |
+|---|---|---|
+| Language | Python 3.12 | Managed with uv; dependencies locked in `uv.lock` |
+| API | FastAPI | Application factory, health endpoint, request IDs |
+| LLM | Azure OpenAI | Chat deployment `chat`; model version configured per environment |
+| Embeddings | Azure OpenAI `text-embedding-3-large` | Multilingual model; chunk and query embeddings share one version |
+| Search | Azure AI Search | Hybrid lexical and vector retrieval; authorization filters in-query |
+| Thai NLP | PyThaiNLP | Segmentation and normalization |
+| Database | PostgreSQL Flexible Server | Metadata, versions, ACLs; Entra-only authentication in the baseline |
+| Object storage | Azure Blob Storage | Immutable source documents and derived artifacts |
+| Message queue | Azure Service Bus | Durable ingestion queue with dead-lettering |
+| Document extraction | Azure Document Intelligence | Layout, tables, and OCR |
+| Authentication | Microsoft Entra ID | User OIDC and workload identity |
+| Secret management | Azure Key Vault | RBAC-authorized; no application API keys |
+| Containerization | Docker | Multi-stage, non-root runtime image |
+| Orchestration | Azure Kubernetes Service | OIDC issuer and workload identity enabled |
+| Infrastructure as Code | OpenTofu | `infra/` baseline, validated with `tofu validate` |
+| CI/CD | GitHub Actions | Format, lint, type check, tests, container build, IaC validation |
+| Tracing and telemetry | OpenTelemetry | OTLP export; instrumentation is vendor-neutral |
+| Infrastructure monitoring | Azure Monitor | Log Analytics and Application Insights |
+| LLM monitoring and evaluation | Langfuse | LLM traces and experiments; the golden-dataset harness is separate |
 
-The decision process, evaluation criteria, and proposed ADR list are in [docs/decisions/README.md](docs/decisions/README.md).
+The evaluation work for search, embeddings, chunking, fusion, reranking, authorization, and evaluation gates remains open; see [docs/decisions/README.md](docs/decisions/README.md).
 
 ## Repository Structure
 
@@ -242,10 +248,41 @@ aksara/
 ├── LICENSE
 ├── CONTRIBUTING.md
 ├── SECURITY.md
+├── pyproject.toml
+├── uv.lock
+├── .python-version
+├── Dockerfile
+├── .dockerignore
+├── compose.yaml
 ├── .gitignore
 ├── .gitattributes
 ├── .editorconfig
 ├── .env.example
+├── src/aksara/
+│   ├── __init__.py
+│   ├── main.py
+│   ├── config.py
+│   ├── middleware.py
+│   ├── telemetry.py
+│   └── api/
+│       ├── __init__.py
+│       └── health.py
+├── tests/
+│   ├── README.md
+│   ├── test_config.py
+│   ├── test_health.py
+│   ├── test_request_id.py
+│   └── test_telemetry.py
+├── infra/
+│   ├── README.md
+│   ├── versions.tf
+│   ├── providers.tf
+│   ├── variables.tf
+│   ├── main.tf
+│   ├── network.tf
+│   ├── identity.tf
+│   ├── outputs.tf
+│   └── terraform.tfvars.example
 ├── docs/
 │   ├── README.md
 │   ├── architecture/
@@ -257,7 +294,8 @@ aksara/
 │   │   └── diagrams/README.md
 │   ├── decisions/
 │   │   ├── README.md
-│   │   └── adr-template.md
+│   │   ├── adr-template.md
+│   │   └── adr-0011-azure-technology-stack.md
 │   ├── requirements/
 │   │   ├── README.md
 │   │   ├── problem-statement.md
@@ -294,13 +332,13 @@ aksara/
 │   │   └── local-development.md
 │   └── roadmap/README.md
 ├── examples/README.md
-├── tests/README.md
 ├── scripts/README.md
 └── .github/
     ├── PULL_REQUEST_TEMPLATE.md
-    └── ISSUE_TEMPLATE/
-        ├── bug_report.md
-        └── feature_request.md
+    ├── ISSUE_TEMPLATE/
+    │   ├── bug_report.md
+    │   └── feature_request.md
+    └── workflows/ci.yml
 ```
 
 ## Roadmap
@@ -308,7 +346,7 @@ aksara/
 | Phase | Scope | Exit criteria | Status |
 |---|---|---|---|
 | 0 | Documentation baseline and repository initialization | This documentation set is complete and internally consistent | Implemented |
-| 1 | Architecture and technology research | ADRs accepted for search, embeddings, chunking, reranking, queueing, authorization, evaluation, observability, deployment | Planned |
+| 1 | Architecture and technology research | ADRs accepted for search, embeddings, chunking, reranking, queueing, authorization, evaluation, observability, deployment | In Progress |
 | 2 | Ingestion vertical slice | Thai and English sample documents ingest, chunk, embed, and index with version metadata | Planned |
 | 3 | Retrieval and authorization | Hybrid retrieval, reranking, and ACL enforcement evaluated on the golden dataset | Planned |
 | 4 | Grounded answering | RAG orchestration, citation validation, and abstention behavior implemented and reviewed | Planned |
@@ -317,7 +355,7 @@ aksara/
 | 7 | Security validation | Threat-model tests, adversarial evaluation, dependency and secret scanning in CI | Planned |
 | 8 | Production launch | Reference corpus, benchmark report, and operational readiness review | Planned |
 
-Phase 0 is complete. Its deliverable is the documentation and repository baseline, not a running service.
+Phase 0 is complete. Phase 1 is in progress: the platform stack is accepted in ADR-0011 and scaffolding exists; retrieval, chunking, reranking, authorization, and evaluation decisions remain open.
 
 ## Current Development Status
 
@@ -325,13 +363,13 @@ Phase 0 is complete. Its deliverable is the documentation and repository baselin
 |---|---|---|
 | Repository documentation | Implemented | Requirements, architecture, design, security, evaluation, operations, and governance documents |
 | Git security baseline | Implemented | `.gitignore`, `.gitattributes`, `.editorconfig`, `.env.example`, secret-handling policy |
-| Application source code | Planned | Not started by design |
-| Technology selection | TBD | Research phase follows this baseline |
-| Infrastructure and CI | Planned | No workflows, IaC, containers, or cloud resources exist |
+| Application source code | In Progress | FastAPI skeleton with health endpoint, settings, structured logs, request IDs, and tests; no ingestion, retrieval, or generation |
+| Technology selection | Implemented | Platform stack recorded in ADR-0011; retrieval and evaluation decisions remain open |
+| Infrastructure and CI | In Progress | CI workflow, Dockerfile, local compose services, and OpenTofu baseline; no deployed environment |
 | Evaluation harness | Planned | Methodology documented, no implementation |
 | Production service | Planned | Requires later phases and operational gates |
 
-Aksara is not yet in production. There is no runnable service, no dataset, and no benchmark result at this stage.
+Aksara is not yet in production. The API skeleton runs and serves a health check, but there is no ingestion or query capability, no dataset, and no benchmark result at this stage.
 
 ## Future Expansion
 

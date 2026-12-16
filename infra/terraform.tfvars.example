@@ -1,0 +1,16 @@
+project_name = "aksara"
+environment  = "dev"
+location     = "southeastasia"
+
+node_count = 2
+
+# Confirm the model and version are available in the target region before applying.
+# openai_chat_model_name    = "gpt-4o"
+# openai_chat_model_version = "2024-11-20"
+# openai_embedding_model_name = "text-embedding-3-large"
+
+# kubernetes_version = "1.32"
+
+tags = {
+  owner = "platform-team"
+}

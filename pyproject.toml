@@ -1,0 +1,62 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "aksara"
+version = "0.1.0"
+description = "Enterprise knowledge intelligence platform for bilingual Thai-English document retrieval and grounded answers."
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.12"
+dependencies = [
+    "azure-ai-documentintelligence>=1.0.2",
+    "azure-identity>=1.27.1",
+    "azure-keyvault-secrets>=4.12.0",
+    "azure-search-documents>=12.1.0",
+    "azure-servicebus>=7.15.0",
+    "azure-storage-blob>=12.31.1",
+    "fastapi>=0.168.0",
+    "langfuse>=5.3.0",
+    "openai>=3.68.0",
+    "opentelemetry-exporter-otlp-proto-http>=1.46.1",
+    "opentelemetry-instrumentation-fastapi>=0.67b1",
+    "opentelemetry-sdk>=1.46.1",
+    "psycopg[binary]>=3.3.10",
+    "pydantic-settings>=2.16.4",
+    "pythainlp>=5.4.1",
+    "uvicorn[standard]>=0.56.0",
+]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/aksara"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "S", "SIM", "RUF"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S101", "S105", "S106"]
+
+[tool.mypy]
+python_version = "3.12"
+files = ["src", "tests"]
+strict = true
+plugins = ["pydantic.mypy"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+addopts = "-ra"
+
+[dependency-groups]
+dev = [
+    "httpx>=0.29.0",
+    "mypy>=2.4.1",
+    "pytest>=9.2.0",
+    "ruff>=0.17.7",
+]

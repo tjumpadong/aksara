@@ -1,0 +1,16 @@
+.git
+.github
+.venv
+.omo
+.pytest_cache
+.mypy_cache
+.ruff_cache
+.env
+.env.*
+infra
+tests
+docs
+examples
+scripts
+*.log
+*.tmp

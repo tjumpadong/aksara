@@ -2,9 +2,20 @@
 
 ## Purpose
 
-This document defines the engineering standards for Aksara code. It is intentionally language-agnostic where possible and marks language-specific rules as provisional until the stack is selected.
+This document defines the engineering standards for Aksara code. It records the selected Python toolchain and the rules that apply to implementation. Areas without a final design, such as the SQL schema, remain marked provisional.
 
-No code exists yet. These standards apply when implementation begins.
+## Selected Toolchain
+
+| Concern | Tool | Command |
+|---|---|---|
+| Runtime | Python 3.12 | `.python-version` |
+| Dependencies | uv | `uv sync --frozen` |
+| Formatting | Ruff formatter | `uv run ruff format .` |
+| Linting | Ruff | `uv run ruff check .` |
+| Type checking | mypy (strict) | `uv run mypy` |
+| Testing | pytest | `uv run pytest` |
+
+`pyproject.toml` holds the configuration; `uv.lock` is committed. CI runs the same commands.
 
 ## General Principles
 
@@ -89,24 +100,18 @@ No code exists yet. These standards apply when implementation begins.
 
 ## Language-Specific Conventions
 
-### Python (provisional)
+### Python
 
-If Python is selected:
+The backend is Python 3.12, managed with uv.
 
-- Target a supported Python version recorded in the project configuration.
-- Use type hints on public functions and dataclasses or typed models for domain objects.
-- Format and lint with the selected tools in CI; do not debate style in review.
+- Declare dependencies in `pyproject.toml` and commit `uv.lock`; install with `uv sync`.
+- Use type hints on public functions and Pydantic models or dataclasses for domain objects.
+- mypy runs in strict mode. Do not add blanket `# type: ignore` comments; fix the type or narrow it.
+- Ruff owns formatting and linting. Do not debate style in review.
 - Prefer explicit exception classes over broad `except Exception`.
-- Use async I/O for network-bound paths where the framework supports it.
-
-### TypeScript (provisional)
-
-If TypeScript is selected:
-
-- Enable strict type checking.
-- Avoid `any` at boundaries; validate external data and narrow types.
-- Keep framework-specific code at the edge; domain logic remains framework-independent.
-- Use the selected formatter and linter in CI.
+- Use async I/O for network-bound paths; FastAPI handlers and provider clients are async where the client supports it.
+- Keep Azure SDK types behind adapters. Domain modules do not import vendor clients.
+- Tests use pytest and live under `tests/`. A test that needs a model provider must use a deterministic fake or be skipped explicitly.
 
 ### SQL and queries (provisional)
 

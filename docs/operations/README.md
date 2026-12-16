@@ -2,7 +2,7 @@
 
 ## Purpose
 
-This section defines how Aksara will be operated: health checks, incident response, deployment, recovery, and routine maintenance. It is an initial operational baseline written before implementation, so commands that depend on the chosen technology stack are marked `TBD`.
+This section defines how Aksara will be operated: health checks, incident response, deployment, recovery, and routine maintenance. The platform stack is recorded in [ADR-0011](../decisions/adr-0011-azure-technology-stack.md); commands that depend on a deployed environment remain `TBD`.
 
 ## Documents
 
@@ -35,4 +35,4 @@ Owners are placeholders until the team is formed.
 
 ## Status
 
-All procedures are `Planned`. No service exists to operate. Implementation-specific commands, dashboards, and thresholds are `TBD`.
+All procedures are `Planned`. CI, packaging, and the infrastructure baseline exist, but no environment is deployed, so implementation-specific commands, dashboards, and thresholds remain `TBD`.

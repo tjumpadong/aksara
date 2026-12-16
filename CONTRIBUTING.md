@@ -2,7 +2,7 @@
 
 ## Purpose
 
-This guide explains how to contribute to Aksara, what standards apply, and how to keep the repository safe for public viewing. The project is in its architecture and documentation phase: contributions to documentation and repository configuration are welcome, while application implementation is intentionally deferred.
+This guide explains how to contribute to Aksara, what standards apply, and how to keep the repository safe for public viewing. The documentation baseline is complete and implementation has started within the stack accepted in [ADR-0011](docs/decisions/adr-0011-azure-technology-stack.md).
 
 ## Before You Start
 
@@ -27,16 +27,17 @@ These rules apply to human contributors and AI agents. The complete agent instru
 ## What You Can Contribute Now
 
 - Corrections and clarifications to requirements, architecture, design, security, evaluation, or operations documentation.
-- Improvements to repository configuration that strengthen safety and consistency.
+- Application changes within the accepted stack that are scoped to a roadmap phase.
+- CI, container, and OpenTofu improvements that keep the baseline reproducible and secure.
 - Additional threat scenarios, evaluation strata, or failure-mode analysis with a clear rationale.
 - Synthetic example material that follows the rules in [examples/README.md](examples/README.md).
 
 ## What Is Out of Scope
 
-- Application source code, frameworks, or dependencies before the technology decisions are accepted.
-- Dockerfiles, Kubernetes manifests, Terraform/OpenTofu, cloud configuration, or CI workflows during this phase.
+- Replacing an accepted technology decision without a superseding ADR.
+- Production credentials, real enterprise documents, customer data, or personal data.
+- Cloud resources created or deployed from a pull request without an approved change.
 - Technology selections presented as final without an ADR.
-- Real enterprise documents, customer data, credentials, or personal data.
 - Marketing claims or status inflation.
 
 ## Contribution Workflow
@@ -44,7 +45,7 @@ These rules apply to human contributors and AI agents. The complete agent instru
 1. Open an issue or discussion for anything beyond a small correction.
 2. Start from an up-to-date `main` and create a short-lived branch using the prefixes in [Git workflow](docs/development/git-workflow.md). Never work on `main`.
 3. Make the change with the smallest scope that solves the problem.
-4. Run the available checks. During the documentation phase, verify links and Mermaid syntax manually.
+4. Run the checks relevant to the change. For application changes: `uv run ruff format --check .`, `uv run ruff check .`, `uv run mypy`, and `uv run pytest`. For infrastructure changes: `tofu fmt -check -recursive infra` and `tofu -chdir=infra validate`. Verify documentation links and Mermaid syntax manually.
 5. Open a pull request targeting `main` using the template.
 6. Address review comments on the same branch and keep it current with `main`.
 7. An authorized human reviewer merges the pull request after approval. Authors and agents must not merge their own pull requests.
@@ -98,7 +99,7 @@ Reviewers check:
 - Security implications, including authorization and data handling.
 - Status label correctness.
 - Link and diagram validity.
-- Scope discipline: no unrelated edits, no premature implementation.
+- Scope discipline: no unrelated edits; the change matches the accepted ADR and roadmap phase.
 - Clarity for a reader who is new to the project.
 
 Human approval is required before merge. Successful CI is not a substitute for human review. The author and any agent must not approve or merge their own pull request.

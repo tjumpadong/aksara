@@ -2,7 +2,7 @@
 
 ## Purpose
 
-This section defines how contributors will work on Aksara: coding standards, Git workflow, and local development expectations. It applies to documentation now and to application code once implementation begins.
+This section defines how contributors work on Aksara: coding standards, Git workflow, and local development expectations. It applies to documentation and to the application and infrastructure baseline.
 
 ## Documents
 
@@ -14,7 +14,7 @@ This section defines how contributors will work on Aksara: coding standards, Git
 
 ## Current State
 
-There is no application code, build system, dependency manifest, or local service. This section is a forward-looking standard. Commands that depend on the chosen stack are marked `TBD`.
+The repository contains a Python 3.12 FastAPI skeleton, a dependency lockfile, a container image, local compose services, CI workflows, and an OpenTofu infrastructure baseline. Product capabilities remain `Planned`. The concrete commands are in [local development](local-development.md).
 
 ## Development Principles
 
@@ -26,9 +26,16 @@ There is no application code, build system, dependency manifest, or local servic
 - Update documentation and status labels in the same pull request as the behavior change.
 - Prefer explicit contracts and typed boundaries over implicit coupling.
 
-## Planned Repository Layout
+## Repository Layout
 
-Once implementation starts, code will be organized by component boundary rather than by framework convention alone. The exact layout is `TBD` and will be recorded in an ADR. Constraints:
+The layout follows component boundaries rather than framework convention alone:
+
+- `src/aksara/` contains the API and shared application modules.
+- `tests/` holds unit tests at the root; integration, security, evaluation, and performance suites use subdirectories as they are added.
+- `infra/` contains the OpenTofu baseline.
+- `docs/` contains requirements, architecture, design, security, evaluation, operations, and decisions.
+
+Constraints:
 
 - Ingestion, retrieval, generation, authorization, and evaluation remain separable.
 - Shared contracts live in a clearly named module, not duplicated per service.
@@ -38,12 +45,12 @@ Once implementation starts, code will be organized by component boundary rather 
 
 ## Tooling
 
-Language, package manager, formatter, linter, type checker, and test runner are `TBD`. Whatever is selected must support:
+The selected toolchain is recorded in [coding standards](coding-standards.md): Python 3.12, uv, Ruff, mypy, and pytest. The toolchain must continue to support:
 
 - Reproducible dependency installation with a lockfile.
 - Automated formatting and linting in CI.
 - Type checking where the language supports it.
-- Unit and integration tests with coverage reporting.
+- Unit and integration tests.
 - Dependency and secret scanning.
 
 ## Getting Help

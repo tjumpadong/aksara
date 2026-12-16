@@ -87,6 +87,8 @@ cache/
 .terraform/
 *.tfvars
 !*.tfvars.example
+*.tfplan
+.terraform.tfstate.lock.info
 crash.log
 
 # --- Local tooling and editor state ------------------------------------------
