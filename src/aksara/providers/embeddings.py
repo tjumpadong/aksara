@@ -28,7 +28,7 @@ class AzureOpenAIEmbeddingProvider:
         credential: Any | None = None,
         client: Any | None = None,
         model_id: str = "text-embedding-3-large",
-        dimensions: int = 3072,
+        dimensions: int | None = None,
     ) -> "AzureOpenAIEmbeddingProvider":
         """Build from existing `Settings` fields without modifying shared config."""
 
@@ -38,7 +38,7 @@ class AzureOpenAIEmbeddingProvider:
             deployment=settings.azure_openai_embedding_deployment,
             api_version=settings.azure_openai_api_version,
             model_id=model_id,
-            dimensions=dimensions,
+            dimensions=(settings.aksara_embedding_dimensions if dimensions is None else dimensions),
             credential=credential,
             client=client,
         )

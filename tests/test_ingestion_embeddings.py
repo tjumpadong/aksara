@@ -4,6 +4,7 @@ from typing import Any
 
 import pytest
 
+from aksara.config import Settings
 from aksara.domain.errors import EmbeddingProviderError
 from aksara.ingestion.embeddings import EmbeddingBatcher, build_indexed_chunks
 from aksara.ingestion.errors import EmbeddingModelMismatchError
@@ -189,3 +190,18 @@ def test_azure_openai_provider_wraps_failures_without_leaking_details() -> None:
         asyncio.run(provider.embed(["text"]))
 
     assert "secret detail" not in error.value.message
+
+
+def test_azure_openai_provider_from_settings_uses_configured_dimensions() -> None:
+    response = SimpleNamespace(data=[SimpleNamespace(index=0, embedding=[0.1, 0.2])])
+    client = _FakeOpenAIClient(response)
+    settings = Settings(
+        azure_openai_endpoint="https://example.openai.azure.com",
+        aksara_embedding_dimensions=2,
+    )
+
+    provider = AzureOpenAIEmbeddingProvider.from_settings(settings, client=client)
+    result = asyncio.run(provider.embed(["text"]))
+
+    assert result.dimensions == 2
+    assert client.embeddings.calls[0]["dimensions"] == 2

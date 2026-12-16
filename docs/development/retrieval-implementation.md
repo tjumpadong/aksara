@@ -153,6 +153,7 @@ The retrieval test suite covers:
 - `tests/retrieval/test_ranking.py`: reranker cutoff and ordering, tie-breaking, limit, fallback order, degradation flags.
 - `tests/retrieval/test_orchestrator.py`: normalization, blank/overlong queries, policy denial, repository current-state re-checks, rank renumbering, fail-closed repository errors.
 - `tests/retrieval/test_config.py`: environment setting parsing and invalid configuration rejection.
+- `tests/integration/test_ingestion_retrieval_flow.py`: end-to-end ingestion of plain text through the real parser, chunker, embedder, `AzureSearchProvider`, and `RetrievalOrchestrator` with deterministic Azure SDK doubles, covering index bootstrap, authorization, provenance, and future-effective filtering.
 - `tests/providers/test_azure_search.py`: schema/identity bootstrap, idempotent indexing, hybrid/semantic query construction, query embedding integration, lexical fallback, model/dimension mismatch fail-closed behavior, vector rejection fallback, semantic/RRF fallback, service failure retries, empty results, backend leakage defense, cross-language path, and diagnostics redaction.
 
 ## Related Documents

@@ -30,8 +30,9 @@ from azure.search.documents.indexes.models import (
 from azure.search.documents.models import VectorizedQuery
 
 from aksara.config import Settings
-from aksara.domain.errors import SearchProviderError
+from aksara.domain.errors import EmbeddingProviderError, SearchProviderError
 from aksara.domain.models import SearchResult
+from aksara.ingestion.errors import EmbeddingModelMismatchError
 from aksara.interfaces.embeddings import EmbeddingProvider, EmbeddingResult
 from aksara.interfaces.search import IndexedChunk, SearchQuery
 from aksara.middleware import request_id_context
@@ -576,8 +577,13 @@ class AzureSearchProvider:
                     timeout=self._config.embedding_timeout_seconds,
                 )
                 break
+            except EmbeddingModelMismatchError as exc:
+                raise SearchProviderError(
+                    "index configuration mismatch: query embedding model or dimensions "
+                    "differ from index identity"
+                ) from exc
             except Exception as exc:
-                if not _is_transient(exc) or attempt + 1 >= attempts:
+                if not _is_embedding_transient(exc) or attempt + 1 >= attempts:
                     return None, True
                 await asyncio.sleep(min(_RETRY_BASE_SECONDS * (2**attempt), _RETRY_MAX_SECONDS))
         if result is None:
@@ -844,6 +850,10 @@ def _is_transient(exc: Exception) -> bool:
     if status in (408, 429) or (status is not None and 500 <= status < 600):
         return True
     return type(exc).__name__ in {"ServiceRequestError", "ServiceResponseError"}
+
+
+def _is_embedding_transient(exc: Exception) -> bool:
+    return isinstance(exc, EmbeddingProviderError) or _is_transient(exc)
 
 
 def _is_semantic_failure(exc: Exception) -> bool:
