@@ -24,6 +24,10 @@ class JsonLogFormatter(logging.Formatter):
             "message": record.getMessage(),
             "request_id": request_id_context.get(),
         }
+        for key in ("status_code", "error_code", "configuration_setting"):
+            value = record.__dict__.get(key)
+            if value is not None:
+                payload[key] = value
         if record.exc_info:
             payload["exception"] = self.formatException(record.exc_info)
         return json.dumps(payload, ensure_ascii=False, default=str)
@@ -60,7 +64,7 @@ def configure_tracing(settings: Settings) -> None:
 
 def instrument_app(app: FastAPI) -> None:
     """Instrument HTTP requests with OpenTelemetry, excluding health probes."""
-    FastAPIInstrumentor.instrument_app(app, excluded_urls="health")
+    FastAPIInstrumentor.instrument_app(app, excluded_urls="health,ready")
 
 
 def _trace_endpoint(base_url: str) -> str:

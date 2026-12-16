@@ -5,6 +5,7 @@ from pydantic import BaseModel
 
 from aksara import __version__
 from aksara.config import Settings
+from aksara.readiness import ReadinessCheck
 
 router = APIRouter(tags=["health"])
 
@@ -16,11 +17,29 @@ class HealthResponse(BaseModel):
     version: str
 
 
+class ReadinessResponse(BaseModel):
+    status: Literal["ready"] = "ready"
+    service: str
+    environment: str
+    version: str
+
+
 @router.get("/health", response_model=HealthResponse, summary="Liveness check")
 async def health(request: Request) -> HealthResponse:
-    """Report process liveness and the identity of the running environment."""
     settings: Settings = request.app.state.settings
     return HealthResponse(
+        service=settings.app_name,
+        environment=settings.app_env,
+        version=__version__,
+    )
+
+
+@router.get("/ready", response_model=ReadinessResponse, summary="Readiness check")
+async def ready(request: Request) -> ReadinessResponse:
+    settings: Settings = request.app.state.settings
+    readiness_check: ReadinessCheck = request.app.state.readiness_check
+    await readiness_check()
+    return ReadinessResponse(
         service=settings.app_name,
         environment=settings.app_env,
         version=__version__,
