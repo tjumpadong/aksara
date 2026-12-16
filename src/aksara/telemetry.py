@@ -14,16 +14,44 @@ from opentelemetry.sdk.trace.export import BatchSpanProcessor
 from aksara.config import LogLevel, Settings
 from aksara.middleware import request_id_context
 
+_EXTRA_LOG_FIELDS = (
+    "event",
+    "outcome",
+    "reason_code",
+    "error_code",
+    "error_type",
+    "model_id",
+    "prompt_version",
+    "input_tokens",
+    "output_tokens",
+    "passage_count",
+    "context_tokens",
+    "truncated",
+    "degraded",
+    "duration_ms",
+    "attempt",
+    "document_id",
+    "version_id",
+    "chunk_id",
+    "citation_id",
+)
+
+LogValue = str | int | float | bool | None
+
 
 class JsonLogFormatter(logging.Formatter):
     def format(self, record: logging.LogRecord) -> str:
-        payload = {
+        payload: dict[str, LogValue] = {
             "timestamp": datetime.fromtimestamp(record.created, tz=UTC).isoformat(),
             "level": record.levelname,
             "logger": record.name,
             "message": record.getMessage(),
             "request_id": request_id_context.get(),
         }
+        for field in _EXTRA_LOG_FIELDS:
+            value = getattr(record, field, None)
+            if value is not None and isinstance(value, str | int | float | bool):
+                payload[field] = value
         if record.exc_info:
             payload["exception"] = self.formatException(record.exc_info)
         return json.dumps(payload, ensure_ascii=False, default=str)
