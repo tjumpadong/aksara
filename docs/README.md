@@ -24,6 +24,7 @@ The documentation is written to be read by engineers, security reviewers, evalua
 | Document set | Read this when you need to understand |
 |---|---|
 | [Architecture](architecture/README.md) | System boundaries, components, request and ingestion flows, security architecture |
+| [Contracts](contracts/README.md) | MVP repository layout, shared schemas, API contracts, internal interfaces, and flow diagrams |
 | [Requirements](requirements/README.md) | Why the platform exists, what it must do, and how success is measured |
 | [Design](design/README.md) | How ingestion, retrieval, RAG, authorization, evaluation, and observability are intended to work |
 | [Security](security/README.md) | Threats, data protection, and security verification |
