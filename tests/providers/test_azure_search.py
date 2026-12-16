@@ -10,6 +10,7 @@ from azure.search.documents.indexes.aio import SearchIndexClient
 from aksara.domain.enums import Classification, DocumentLanguage
 from aksara.domain.errors import EmbeddingProviderError, SearchProviderError
 from aksara.domain.models import DocumentMetadata, SearchResult
+from aksara.ingestion.errors import EmbeddingModelMismatchError
 from aksara.interfaces.embeddings import EmbeddingProvider
 from aksara.interfaces.search import SearchQuery
 from aksara.providers.azure_search import (
@@ -55,6 +56,7 @@ def _config(
     search_timeout_seconds: float = 1.0,
     search_max_retries: int = 1,
     embedding_timeout_seconds: float = 1.0,
+    embedding_max_retries: int = 0,
 ) -> RetrievalConfig:
     return RetrievalConfig(
         business_timezone=business_timezone,
@@ -66,7 +68,7 @@ def _config(
         search_timeout_seconds=search_timeout_seconds,
         search_max_retries=search_max_retries,
         embedding_timeout_seconds=embedding_timeout_seconds,
-        embedding_max_retries=0,
+        embedding_max_retries=embedding_max_retries,
     )
 
 
@@ -348,6 +350,35 @@ def test_search_raises_on_embedding_model_or_dimension_mismatch_without_fallback
     with pytest.raises(SearchProviderError):
         asyncio.run(provider.search(_query()))
     assert fake_search.search_calls == []
+
+    mismatch_embedding = MockEmbeddingProvider(
+        dimension=8,
+        fail_with=EmbeddingModelMismatchError("embedding model mismatch"),
+    )
+    provider, fake_search, _ = _provider(embedding_provider=mismatch_embedding)
+    with pytest.raises(SearchProviderError):
+        asyncio.run(provider.search(_query()))
+    assert fake_search.search_calls == []
+
+
+def test_search_retries_transient_embedding_failure_before_lexical_fallback() -> None:
+    failing_embedding = MockEmbeddingProvider(
+        dimension=8,
+        fail_with=EmbeddingProviderError("embedding unavailable"),
+    )
+    document = _document(chunk_id="chunk-lexical-retry")
+    provider, fake_search, _ = _provider(
+        config=_config(embedding_max_retries=2),
+        embedding_provider=failing_embedding,
+        search_handler=lambda _kwargs: [FakeSearchHit(document, score=4.2, reranker_score=3.1)],
+    )
+
+    results = asyncio.run(provider.search(_query()))
+
+    assert [result.chunk.chunk_id for result in results] == ["chunk-lexical-retry"]
+    assert len(failing_embedding.requests) == 3
+    assert len(fake_search.search_calls) == 1
+    assert "vector_queries" not in fake_search.search_calls[0]
 
 
 def test_search_falls_back_to_lexical_when_vector_query_is_rejected() -> None:
