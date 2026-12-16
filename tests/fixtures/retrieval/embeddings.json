@@ -1,0 +1,22 @@
+{
+  "chunk_ids": [
+    "chunk-th-policy-001",
+    "chunk-en-policy-001",
+    "chunk-mixed-procedure-001",
+    "chunk-tables-001",
+    "chunk-ops-notice-v1",
+    "chunk-ops-notice-v2"
+  ],
+  "embedding_result": {
+    "vectors": [
+      [0.5, 0.5, 0.5, 0.5],
+      [0.0, 0.6, 0.8, 0.0],
+      [0.5, -0.5, 0.5, 0.5],
+      [0.0, 0.0, 0.6, 0.8],
+      [0.8, 0.0, 0.0, 0.6],
+      [0.6, 0.0, 0.0, 0.8]
+    ],
+    "model_id": "fake-embedding-v1",
+    "dimensions": 4
+  }
+}

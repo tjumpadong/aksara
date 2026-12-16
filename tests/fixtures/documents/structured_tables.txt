@@ -1,0 +1,11 @@
+1 Maintenance Schedule / ตารางการบำรุงรักษา
+
+1.1 Quarterly Checklist
+
+Equipment Code | Task | Interval
+PUMP-001 | ตรวจสอบแรงดัน | ทุก 3 เดือน
+VALVE-204 | Replace seal | ทุก 6 เดือน
+
+1.2 Notes
+
+ตารางนี้เป็นตัวอย่างสมมติสำหรับการทดสอบเท่านั้น

@@ -1,0 +1,106 @@
+[
+  {
+    "chunk_id": "chunk-th-policy-001",
+    "document_id": "doc-th-policy-001",
+    "version_id": "ver-th-policy-001",
+    "version": 1,
+    "ordinal": 0,
+    "text": "ลาป่วย ต้องแจ้งหัวหน้างานภายในวันที่เริ่มลา ลากิจ ได้รับสิทธิ์ 5 วันต่อปี",
+    "language": "th",
+    "section_path": [
+      "1 นโยบายการลาและวันหยุด",
+      "1.2 ประเภทการลา"
+    ],
+    "page": null,
+    "start_offset": 0,
+    "end_offset": 84,
+    "token_count": 16,
+    "pipeline_version": "test-pipeline-v1"
+  },
+  {
+    "chunk_id": "chunk-en-policy-001",
+    "document_id": "doc-en-policy-001",
+    "version_id": "ver-en-policy-001",
+    "version": 1,
+    "ordinal": 0,
+    "text": "Airfare in economy class with prior approval. Lodging within the approved nightly limit.",
+    "language": "en",
+    "section_path": [
+      "2 Eligible Expenses"
+    ],
+    "page": null,
+    "start_offset": 0,
+    "end_offset": 91,
+    "token_count": 13,
+    "pipeline_version": "test-pipeline-v1"
+  },
+  {
+    "chunk_id": "chunk-mixed-procedure-001",
+    "document_id": "doc-mixed-procedure-001",
+    "version_id": "ver-mixed-procedure-001",
+    "version": 1,
+    "ordinal": 0,
+    "text": "ตรวจสอบหมายเลขอุปกรณ์และรุ่นในระบบก่อนเริ่มงาน. Record the pressure reading in the inspection form.",
+    "language": "mixed",
+    "section_path": [
+      "2 ขั้นตอนการทำงาน Steps"
+    ],
+    "page": null,
+    "start_offset": 0,
+    "end_offset": 112,
+    "token_count": 18,
+    "pipeline_version": "test-pipeline-v1"
+  },
+  {
+    "chunk_id": "chunk-tables-001",
+    "document_id": "doc-tables-001",
+    "version_id": "ver-tables-001",
+    "version": 1,
+    "ordinal": 0,
+    "text": "Equipment Code | Task | Interval\nPUMP-001 | ตรวจสอบแรงดัน | ทุก 3 เดือน",
+    "language": "mixed",
+    "section_path": [
+      "1 Maintenance Schedule / ตารางการบำรุงรักษา",
+      "1.1 Quarterly Checklist"
+    ],
+    "page": null,
+    "start_offset": 0,
+    "end_offset": 69,
+    "token_count": 12,
+    "pipeline_version": "test-pipeline-v1"
+  },
+  {
+    "chunk_id": "chunk-ops-notice-v1",
+    "document_id": "doc-ops-notice-001",
+    "version_id": "ver-ops-notice-001",
+    "version": 1,
+    "ordinal": 0,
+    "text": "The operations office opens at 08:00 and closes at 17:00 on weekdays.",
+    "language": "en",
+    "section_path": [
+      "1 Office Access"
+    ],
+    "page": null,
+    "start_offset": 0,
+    "end_offset": 69,
+    "token_count": 11,
+    "pipeline_version": "test-pipeline-v1"
+  },
+  {
+    "chunk_id": "chunk-ops-notice-v2",
+    "document_id": "doc-ops-notice-001",
+    "version_id": "ver-ops-notice-002",
+    "version": 2,
+    "ordinal": 0,
+    "text": "The operations office now opens at 07:30 and closes at 17:30 on weekdays.",
+    "language": "en",
+    "section_path": [
+      "1 Office Access"
+    ],
+    "page": null,
+    "start_offset": 0,
+    "end_offset": 73,
+    "token_count": 12,
+    "pipeline_version": "test-pipeline-v1"
+  }
+]

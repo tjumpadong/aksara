@@ -1,0 +1,14 @@
+{
+  "query": {
+    "query": "ค่าตอบแทนผู้บริหารปี 2565",
+    "user_context": {
+      "principal_id": "user-synthetic-001",
+      "roles": ["employee"],
+      "groups": ["all-employees"],
+      "department": "human-resources"
+    },
+    "limit": 5
+  },
+  "relevance_threshold": 0.4,
+  "results": []
+}

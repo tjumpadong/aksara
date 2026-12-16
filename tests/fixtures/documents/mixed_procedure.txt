@@ -1,0 +1,9 @@
+1 ขอบเขต Scope
+
+ขั้นตอนนี้ใช้สำหรับการตรวจสอบอุปกรณ์ที่สถานี Varnethara Central Station.
+
+2 ขั้นตอนการทำงาน Steps
+
+ตรวจสอบหมายเลขอุปกรณ์และรุ่นในระบบก่อนเริ่มงาน.
+Record the pressure reading in the inspection form.
+แจ้งหัวหน้างานทันทีหากพบการรั่วซึม.

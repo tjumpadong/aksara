@@ -1,0 +1,38 @@
+%PDF-1.4
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [3 0 R] /Count 1 >>
+endobj
+3 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 4 0 R >> >> /Contents 5 0 R >>
+endobj
+4 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>
+endobj
+5 0 obj
+<< /Length 217 >>
+stream
+BT /F1 14 Tf 72 720 Td (Travel Expense Policy) Tj ET
+BT /F1 11 Tf 72 696 Td (Synthetic fixture for Aksara MVP tests.) Tj ET
+BT /F1 11 Tf 72 676 Td (Claims must be submitted within 30 days of the trip end date.) Tj ET
+endstream
+endobj
+6 0 obj
+<< /Title <FEFF00540072006100760065006C00200045007800700065006E0073006500200050006F006C006900630079> /Producer (Aksara synthetic test fixture) >>
+endobj
+xref
+0 7
+0000000000 65535 f 
+0000000009 00000 n 
+0000000058 00000 n 
+0000000115 00000 n 
+0000000241 00000 n 
+0000000311 00000 n 
+0000000578 00000 n 
+trailer
+<< /Size 7 /Root 1 0 R /Info 6 0 R >>
+startxref
+739
+%%EOF

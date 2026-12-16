@@ -1,0 +1,51 @@
+{
+  "query": {
+    "query": "ขั้นตอนการซ่อมบำรุงเรือ",
+    "user_context": {
+      "principal_id": "user-synthetic-002",
+      "roles": [
+        "employee"
+      ],
+      "groups": [
+        "station-operations"
+      ],
+      "department": "operations"
+    },
+    "limit": 5
+  },
+  "relevance_threshold": 0.7,
+  "results": [
+    {
+      "chunk": {
+        "chunk_id": "chunk-tables-001",
+        "document_id": "doc-tables-001",
+        "version_id": "ver-tables-001",
+        "version": 1,
+        "ordinal": 0,
+        "text": "Equipment Code | Task | Interval\nPUMP-001 | ตรวจสอบแรงดัน | ทุก 3 เดือน",
+        "language": "mixed",
+        "section_path": [
+          "1 Maintenance Schedule / ตารางการบำรุงรักษา",
+          "1.1 Quarterly Checklist"
+        ],
+        "page": null,
+        "start_offset": 0,
+        "end_offset": 69,
+        "token_count": 12,
+        "pipeline_version": "test-pipeline-v1"
+      },
+      "document_metadata": {
+        "title": "Maintenance Schedule / ตารางการบำรุงรักษา",
+        "owner": "maintenance-schedule-owner",
+        "department": "maintenance",
+        "classification": "Internal",
+        "language": "mixed",
+        "effective_from": "2026-01-01",
+        "effective_to": null,
+        "source_reference": "synthetic-maintenance-schedule-001"
+      },
+      "score": 0.22,
+      "rank": 1
+    }
+  ]
+}
