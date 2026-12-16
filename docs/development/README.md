@@ -12,6 +12,7 @@ This section defines how contributors work on Aksara: coding standards, Git work
 | [Git workflow](git-workflow.md) | Branching, commits, reviews, and releases |
 | [Local development](local-development.md) | Environment setup and expected developer workflow |
 | [Implementation readiness](implementation-readiness.md) | Pre-implementation review, confirmed scope and decisions, interfaces, blockers, and workstream boundaries |
+| [Ingestion implementation](ingestion-implementation.md) | Implemented MVP ingestion modules, decisions, contract dependencies, and validation |
 
 ## Current State
 
