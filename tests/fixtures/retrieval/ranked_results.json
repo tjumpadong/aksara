@@ -1,0 +1,114 @@
+{
+  "query": {
+    "query": "ลาป่วย แจ้งหัวหน้างาน",
+    "user_context": {
+      "principal_id": "user-synthetic-001",
+      "roles": [
+        "employee"
+      ],
+      "groups": [
+        "all-employees"
+      ],
+      "department": "human-resources"
+    },
+    "limit": 3
+  },
+  "relevance_threshold": 0.5,
+  "results": [
+    {
+      "chunk": {
+        "chunk_id": "chunk-th-policy-001",
+        "document_id": "doc-th-policy-001",
+        "version_id": "ver-th-policy-001",
+        "version": 1,
+        "ordinal": 0,
+        "text": "ลาป่วย ต้องแจ้งหัวหน้างานภายในวันที่เริ่มลา ลากิจ ได้รับสิทธิ์ 5 วันต่อปี",
+        "language": "th",
+        "section_path": [
+          "1 นโยบายการลาและวันหยุด",
+          "1.2 ประเภทการลา"
+        ],
+        "page": null,
+        "start_offset": 0,
+        "end_offset": 84,
+        "token_count": 16,
+        "pipeline_version": "test-pipeline-v1"
+      },
+      "document_metadata": {
+        "title": "นโยบายการลาและวันหยุด",
+        "owner": "human-resources-policy-owner",
+        "department": "human-resources",
+        "classification": "Internal",
+        "language": "th",
+        "effective_from": "2026-01-01",
+        "effective_to": null,
+        "source_reference": "synthetic-hr-policy-001"
+      },
+      "score": 0.92,
+      "rank": 1
+    },
+    {
+      "chunk": {
+        "chunk_id": "chunk-mixed-procedure-001",
+        "document_id": "doc-mixed-procedure-001",
+        "version_id": "ver-mixed-procedure-001",
+        "version": 1,
+        "ordinal": 0,
+        "text": "ตรวจสอบหมายเลขอุปกรณ์และรุ่นในระบบก่อนเริ่มงาน. Record the pressure reading in the inspection form.",
+        "language": "mixed",
+        "section_path": [
+          "2 ขั้นตอนการทำงาน Steps"
+        ],
+        "page": null,
+        "start_offset": 0,
+        "end_offset": 112,
+        "token_count": 18,
+        "pipeline_version": "test-pipeline-v1"
+      },
+      "document_metadata": {
+        "title": "ขั้นตอนการตรวจสอบอุปกรณ์ / Equipment Inspection Procedure",
+        "owner": "operations-procedure-owner",
+        "department": "operations",
+        "classification": "Internal",
+        "language": "mixed",
+        "effective_from": "2026-01-01",
+        "effective_to": null,
+        "source_reference": "synthetic-ops-procedure-001"
+      },
+      "score": 0.61,
+      "rank": 2
+    },
+    {
+      "chunk": {
+        "chunk_id": "chunk-tables-001",
+        "document_id": "doc-tables-001",
+        "version_id": "ver-tables-001",
+        "version": 1,
+        "ordinal": 0,
+        "text": "Equipment Code | Task | Interval\nPUMP-001 | ตรวจสอบแรงดัน | ทุก 3 เดือน",
+        "language": "mixed",
+        "section_path": [
+          "1 Maintenance Schedule / ตารางการบำรุงรักษา",
+          "1.1 Quarterly Checklist"
+        ],
+        "page": null,
+        "start_offset": 0,
+        "end_offset": 69,
+        "token_count": 12,
+        "pipeline_version": "test-pipeline-v1"
+      },
+      "document_metadata": {
+        "title": "Maintenance Schedule / ตารางการบำรุงรักษา",
+        "owner": "maintenance-schedule-owner",
+        "department": "maintenance",
+        "classification": "Internal",
+        "language": "mixed",
+        "effective_from": "2026-01-01",
+        "effective_to": null,
+        "source_reference": "synthetic-maintenance-schedule-001"
+      },
+      "score": 0.18,
+      "rank": 3
+    }
+  ]
+}

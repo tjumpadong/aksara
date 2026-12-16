@@ -8,7 +8,19 @@ This directory contains automated tests for Aksara. The baseline covers configur
 
 - pytest 9 is configured in `pyproject.toml`.
 - Unit tests cover settings, health, request IDs, and the JSON log format.
-- No ingestion, retrieval, authorization, or evaluation fixtures exist yet.
+- The MVP test foundation provides synthetic Thai/English/mixed PDF and text documents, retrieval fixtures, mock adapters, reusable builders, and temporary test data helpers under `tests/support/` and `tests/fixtures/`.
+- Initial unit tests cover schema validation, document parsing, chunking, retrieval result handling, citation mapping, abstention on missing or insufficient evidence, and typed failures from mock adapters.
+- The foundation uses the shared contracts in `src/aksara/domain/` and `src/aksara/interfaces/` and follows the MVP decision ADRs. Test-only fixture container schemas live in `tests/support/models.py`; reference helpers and the reference chunker are documented provisional utilities, not production implementations. See [fixtures/README.md](fixtures/README.md).
+- Authorization policy, evaluation, end-to-end, and performance suites do not exist yet.
+
+## Test Foundation
+
+- `tests/fixtures/` holds synthetic document and retrieval data, including catalog metadata and intentionally malformed or empty inputs.
+- `tests/fakes/` holds mock document repository, parser, embedding, search, and LLM adapters implementing the shared protocols, with deterministic responses and configurable typed failures.
+- `tests/support/` holds fixture loaders, builders, reference helpers, the reference chunker, and temporary data management.
+- Shared pytest fixtures are defined in `tests/conftest.py`.
+
+Usage details, decision alignment, and known test-double limitations are documented in [fixtures/README.md](fixtures/README.md).
 
 ## Planned Test Levels
 

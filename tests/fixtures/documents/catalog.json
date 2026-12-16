@@ -1,0 +1,224 @@
+{
+  "fixtures": [
+    {
+      "fixture_id": "thai_policy",
+      "document_id": "doc-th-policy-001",
+      "version_id": "ver-th-policy-001",
+      "version": 1,
+      "status": "active",
+      "metadata": {
+        "title": "นโยบายการลาและวันหยุด",
+        "owner": "human-resources-policy-owner",
+        "department": "human-resources",
+        "classification": "Internal",
+        "language": "th",
+        "effective_from": "2026-01-01",
+        "effective_to": null,
+        "source_reference": "synthetic-hr-policy-001"
+      },
+      "format": "txt",
+      "original_filename": "thai_policy.txt",
+      "created_at": "2026-01-01T00:00:00Z",
+      "indexed_at": "2026-01-01T00:05:00Z",
+      "failure": null
+    },
+    {
+      "fixture_id": "english_policy",
+      "document_id": "doc-en-policy-001",
+      "version_id": "ver-en-policy-001",
+      "version": 1,
+      "status": "active",
+      "metadata": {
+        "title": "Travel Expense Policy",
+        "owner": "finance-policy-owner",
+        "department": "finance",
+        "classification": "Internal",
+        "language": "en",
+        "effective_from": "2026-01-01",
+        "effective_to": null,
+        "source_reference": "synthetic-finance-policy-001"
+      },
+      "format": "txt",
+      "original_filename": "english_policy.txt",
+      "created_at": "2026-01-01T00:00:00Z",
+      "indexed_at": "2026-01-01T00:05:00Z",
+      "failure": null
+    },
+    {
+      "fixture_id": "english_policy_pdf",
+      "document_id": "doc-en-policy-002",
+      "version_id": "ver-en-policy-pdf-001",
+      "version": 1,
+      "status": "active",
+      "metadata": {
+        "title": "Travel Expense Policy (PDF)",
+        "owner": "finance-policy-owner",
+        "department": "finance",
+        "classification": "Internal",
+        "language": "en",
+        "effective_from": "2026-01-01",
+        "effective_to": null,
+        "source_reference": "synthetic-finance-policy-002"
+      },
+      "format": "pdf",
+      "original_filename": "english_policy.pdf",
+      "created_at": "2026-01-01T00:00:00Z",
+      "indexed_at": "2026-01-01T00:05:00Z",
+      "failure": null
+    },
+    {
+      "fixture_id": "thai_notice_pdf",
+      "document_id": "doc-th-notice-001",
+      "version_id": "ver-th-notice-pdf-001",
+      "version": 1,
+      "status": "active",
+      "metadata": {
+        "title": "ประกาศภายในเรื่องการเดินทาง",
+        "owner": "operations-policy-owner",
+        "department": "operations",
+        "classification": "Internal",
+        "language": "th",
+        "effective_from": "2026-01-01",
+        "effective_to": null,
+        "source_reference": "synthetic-ops-notice-pdf-001"
+      },
+      "format": "pdf",
+      "original_filename": "thai_notice.pdf",
+      "created_at": "2026-01-01T00:00:00Z",
+      "indexed_at": "2026-01-01T00:05:00Z",
+      "failure": null
+    },
+    {
+      "fixture_id": "mixed_procedure",
+      "document_id": "doc-mixed-procedure-001",
+      "version_id": "ver-mixed-procedure-001",
+      "version": 1,
+      "status": "active",
+      "metadata": {
+        "title": "ขั้นตอนการตรวจสอบอุปกรณ์ / Equipment Inspection Procedure",
+        "owner": "operations-procedure-owner",
+        "department": "operations",
+        "classification": "Internal",
+        "language": "mixed",
+        "effective_from": "2026-01-01",
+        "effective_to": null,
+        "source_reference": "synthetic-ops-procedure-001"
+      },
+      "format": "txt",
+      "original_filename": "mixed_procedure.txt",
+      "created_at": "2026-01-01T00:00:00Z",
+      "indexed_at": "2026-01-01T00:05:00Z",
+      "failure": null
+    },
+    {
+      "fixture_id": "structured_tables",
+      "document_id": "doc-tables-001",
+      "version_id": "ver-tables-001",
+      "version": 1,
+      "status": "active",
+      "metadata": {
+        "title": "Maintenance Schedule / ตารางการบำรุงรักษา",
+        "owner": "maintenance-schedule-owner",
+        "department": "maintenance",
+        "classification": "Internal",
+        "language": "mixed",
+        "effective_from": "2026-01-01",
+        "effective_to": null,
+        "source_reference": "synthetic-maintenance-schedule-001"
+      },
+      "format": "txt",
+      "original_filename": "structured_tables.txt",
+      "created_at": "2026-01-01T00:00:00Z",
+      "indexed_at": "2026-01-01T00:05:00Z",
+      "failure": null
+    },
+    {
+      "fixture_id": "empty_document",
+      "document_id": "doc-empty-001",
+      "version_id": "ver-empty-001",
+      "version": 1,
+      "status": "stored",
+      "metadata": {
+        "title": "Empty Submission",
+        "owner": "operations-policy-owner",
+        "department": "operations",
+        "classification": "Internal",
+        "language": "en",
+        "effective_from": "2026-01-01",
+        "effective_to": null,
+        "source_reference": "synthetic-empty-001"
+      },
+      "format": "txt",
+      "original_filename": "empty.txt",
+      "created_at": "2026-01-01T00:00:00Z",
+      "indexed_at": null,
+      "failure": null
+    },
+    {
+      "fixture_id": "malformed_pdf",
+      "document_id": "doc-malformed-001",
+      "version_id": "ver-malformed-001",
+      "version": 1,
+      "status": "stored",
+      "metadata": {
+        "title": "Malformed PDF",
+        "owner": "operations-policy-owner",
+        "department": "operations",
+        "classification": "Internal",
+        "language": "en",
+        "effective_from": "2026-01-01",
+        "effective_to": null,
+        "source_reference": "synthetic-malformed-001"
+      },
+      "format": "pdf",
+      "original_filename": "malformed.pdf",
+      "created_at": "2026-01-01T00:00:00Z",
+      "indexed_at": null,
+      "failure": null
+    },
+    {
+      "fixture_id": "superseded_policy_v1",
+      "document_id": "doc-ops-notice-001",
+      "version_id": "ver-ops-notice-001",
+      "version": 1,
+      "status": "superseded",
+      "metadata": {
+        "title": "Operations Notice (Superseded)",
+        "owner": "operations-policy-owner",
+        "department": "operations",
+        "classification": "Internal",
+        "language": "en",
+        "effective_from": "2025-01-01",
+        "effective_to": "2026-06-01",
+        "source_reference": "synthetic-ops-notice-001"
+      },
+      "format": "txt",
+      "original_filename": "duplicate_v1.txt",
+      "created_at": "2025-01-01T00:00:00Z",
+      "indexed_at": "2025-01-01T00:05:00Z",
+      "failure": null
+    },
+    {
+      "fixture_id": "updated_policy_v2",
+      "document_id": "doc-ops-notice-001",
+      "version_id": "ver-ops-notice-002",
+      "version": 2,
+      "status": "active",
+      "metadata": {
+        "title": "Operations Notice (Updated)",
+        "owner": "operations-policy-owner",
+        "department": "operations",
+        "classification": "Internal",
+        "language": "en",
+        "effective_from": "2026-06-01",
+        "effective_to": null,
+        "source_reference": "synthetic-ops-notice-002"
+      },
+      "format": "txt",
+      "original_filename": "updated_v2.txt",
+      "created_at": "2026-06-01T00:00:00Z",
+      "indexed_at": "2026-06-01T00:05:00Z",
+      "failure": null
+    }
+  ]
+}
