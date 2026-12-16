@@ -6,6 +6,8 @@ This document is a preliminary threat model for Aksara. It identifies assets, tr
 
 The model is `Planned` as a control set. No mitigation listed here is implemented in this repository.
 
+**MVP alignment.** The MVP security baseline in [ADR-0015](../decisions/adr-0015-mvp-security-baseline.md) and [security specification](../specifications/security.md) covers the contract-expressible controls: Entra JWT authentication, deny-by-default classification/department/role-group policy, in-query retrieval filters, post-retrieval and citation re-checks, content-free logs/traces, secret hygiene, and audit events. T-03 cross-tenant isolation (multi-tenancy TBD), explicit deny/site scope (Q5), and malware scanning/quarantine (Q1/T-07) are target controls deferred beyond the MVP; upload validation in the MVP covers only PDF/TXT type, size, encoding, and structure.
+
 ## Scope and Method
 
 The model covers the query path, ingestion path, identity and authorization, data stores, and third-party model providers. It uses a structured walkthrough informed by STRIDE categories, with an emphasis on retrieval-specific risks: authorization bypass, cross-tenant leakage, prompt injection, and citation integrity.

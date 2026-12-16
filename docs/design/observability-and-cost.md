@@ -4,6 +4,8 @@
 
 This document defines the telemetry and cost data Aksara must produce so that operators can detect failures, engineers can explain behavior, and owners can control spend. Observability is designed with privacy constraints from the start.
 
+**MVP alignment.** ADR-0015 and the [operations specification](../specifications/operations-and-configuration.md) define the MVP baseline: structured JSON logs and OpenTelemetry spans with identifiers/outcomes/counts/durations only; no document content, query text, prompts, completions, tokens-as-content, or PII; separate fail-closed audit events; server-side usage/cost records; `X-Request-ID` echoed in the response header and error body. Dashboards, alerting, and CI gates are excluded from the MVP; evaluation capture storage/retention is Q11.
+
 ## Responsibilities
 
 - Correlate every request across stages with a stable identifier.
@@ -103,7 +105,7 @@ Cost is computed per request from recorded usage:
 | Storage | Document and index size | Corpus or tenant |
 | Observability | Ingested telemetry volume | Platform |
 
-Every response records a usage object with the drivers above. Aggregations support per-query, per-day, per-department, and per-tenant views where tenant data exists.
+The server records usage per request with the drivers above; the shared `Answer` contract contains no usage fields (ADR-0014). Aggregations support per-query, per-day, per-department, and per-tenant views where tenant data exists (single-tenant in MVP).
 
 Cost dashboards must show:
 
@@ -156,7 +158,7 @@ Every alert names an owner, a runbook entry, and a severity. Alerts that cannot 
 - **Sampling.** Trace sampling must preserve all error traces and a representative sample of successful ones.
 - **Vendor neutrality.** Instrumentation follows OpenTelemetry conventions so the backend can change.
 - **Cost of observability.** Telemetry volume is itself a cost; sampling and aggregation keep it proportionate.
-- **Correlation.** The same request ID appears in traces, usage records, and audit references, but not in user-visible output.
+- **Correlation.** The same request ID appears in traces, usage records, and audit references and is returned in the `X-Request-ID` response header and `error.request_id` per the API contract.
 
 ## Failure Scenarios
 

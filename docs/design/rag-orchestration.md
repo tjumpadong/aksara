@@ -4,6 +4,8 @@
 
 RAG orchestration turns authorized evidence into a grounded answer. It assembles context within a token budget, invokes the generation model under a strict evidence-only policy, decides when to abstain, and validates citations before the answer is released.
 
+**MVP alignment.** The implementation-ready MVP behavior is defined in [ADR-0014](../decisions/adr-0014-rag-output-and-citation-contract.md) and the [RAG and citations specification](../specifications/rag-and-citations.md): single-turn only (no conversation history or streaming), `rag-v1` JSON-in-text output contract, max 8 passages / 6,000 context tokens / 800 output tokens, deterministic citation checks (existence, membership, authorization/state, claim-citation completeness), and withholding the entire answer as `abstained` with no citations on any validation failure. Runtime semantic entailment remains human-evaluated (Q10).
+
 ## Responsibilities
 
 - Select and order evidence for the prompt.
@@ -55,12 +57,11 @@ sequenceDiagram
 
 ## Context Assembly
 
-1. Deduplicate near-identical passages from the same section.
-2. Prefer passages that directly address the question, then supporting context.
-3. Preserve section headings and procedure numbers in the prompt block.
-4. Label each passage with a stable identifier used for citations.
-5. Enforce the token budget, dropping the lowest-value passages first.
-6. Never mix document versions of the same document in one context unless explicitly comparing versions.
+1. Re-check authorization/state, then deduplicate by `chunk_id` in rank order (near-duplicate/section diversity is a future refinement).
+2. Preserve section headings and procedure numbers in the prompt block.
+3. Label each selected passage `C1..Cn` in selected order.
+4. Enforce the 8-passage and 6,000-token caps; stop before exceeding the budget and set `RetrievedContext.truncated` when passages are dropped by caps.
+5. Never mix document versions of the same document in one context unless explicitly comparing versions (out of MVP scope).
 
 The assembled context is evidence, not instruction. Passage text is wrapped in a clearly delimited data block. Instructions found inside documents are ignored and, if they appear to be injection attempts, recorded as a security signal.
 
@@ -99,15 +100,17 @@ Validation has four levels:
 3. **Authorization.** The principal may still read the cited document at response time.
 4. **Support.** The passage supports the claim it is attached to.
 
-Levels 1 to 3 are deterministic. Level 4 may combine deterministic overlap checks with model-assisted verification; the method is TBD and must be evaluated for precision and cost. Human review audits a sample of every release.
+Levels 1–3 are deterministic and required at runtime in the MVP. Level 4 is not a runtime entailment call in the MVP: every factual claim must resolve at least one supplied citation, and semantic support accuracy is measured by human review in evaluation (FR-7.3 limitation, Q10).
 
-If validation fails:
+If validation fails, the MVP withholds the entire answer and returns `Answer(disposition=abstained, citations=[])` with a safe message:
 
-- A fabricated citation is removed, and the answer is withheld if the claim cannot stand.
-- A citation to a now-restricted document is treated as a security event and withheld.
-- A weakly supported citation is flagged; the configured policy decides between warning and withholding.
+- Unknown or fabricated citations (`unknown_citation`) and missing claim citations withhold the answer.
+- A citation to an unauthorized or state-changed/outdated document withholds the answer; authorization failures emit a security audit event (`unauthorized_citation`).
+- No partial answer or validation-warning field is returned; the shared `Answer` contract has no warning field.
 
 ## Conversation and Streaming
+
+Multi-turn conversation and streaming are excluded from the MVP (ADR-0012). The target behavior below applies only if a future contract/ADR enables them:
 
 Multi-turn conversation is optional. When enabled:
 

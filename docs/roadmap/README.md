@@ -31,11 +31,9 @@ Not delivered: application code, infrastructure, workflows, dependency installat
 Questions to resolve:
 
 - Platform technology stack — accepted in [ADR-0011](../decisions/adr-0011-azure-technology-stack.md).
-- Search and embedding fit, measured on the golden dataset.
-- Thai-aware chunking strategy.
-- Hybrid fusion and reranking approach.
-- Authorization policy model and enforcement implementation.
-- Evaluation harness and CI integration.
+- MVP scope, chunking, hybrid retrieval, reranking, authorization policy, ingestion lifecycle, RAG/citations, and evaluation framework — accepted in [ADR-0003](../decisions/adr-0003-thai-aware-chunking.md), [ADR-0004](../decisions/adr-0004-hybrid-retrieval.md), [ADR-0005](../decisions/adr-0005-reranking-approach.md), [ADR-0007](../decisions/adr-0007-document-authorization.md), [ADR-0008](../decisions/adr-0008-evaluation-framework.md), and [ADR-0012](../decisions/adr-0012-mvp-scope-and-document-support.md) through [ADR-0015](../decisions/adr-0015-mvp-security-baseline.md); see the [MVP decision summary](../decisions/mvp-decision-summary.md).
+- Search and embedding fit, measured on the golden dataset (open questions Q8/Q9).
+- Evaluation harness implementation and CI integration (later phase; Q11).
 - Progressive delivery mechanism and environment topology details.
 
 Exit criteria: each decision has an accepted ADR with evaluated options, trade-offs, and a validation plan.

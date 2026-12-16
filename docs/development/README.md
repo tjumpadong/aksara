@@ -11,10 +11,11 @@ This section defines how contributors work on Aksara: coding standards, Git work
 | [Coding standards](coding-standards.md) | Code quality, error handling, logging, testing, and documentation rules |
 | [Git workflow](git-workflow.md) | Branching, commits, reviews, and releases |
 | [Local development](local-development.md) | Environment setup and expected developer workflow |
+| [Implementation readiness](implementation-readiness.md) | Pre-implementation review, confirmed scope and decisions, interfaces, blockers, and workstream boundaries |
 
 ## Current State
 
-The repository contains a Python 3.12 FastAPI skeleton, a dependency lockfile, a container image, local compose services, CI workflows, and an OpenTofu infrastructure baseline. Product capabilities remain `Planned`. The concrete commands are in [local development](local-development.md).
+The repository contains a Python 3.12 FastAPI skeleton, a dependency lockfile, a container image, local compose services, CI workflows, an OpenTofu infrastructure baseline, shared MVP contracts, and a test foundation. Product capabilities remain `Planned`. The concrete commands are in [local development](local-development.md); implementation blockers and workstream boundaries are in [implementation readiness](implementation-readiness.md).
 
 ## Development Principles
 

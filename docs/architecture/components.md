@@ -4,7 +4,7 @@
 
 This document defines the major components of Aksara, their responsibilities, interfaces, and failure behavior. Components are logical boundaries, not deployment units; several may be packaged into one service if a later ADR justifies it.
 
-All components are `Planned`. Nothing in this document exists in code.
+All components are `Planned`. Nothing in this document exists in code. This document describes the target architecture; where it differs from the [MVP scope](../specifications/mvp-scope.md) and [specifications](../specifications/README.md), the shared contracts and MVP specifications take precedence (see [Implementation readiness](../development/implementation-readiness.md)).
 
 ## Component Map
 
@@ -33,9 +33,9 @@ All components are `Planned`. Nothing in this document exists in code.
 
 **Interfaces.** Administrative ingestion API; connector adapters; queue producer.
 
-**Design notes.** Uploads are validated for type, size, and structural integrity before storage. Each submission creates a new version rather than overwriting the previous one. Idempotency keys prevent duplicate versions from retried submissions. Malware scanning is a required gate before processing; its implementation is TBD.
+**Design notes.** Uploads are validated for type, size, and structural integrity before storage. Internal repository semantics support new immutable versions via `DocumentRepository.create_version`; the MVP HTTP upload creates a new document only, with no update endpoint. Idempotency keys prevent duplicate versions from retried submissions. Malware scanning is excluded from the MVP (production blocker Q1); upload validation covers type, size, encoding, and structure only.
 
-**Failure behavior.** A validation failure returns a structured error and stores nothing retrievable. A queue failure leaves the version in `pending` state and is retried. A partially stored upload is cleaned up by a reconciliation job.
+**Failure behavior.** A validation failure returns a structured error and stores nothing retrievable. A queue failure leaves the version in `stored` state and is retried by the reconciliation sweep. A partially stored upload is cleaned up by a reconciliation job.
 
 **Status.** Planned.
 
@@ -51,7 +51,7 @@ All components are `Planned`. Nothing in this document exists in code.
 
 **Design notes.** Source documents are immutable per version. Derived artifacts are rebuildable and can be regenerated from source plus processing version. Storage keys are opaque and never expose titles or personal names. Encryption at rest is required.
 
-**Failure behavior.** Write failures are retried with idempotent keys. A checksum mismatch quarantines the version and raises an operational alert.
+**Failure behavior.** Write failures are retried with idempotent keys. A checksum mismatch marks the version `failed` with `content_hash_mismatch` and raises an operational alert; the MVP has no quarantine status.
 
 **Status.** Planned.
 
@@ -65,7 +65,7 @@ All components are `Planned`. Nothing in this document exists in code.
 
 **Interfaces.** Queue consumer; processing pipeline stages; metadata writer.
 
-**Design notes.** Processing includes text extraction, Unicode normalization, whitespace repair, language detection, Thai word segmentation where appropriate, and structure-aware chunking. Headings and procedure numbering are preserved in chunk metadata. Tables are handled explicitly rather than flattened blindly. Chunk size and overlap are TBD pending evaluation.
+**Design notes.** In the MVP, processing accepts PDF and UTF-8 TXT, extracts flat page text plus optional language (Document Intelligence for PDF, local decode for TXT), and applies deterministic chunking from [ADR-0003](../decisions/adr-0003-thai-aware-chunking.md): `max_tokens=500`, `overlap_tokens=0`, NFC normalization, page-bounded chunks, heuristic heading/`section_path` detection, and flattened table rows (` | `). Thai lexical segmentation is applied in the search adapter, not written into chunk text. Rich layout/table-header extraction is deferred (Q7).
 
 **Failure behavior.** Unsupported formats fail with a typed error and are excluded from the index. Extraction that yields insufficient text is flagged for administrator review. Processing is idempotent per `(document_id, version, pipeline_version)`.
 
@@ -81,7 +81,7 @@ All components are `Planned`. Nothing in this document exists in code.
 
 **Interfaces.** Embedding provider abstraction; batch endpoint for ingestion; low-latency endpoint for queries.
 
-**Design notes.** Chunk and query embeddings must use the same model and preprocessing. Model changes require a full re-embedding plan and an ADR. Batching, retry, and rate-limit handling are mandatory. Embedding text may include a short contextual prefix if evaluation shows a benefit.
+**Design notes.** Chunk and query embeddings must use the same model and preprocessing. Model changes require a full re-embedding plan and an ADR. Batching, retry, and rate-limit handling are mandatory. The MVP embeds `DocumentChunk.text` verbatim; a contextual prefix is deferred.
 
 **Failure behavior.** Provider failures are retried with backoff; exhausted retries leave chunks unindexed and visible as an ingestion backlog. A model version mismatch blocks query execution rather than silently mixing vector spaces.
 
@@ -91,15 +91,15 @@ All components are `Planned`. Nothing in this document exists in code.
 
 **Responsibility.** Return a bounded, authorized candidate set for a query using lexical and dense retrieval, fused into a single ranking.
 
-**Inputs.** Normalized query, detected language, identity and authorization context, filters (document type, date, department), candidate limits.
+**Inputs.** Normalized query, detected language, identity and authorization context, candidate limits. The MVP has no client metadata filters; only implicit authorization and effective-date filters apply.
 
-**Outputs.** Ranked candidates with chunk IDs, scores per retriever, fused score, and document metadata.
+**Outputs.** Ranked candidates with chunk IDs, final relevance score, rank, and document metadata. Per-retriever scores/ranks and degraded flags are recorded in internal evaluation diagnostics where available; the `SearchProvider` contract does not expose them (Q2).
 
 **Interfaces.** Query API; search index; metadata and ACL store.
 
-**Design notes.** Lexical retrieval handles exact identifiers, procedure numbers, and Thai terms that embeddings represent poorly. Dense retrieval handles paraphrase and cross-language matching. Fusion uses a documented method such as reciprocal rank fusion. Authorization filters are applied inside the query, not after the response. The engine exposes per-retriever diagnostics for evaluation.
+**Design notes.** Lexical retrieval handles exact identifiers, procedure numbers, and Thai terms that embeddings represent poorly. Dense retrieval handles paraphrase and cross-language matching. The MVP uses Azure AI Search built-in hybrid RRF (`k=60`) over a derived Thai-segmented lexical field and dense vector per [ADR-0004](../decisions/adr-0004-hybrid-retrieval.md). Authorization and effective-date filters are applied inside the query, not after the response. Per-retriever diagnostics are limited by the current contract.
 
-**Failure behavior.** If one retriever fails, the engine can return degraded results from the other and mark the response as degraded. If both fail, it returns a typed dependency error; it never falls back to an unfiltered search.
+**Failure behavior.** In the MVP, a query embedding failure degrades to lexical-only BM25 with the same filters; a semantic ranker failure falls back to RRF order; a search service failure raises a typed dependency error mapped to `503`, never an unfiltered search. Degradation is recorded internally because the current contract cannot set `RetrievedContext.degraded` from `SearchResult`.
 
 **Status.** Planned.
 
@@ -113,9 +113,9 @@ All components are `Planned`. Nothing in this document exists in code.
 
 **Interfaces.** Reranker abstraction; retrieval engine.
 
-**Design notes.** Reranking is applied to a bounded candidate set to control latency and cost. Documents below a relevance threshold are excluded from generation context. The reranker must handle Thai-English mixed passages. Whether reranking is always on or conditional is TBD.
+**Design notes.** The MVP uses the Azure AI Search semantic ranker over the top 50 fused candidates with semantic configuration `aksara-semantic` and a configurable cutoff (`AKSARA_SEARCH_RERANK_MIN_SCORE`, default `2.0`), per [ADR-0005](../decisions/adr-0005-reranking-approach.md). The reranker must handle Thai-English mixed passages.
 
-**Failure behavior.** Reranker timeout or unavailability falls back to the fused retrieval order and records a degradation flag. It does not drop authorization filtering.
+**Failure behavior.** Reranker timeout, unavailability, or partial response falls back to RRF order, applies no rerank threshold, and records internal degradation (`reranker_unavailable`); it does not drop authorization filtering.
 
 **Status.** Planned.
 
@@ -131,7 +131,7 @@ All components are `Planned`. Nothing in this document exists in code.
 
 **Design notes.** Context assembly respects a token budget and prefers diverse, non-duplicated passages. The prompt instructs the model to use only supplied evidence, to state when evidence is insufficient, and to cite passages by stable identifiers. Conversation history, if supported, is summarized and never treated as evidence. Streaming is optional and must preserve citation validation before completion is signaled.
 
-**Failure behavior.** Insufficient evidence produces an abstention with suggested next steps, not a speculative answer. Generation failure produces a typed error and a degraded response path. Citation validation failure withholds the answer or returns it with an explicit validation warning, per policy to be decided.
+**Failure behavior.** Insufficient evidence produces an abstention with a safe explanation, not a speculative answer. Generation provider failure produces a typed error mapped to `503 dependency_unavailable`; no ungrounded fallback is allowed. Citation validation failure withholds the entire answer and returns an abstained `Answer` with no citations per [ADR-0014](../decisions/adr-0014-rag-output-and-citation-contract.md).
 
 **Status.** Planned.
 
@@ -161,9 +161,9 @@ All components are `Planned`. Nothing in this document exists in code.
 
 **Interfaces.** RAG orchestration; metadata store; document storage.
 
-**Design notes.** Validation checks citation existence, membership in the retrieved set, authorization at response time, and claim-level support. Claim support may use a deterministic check, a model-assisted check, or a hybrid; the choice is TBD and must be evaluated. Citations to deleted or superseded versions are flagged.
+**Design notes.** The MVP validates citation existence, membership in the supplied context, current authorization/state at response time, and structural claim-citation completeness deterministically. Runtime semantic entailment is deferred; support accuracy is measured by human review in evaluation per [ADR-0014](../decisions/adr-0014-rag-output-and-citation-contract.md) (Q10). Citations to deleted or superseded versions are withheld by the re-check; index-side lifecycle filtering is a contract gap (Q2).
 
-**Failure behavior.** Invalid citations are removed or the answer is withheld according to policy. A citation that fails authorization is treated as a security event, not a formatting error.
+**Failure behavior.** Any citation validation failure withholds the entire answer as `abstained` with no citations; a citation that fails authorization or state is treated as a security/audit event, not a formatting warning.
 
 **Status.** Planned.
 
@@ -177,7 +177,7 @@ All components are `Planned`. Nothing in this document exists in code.
 
 **Interfaces.** OIDC-compatible identity provider; policy decision point; metadata store; retrieval and citation components.
 
-**Design notes.** Authorization is deny-by-default. Document ACLs combine classification, department, role, and site scope. Group membership is resolved from the identity provider and cached with a short TTL. Policy decisions are made at query time against current metadata, with a post-retrieval re-check. Administrative actions require separate privileges. Details are in [../design/authorization-model.md](../design/authorization-model.md).
+**Design notes.** Authorization is deny-by-default. The MVP policy uses only contract fields: classifications `Internal`/`Confidential`/`Restricted`, `department`, and `roles`/`groups` derived from the validated token, per [ADR-0007](../decisions/adr-0007-document-authorization.md). There is no per-document ACL, explicit deny, site scope, tenant field, Graph lookup, or per-request permission cache in the MVP; site/ACL extensions are tracked in Q5. Policy decisions are made at query time against current metadata, with post-retrieval and citation-time re-checks. Administrative actions require separate privileges.
 
 **Failure behavior.** If policy evaluation is unavailable, requests fail closed. If identity claims are incomplete, the request is rejected rather than treated as public.
 
@@ -191,7 +191,7 @@ All components are `Planned`. Nothing in this document exists in code.
 
 **Outputs.** Per-query results, aggregate metrics, regression comparison, benchmark report, quality-gate decision.
 
-**Interfaces.** Same public query interface used by clients; evaluation dataset store; CI integration point.
+**Interfaces.** Same public query interface used by clients plus server-side evaluation capture keyed by request ID; evaluation dataset store. The MVP has no public evaluation endpoint and no CI quality gate (ADR-0008).
 
 **Design notes.** Evaluation runs against a pinned corpus and configuration. Results record dataset version, corpus version, prompt version, model versions, and code revision. Security cases are part of the same harness but reported separately. Details are in [../design/evaluation-framework.md](../design/evaluation-framework.md).
 

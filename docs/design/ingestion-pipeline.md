@@ -4,6 +4,8 @@
 
 The ingestion pipeline converts submitted documents into versioned, bilingual, retrievable chunks. It is asynchronous, retryable, and provenance-preserving. Its output is the only content the retrieval engine may serve.
 
+**MVP alignment.** The implementation-ready MVP behavior is defined in [ADR-0012](../decisions/adr-0012-mvp-scope-and-document-support.md), [ADR-0013](../decisions/adr-0013-ingestion-lifecycle-and-metadata.md), [ADR-0003](../decisions/adr-0003-thai-aware-chunking.md), and the [ingestion specification](../specifications/ingestion.md). In the MVP: only PDF and UTF-8 TXT are accepted (DOCX/HTML/Markdown are future); malware scanning and OCR are excluded (Q1/Q7); the parser returns flat page text without a layout tree; tables are flattened (` | `) and section paths are heuristic; Thai segmentation is applied in the search adapter, not written into chunk text; chunking uses `max_tokens=500`, `overlap_tokens=0`, deterministic `chunk_id` and `mvp-1` pipeline version; update/delete semantics are internal only with no HTTP endpoints.
+
 ## Responsibilities
 
 - Validate submissions and reject unsafe or malformed input.
@@ -19,7 +21,7 @@ The ingestion pipeline converts submitted documents into versioned, bilingual, r
 
 | Direction | Item | Notes |
 |---|---|---|
-| Input | File upload or source reference | PDF, DOCX, HTML, Markdown, plain text |
+| Input | File upload or source reference | PDF and UTF-8 TXT in MVP; DOCX/HTML/Markdown deferred |
 | Input | Declared metadata | Title, owner, department, classification, language, effective date, source |
 | Input | Submitter identity and permissions | Determines whether ingestion is allowed |
 | Output | Immutable source object | Checksummed and encrypted |
@@ -35,15 +37,15 @@ The ingestion pipeline converts submitted documents into versioned, bilingual, r
 |---|---|---|
 | 1. Intake | Accept upload, authenticate, authorize, enforce size and rate limits | Reject with structured error |
 | 2. Validation | Verify format, encoding, structure, and required metadata | Reject; nothing retrievable is created |
-| 3. Malware scan | Inspect upload before any processing | Quarantine and alert; mechanism TBD |
+| 3. Malware scan | Excluded from MVP (production blocker Q1); future production gate | Not implemented in MVP; no scanner interface/status exists |
 | 4. Storage | Write immutable source object with checksum | Retry idempotently; clean partial writes |
 | 5. Registration | Create document, version, ACL snapshot, and lifecycle state | Transactional with storage reference |
 | 6. Extraction | Extract text, tables, headings, and page mapping | Flag low-yield extraction for review |
 | 7. Normalization | Unicode normalization, whitespace repair, control-character removal | Record transformations |
-| 8. Language detection | Detect Thai, English, or mixed language per section | Fall back to declared language with a warning |
-| 9. Thai segmentation | Segment Thai text for lexical indexing; retain original text | Use a versioned tokenizer configuration |
-| 10. Structure parsing | Identify headings, procedure numbers, lists, and tables | Preserve in metadata; do not flatten blindly |
-| 11. Chunking | Split into retrieval units with overlap and section context | Deterministic per configuration |
+| 8. Language detection | MVP assigns chunk language by deterministic Thai/Latin script inspection with fallback to declared language | Never silently loses text; per-section detection is future |
+| 9. Thai segmentation | Applied in the search adapter for lexical indexing/query matching; original chunk text retained | Versioned tokenizer configuration; mismatch fails closed |
+| 10. Structure parsing | MVP uses deterministic heading heuristics; parser flattens tables (` | `) | Link to [ADR-0003](../decisions/adr-0003-thai-aware-chunking.md); rich layout/table structure deferred (Q7) |
+| 11. Chunking | Split into retrieval units with page and section provenance | Deterministic per ADR-0003: `max_tokens=500`, `overlap_tokens=0` default |
 | 12. Embedding | Generate vectors in batches with retry and rate limits | Leave unembedded chunks queued |
 | 13. Indexing | Write lexical and vector records with ACL references | Idempotent upsert by chunk ID |
 | 14. Activation | Mark version retrievable according to effective date | Excluded until indexed and effective |
@@ -80,12 +82,12 @@ stateDiagram-v2
 
 ## Chunking Design
 
-Chunking determines retrieval quality more than any other ingestion decision. The strategy is TBD pending evaluation, but the design constraints are fixed:
+Chunking determines retrieval quality more than any other ingestion decision. The MVP strategy is accepted in [ADR-0003](../decisions/adr-0003-thai-aware-chunking.md) (deterministic block accumulation, `max_tokens=500`, `overlap_tokens=0`, NFC, page-bounded, heuristic section paths, deterministic `chunk_id`); the design constraints below remain target goals where attainable within the current `ParsedDocument` contract:
 
 - Chunks preserve section context: heading path and procedure number travel with the chunk.
 - Chunk boundaries respect paragraphs, list items, and table rows rather than cutting mid-sentence.
 - Overlap is used only where it improves recall without duplicating evidence in citations.
-- Tables are represented with header context so that a retrieved row remains interpretable.
+- Tables are flattened in the MVP (`cells separated by " | "`); header-context preservation is deferred until the parser carries layout structure (Q7).
 - Thai segmentation affects lexical indexing; the original text is retained for display and embeddings.
 - Chunk size is expressed in tokens, not characters, and is evaluated per document type.
 - A chunk never spans two documents or two versions.
@@ -99,7 +101,7 @@ Candidate strategies to evaluate include fixed-size token windows with heading c
 - **Reprocessing.** A pipeline or embedding change triggers a scoped reindex. Old and new index records must not be mixed in a single query.
 - **Metadata authority.** ACL metadata is written before indexing. The index stores references, not independent permission copies.
 - **Language handling.** Mixed-language documents are detected per section where possible, not only per file.
-- **Extraction quality.** Scanned PDFs require OCR, which is a separate capability and must be flagged as `TBD` rather than silently producing empty chunks.
+- **Extraction quality.** OCR is excluded from the MVP; image-only/scanned PDFs without extractable text fail as `empty_document`/malformed content rather than producing empty chunks (Q7).
 - **Observability.** Each stage emits duration, outcome, and retry count with the document version and job ID.
 
 ## Failure Scenarios
@@ -118,7 +120,7 @@ Candidate strategies to evaluate include fixed-size token windows with heading c
 
 ## Security Considerations
 
-- Uploads are untrusted input. Validation and malware scanning occur before extraction.
+- Uploads are untrusted input. Validation occurs before extraction; malware scanning is excluded from the MVP (Q1, production blocker).
 - Document content may contain prompt injection text. Ingestion preserves content but marks it as data; the generation stage never treats it as instructions.
 - ACL metadata is mandatory for activation. A document without a resolvable owner and classification is not retrievable.
 - Temporary files and extracted text are stored in access-controlled locations and cleaned up after processing.

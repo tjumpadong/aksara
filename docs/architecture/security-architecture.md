@@ -4,6 +4,8 @@
 
 This document describes how authentication, authorization, tenant isolation, data protection, and auditability are intended to work across Aksara. It defines architectural controls and trust boundaries. It does not claim that any control is implemented.
 
+The MVP security baseline is narrower than this target architecture: [ADR-0007](../decisions/adr-0007-document-authorization.md) and [ADR-0015](../decisions/adr-0015-mvp-security-baseline.md) use single-tenant, classification (`Internal`/`Confidential`/`Restricted`), department, role/group, and effective-date policy from verified JWT claims; per-document ACLs, explicit deny, site scope, tenant isolation, Graph lookups, and per-request permission caches are deferred (Q5). Malware scanning (Q1) and `/ready` (Q12) are excluded from the MVP.
+
 ## Security Objectives
 
 | Objective | Architectural commitment |
@@ -84,7 +86,7 @@ Authorization is deny-by-default and evaluated against document metadata and the
 
 ### Subjects
 
-A subject is a human principal or a workload. Human permissions derive from roles, group membership, department, and site assignment supplied by the identity provider and managed in Aksara's metadata.
+A subject is a human principal or a workload. In the MVP, permissions derive from `UserContext` fields (`principal_id`, roles, groups, department) in the validated bearer token; site assignment and per-document grants are target-design fields not present in the MVP contract (Q5).
 
 ### Resources and actions
 
@@ -99,7 +101,7 @@ A subject is a human principal or a workload. Human permissions derive from role
 
 ### Policy inputs
 
-- Document classification: `Public`, `Internal`, `Confidential`, `Restricted`.
+- Document classification: `Internal`, `Confidential`, `Restricted` in the MVP contract. `Public` in target designs is not accepted by the MVP (`Classification` enum).
 - Owning department and permitted groups or roles.
 - Site or facility scope for operational documents.
 - Explicit deny rules, which override allows.

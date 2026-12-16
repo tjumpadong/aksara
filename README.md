@@ -237,7 +237,7 @@ The platform stack is accepted in [ADR-0011](docs/decisions/adr-0011-azure-techn
 | Infrastructure monitoring | Azure Monitor | Log Analytics and Application Insights |
 | LLM monitoring and evaluation | Langfuse | LLM traces and experiments; the golden-dataset harness is separate |
 
-The evaluation work for search, embeddings, chunking, fusion, reranking, authorization, and evaluation gates remains open; see [docs/decisions/README.md](docs/decisions/README.md).
+MVP decisions for chunking, retrieval, reranking, authorization, and evaluation are accepted in ADRs 0003–0015; benchmark validation of search and embedding quality and the open questions remain; see [docs/decisions/README.md](docs/decisions/README.md) and the [MVP decision summary](docs/decisions/mvp-decision-summary.md).
 
 ## Repository Structure
 
@@ -355,7 +355,7 @@ aksara/
 | 7 | Security validation | Threat-model tests, adversarial evaluation, dependency and secret scanning in CI | Planned |
 | 8 | Production launch | Reference corpus, benchmark report, and operational readiness review | Planned |
 
-Phase 0 is complete. Phase 1 is in progress: the platform stack is accepted in ADR-0011 and scaffolding exists; retrieval, chunking, reranking, authorization, and evaluation decisions remain open.
+Phase 0 is complete. Phase 1 is in progress: the platform stack is accepted in ADR-0011, MVP retrieval, chunking, reranking, authorization, and evaluation decisions are accepted in ADR-0003/0004/0005/0007/0008/0012–0015, and scaffolding exists; golden-dataset validation and the open questions remain.
 
 ## Current Development Status
 
@@ -363,8 +363,8 @@ Phase 0 is complete. Phase 1 is in progress: the platform stack is accepted in A
 |---|---|---|
 | Repository documentation | Implemented | Requirements, architecture, design, security, evaluation, operations, and governance documents |
 | Git security baseline | Implemented | `.gitignore`, `.gitattributes`, `.editorconfig`, `.env.example`, secret-handling policy |
-| Application source code | In Progress | FastAPI skeleton with health endpoint, settings, structured logs, request IDs, and tests; no ingestion, retrieval, or generation |
-| Technology selection | Implemented | Platform stack recorded in ADR-0011; retrieval and evaluation decisions remain open |
+| Application source code | In Progress | FastAPI skeleton with health endpoint, settings, structured logs, request IDs, and tests; shared MVP contracts and test foundation exist; no ingestion, retrieval, or generation |
+| Technology selection | Implemented | Platform stack recorded in ADR-0011 and MVP decisions accepted in ADR-0003/0004/0005/0007/0008/0012–0015; model validation and open questions remain |
 | Infrastructure and CI | In Progress | CI workflow, Dockerfile, local compose services, and OpenTofu baseline; no deployed environment |
 | Evaluation harness | Planned | Methodology documented, no implementation |
 | Production service | Planned | Requires later phases and operational gates |
@@ -396,7 +396,10 @@ Each expansion requires an ADR and an update to the threat model and evaluation 
 | [Evaluation](docs/evaluation/README.md) | Evaluation strategy, metrics, and benchmark plan |
 | [Operations](docs/operations/README.md) | Runbook, deployment strategy, and disaster recovery |
 | [Development](docs/development/README.md) | Coding standards, Git workflow, and local development |
-| [Decisions](docs/decisions/README.md) | ADR process, template, and proposed decisions |
+| [Contracts](docs/contracts/README.md) | Shared MVP domain, API, and internal contracts |
+| [Specifications](docs/specifications/README.md) | Implementation-ready MVP behavior |
+| [Decisions](docs/decisions/README.md) | ADR process, template, accepted decisions, and open questions |
+| [Implementation readiness](docs/development/implementation-readiness.md) | Pre-implementation review, blockers, and workstream boundaries |
 | [Roadmap](docs/roadmap/README.md) | Phased delivery plan |
 | [Contributing](CONTRIBUTING.md) | Contribution workflow and documentation standards |
 | [AI agent instructions](AGENTS.md) | Mandatory pull-request workflow and engineering rules for agents |

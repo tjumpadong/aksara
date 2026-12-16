@@ -4,6 +4,8 @@
 
 The retrieval engine selects the evidence that downstream generation is allowed to use. It combines lexical and dense retrieval, applies authorization before scoring is exposed, fuses rankings, and reranks a bounded candidate set.
 
+**MVP alignment.** The implementation-ready MVP behavior is defined in [ADR-0004](../decisions/adr-0004-hybrid-retrieval.md), [ADR-0005](../decisions/adr-0005-reranking-approach.md), [ADR-0007](../decisions/adr-0007-document-authorization.md), and the [retrieval specification](../specifications/retrieval.md). Azure AI Search executes one authorized hybrid query (BM25 over a derived Thai-segmented lexical field plus dense vector, built-in RRF `k=60`, top-50 candidates, semantic ranker cutoff default `2.0`). There are no client metadata filters in MVP; authorization uses only `UserContext` and `DocumentMetadata` fields; per-retriever diagnostics and degraded-flag propagation are limited by the current `SearchProvider`/`SearchResult` contract (recorded internally in evaluation capture; Q2).
+
 ## Responsibilities
 
 - Analyze the query enough to choose retrieval behavior and filters.
@@ -21,11 +23,11 @@ The retrieval engine selects the evidence that downstream generation is allowed 
 | Input | Normalized query text | Original and segmented forms |
 | Input | Detected language and script | Thai, English, mixed |
 | Input | Authorization scope | Effective permissions from the policy decision point |
-| Input | Optional filters | Document type, department, effective date, language |
+| Input | Optional filters | None in MVP; authorization and effective dates are implicit and mandatory (Q4) |
 | Input | Limits | Candidate count, rerank count, latency budget |
 | Output | Ranked evidence | Chunk ID, document ID, version, section, scores |
-| Output | Per-retriever diagnostics | Lexical rank, dense rank, fused score, rerank score |
-| Output | Degradation flags | Missing retriever or reranker |
+| Output | Internal diagnostics | Evaluation capture records stage timings/counts/final rank/score where available; per-retriever ranks are limited by the `SearchProvider` contract (Q2) |
+| Output | Degradation flags | Internal only (`dense_unavailable`, `reranker_unavailable`); not exposed by `SearchResult` in the current contract |
 | Output | Retrieval trace | Stage latencies and counts |
 
 ## Retrieval Stages
@@ -65,7 +67,7 @@ Dense retrieval embeds the query with the same model used for chunks. It capture
 
 ### 4. Authorization Filtering
 
-The authorization predicate is part of every retrieval query. It references tenant, classification, department, role, site scope, and document state. Filtering after retrieval is not acceptable because it leaks through counts, scores, timing, and snippets.
+The authorization predicate is part of every retrieval query. In the MVP it references classification, department, caller roles/groups (from `UserContext`), and effective dates; lifecycle state is enforced by post-retrieval and citation re-checks because the index contract lacks status (Q2). Filtering after retrieval is not acceptable because it leaks through counts, scores, timing, and snippets.
 
 If policy evaluation is unavailable, retrieval fails closed.
 
@@ -77,7 +79,7 @@ Fusion must be stable: identical inputs and configuration produce identical orde
 
 ### 6. Reranking
 
-A cross-encoder or managed reranker scores each query-passage pair. Reranking applies to a bounded set, typically the top 20 to 50 fused candidates. The reranker must handle Thai, English, and mixed passages. A relevance threshold removes weak evidence before context assembly.
+The MVP uses the Azure AI Search semantic ranker over the top 50 fused candidates with semantic configuration `aksara-semantic` and `@search.rerankerScore`; a configurable minimum score (default `2.0`, range 0–4) removes weak evidence before context assembly. Fallback keeps RRF order with internal `reranker_unavailable` degradation (ADR-0005).
 
 ### 7. Evidence Cutoff
 
@@ -106,7 +108,7 @@ This supports Recall@5, MRR@10, and NDCG@10 computation without re-running retri
 - **Recall versus latency.** Candidate limits are a direct trade-off. The benchmark plan defines the corpus size and load profile at which the limit is tested.
 - **Thai lexical quality.** Segmentation errors reduce recall. The tokenizer version is part of the index configuration and must match query processing.
 - **Cross-language matching.** An English query may legitimately retrieve Thai evidence. The evaluation set includes cross-language cases.
-- **Filters and authorization.** User-selected filters narrow results; authorization filters are mandatory and cannot be overridden by the client.
+- **Filters and authorization.** The MVP has no client-selected filters; authorization and effective-date filters are mandatory and cannot be overridden by the client (Q4).
 - **Staleness.** Retrieval reads index records that reference document versions. A version that becomes non-effective must stop being returned without requiring a full reindex.
 - **Explaining results.** Reviewers need to see why a passage was retrieved. Diagnostics are stored with the query trace, not exposed raw to end users.
 
@@ -114,9 +116,9 @@ This supports Recall@5, MRR@10, and NDCG@10 computation without re-running retri
 
 | Scenario | Behavior |
 |---|---|
-| Lexical backend unavailable | Return dense-only results marked degraded |
-| Dense backend unavailable | Return lexical-only results marked degraded |
-| Both backends unavailable | Return typed dependency error; no unfiltered fallback |
+| Query embedding unavailable | Run lexical-only BM25 with the same authorization/date filters; record internal `dense_unavailable` |
+| Azure AI Search unavailable/5xx/timeout | Return typed `SearchProviderError` mapped to `503 dependency_unavailable`; no unfiltered fallback |
+| Semantic ranker timeout/partial | Keep RRF order with no rerank threshold; record internal `reranker_unavailable` |
 | Authorization service unavailable | Fail closed with an error |
 | Reranker timeout | Return fused order marked degraded |
 | Empty candidate set | Return `no_evidence` so RAG can abstain deterministically |

@@ -6,6 +6,8 @@ This runbook defines the planned operational procedures for Aksara. It is writte
 
 All procedures are `Planned`. The stack is selected in [ADR-0011](../decisions/adr-0011-azure-technology-stack.md), but no environment is deployed, so commands, endpoints, dashboard links, and thresholds remain `TBD`.
 
+**MVP alignment.** The MVP exposes only the existing anonymous `GET /health` liveness route; there is no `/ready` endpoint in the shared API contract (Q12), so the readiness probe row below is a future/contract-change item. Malware quarantine and purge procedures reference excluded or internal-only capabilities (Q1/Q2/Q3); the MVP status endpoint exposes `stored`/`processing`/`retry_pending`/`failed`/`indexed`/`active` and safe `VersionFailure` details only.
+
 ## Scope
 
 Covered: service health, incident triage, API failures, search failures, model provider failures, ingestion failures, queue backlogs, index inconsistency, credential rotation, document deletion, and recovery or rollback.
