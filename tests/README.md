@@ -2,15 +2,16 @@
 
 ## Purpose
 
-This directory contains automated tests for Aksara. The baseline covers configuration, the health endpoint, request IDs, and structured logging.
+This directory contains automated tests for Aksara. The baseline covers configuration, the health and readiness endpoints, request IDs, structured logging, API error envelopes, migration definitions, and PostgreSQL persistence.
 
 ## Current State
 
 - pytest 9 is configured in `pyproject.toml`.
-- Unit tests cover settings, health, request IDs, and the JSON log format.
+- Unit tests cover settings validation, health, readiness, request IDs, the JSON log format, API error envelopes, and migration pairing/ordering.
 - The MVP test foundation provides synthetic Thai/English/mixed PDF and text documents, retrieval fixtures, mock adapters, reusable builders, and temporary test data helpers under `tests/support/` and `tests/fixtures/`.
 - Initial unit tests cover schema validation, document parsing, chunking, retrieval result handling, citation mapping, abstention on missing or insufficient evidence, and typed failures from mock adapters.
 - The foundation uses the shared contracts in `src/aksara/domain/` and `src/aksara/interfaces/` and follows the MVP decision ADRs. Test-only fixture container schemas live in `tests/support/models.py`; reference helpers and the reference chunker are documented provisional utilities, not production implementations. See [fixtures/README.md](fixtures/README.md).
+- Integration tests in `tests/integration/` exercise PostgreSQL migrations and the document/version/chunk repositories against a disposable database. They are skipped unless `AKSARA_TEST_DATABASE_URL` is set; see [local development](../docs/development/local-development.md).
 - Authorization policy, evaluation, end-to-end, and performance suites do not exist yet.
 
 ## Test Foundation
