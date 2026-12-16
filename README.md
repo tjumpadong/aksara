@@ -363,13 +363,13 @@ Phase 0 is complete. Phase 1 is in progress: the platform stack is accepted in A
 |---|---|---|
 | Repository documentation | Implemented | Requirements, architecture, design, security, evaluation, operations, and governance documents |
 | Git security baseline | Implemented | `.gitignore`, `.gitattributes`, `.editorconfig`, `.env.example`, secret-handling policy |
-| Application source code | In Progress | FastAPI skeleton with health endpoint, settings, structured logs, request IDs, and tests; shared MVP contracts and test foundation exist; no ingestion, retrieval, or generation |
+| Application source code | In Progress | FastAPI skeleton with health endpoint, settings, structured logs, request IDs, structured contracts, and test foundation; MVP ingestion and retrieval core modules and provider adapters are implemented; no API routes, persistence adapters, or generation yet |
 | Technology selection | Implemented | Platform stack recorded in ADR-0011 and MVP decisions accepted in ADR-0003/0004/0005/0007/0008/0012–0015; model validation and open questions remain |
 | Infrastructure and CI | In Progress | CI workflow, Dockerfile, local compose services, and OpenTofu baseline; no deployed environment |
 | Evaluation harness | Planned | Methodology documented, no implementation |
 | Production service | Planned | Requires later phases and operational gates |
 
-Aksara is not yet in production. The API skeleton runs and serves a health check, but there is no ingestion or query capability, no dataset, and no benchmark result at this stage.
+Aksara is not yet in production. The API skeleton runs and serves a health check, and the MVP ingestion and retrieval core modules are implemented and tested against deterministic provider doubles, but there are no HTTP upload/query routes, persistence adapters, live Azure validation, dataset, or benchmark result at this stage.
 
 ## Future Expansion
 
