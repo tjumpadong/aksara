@@ -16,7 +16,8 @@ The documentation is written to be read by engineers, security reviewers, evalua
 | Security documentation | Implemented | Preliminary threat model and controls specification |
 | Evaluation documentation | Implemented | Strategy, metrics, and benchmark plan |
 | Operations documentation | Implemented | Initial runbook and recovery plans |
-| Architecture decisions | Implemented | ADR-0011 accepted; retrieval, chunking, reranking, authorization, and evaluation decisions remain open |
+| Architecture decisions | Implemented | ADR-0011 platform stack and ADR-0003/0004/0005/0007/0008/0012–0015 MVP decisions accepted; see [MVP decision summary](decisions/mvp-decision-summary.md) |
+| MVP implementation specifications | Implemented | Implementation-ready behavior aligned to shared contracts; runtime capabilities remain `Planned` |
 | Application code and infrastructure | In Progress | FastAPI skeleton, container image, CI workflows, and OpenTofu baseline; product capabilities remain `Planned` |
 
 ## Navigation
@@ -31,7 +32,8 @@ The documentation is written to be read by engineers, security reviewers, evalua
 | [Evaluation](evaluation/README.md) | Evaluation layers, metric definitions, and benchmark methodology |
 | [Operations](operations/README.md) | Runbook, deployment strategy, and disaster recovery |
 | [Development](development/README.md) | Coding standards, Git workflow, and local setup expectations |
-| [Decisions](decisions/README.md) | ADR process, template, and the decisions that remain open |
+| [Decisions](decisions/README.md) | ADR process, template, accepted MVP decisions, and open questions |
+| [Specifications](specifications/README.md) | Implementation-ready MVP specifications for scope, ingestion, retrieval, RAG, security, evaluation, and operations |
 | [Roadmap](roadmap/README.md) | Phased delivery plan and exit criteria |
 
 ## Documentation Conventions
