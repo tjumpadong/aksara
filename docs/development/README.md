@@ -17,7 +17,7 @@ This section defines how contributors work on Aksara: coding standards, Git work
 
 ## Current State
 
-The repository contains a Python 3.12 FastAPI skeleton, a dependency lockfile, a container image, local compose services, CI workflows, an OpenTofu infrastructure baseline, shared MVP contracts, and a test foundation. The ingestion pipeline and retrieval engine are `Implemented` against shared contracts and deterministic test doubles; API routes, generation, and live Azure validation remain `Planned` or `In Progress`. The concrete commands are in [local development](local-development.md); implementation blockers and workstream boundaries are in [implementation readiness](implementation-readiness.md).
+The repository contains a Python 3.12 FastAPI application, a dependency lockfile, a container image, local compose services, CI workflows, an OpenTofu infrastructure baseline, shared MVP contracts, and a test foundation. The ingestion pipeline, retrieval engine, offline evaluation harness, and PostgreSQL persistence adapters are `Implemented` against shared contracts, deterministic test doubles, and a disposable database; HTTP upload/query routes, generation, and live Azure validation remain `Planned` or `In Progress`. The concrete commands are in [local development](local-development.md); implementation blockers and workstream boundaries are in [implementation readiness](implementation-readiness.md).
 
 ## Development Principles
 

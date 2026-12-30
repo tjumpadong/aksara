@@ -23,6 +23,8 @@ What is verified today:
 
 The source tree contains only the baseline FastAPI health application, shared contracts, and test foundation. Ingestion, retrieval, generation, authorization, evaluation, and persistence adapters remain `Planned`.
 
+> **Implementation update after this review.** Subsequent PRs implemented work inside these boundaries without expanding shared contracts: the `AKSARA_*` settings with startup validation (WS-7), common API error envelopes and an interim application-level `GET /ready` probe outside the shared API contract (Q12), the ingestion pipeline and retrieval engine, the offline evaluation harness, and PostgreSQL `DocumentRepository`/`DocumentChunkRepository` adapters with versioned migrations (part of WS-5). B1, B2, and B6 remain open: the repository adapter adds no lifecycle sweep queries, storage, queue, idempotency, audit, or evaluation capture ports, and there are still no HTTP upload/status/question routes or live Azure validation. The readiness verdict stays **Blocked** for the affected workstreams until the blocking items are resolved.
+
 ## Confirmed MVP Scope
 
 Authority order for implementation: shared contracts in [`docs/contracts`](../contracts/README.md) and `src/aksara/domain/` + `src/aksara/api/` first; accepted ADRs next; [`docs/specifications`](../specifications/README.md) next; broader architecture and design documents describe the target platform where they differ.
