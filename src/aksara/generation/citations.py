@@ -7,7 +7,7 @@ from urllib.parse import urlparse
 from aksara.domain.errors import UnknownCitationError
 from aksara.domain.models import Citation, SearchResult
 
-_CITATION_PATTERN = re.compile(r"\[([A-Za-z0-9_-]{1,128})\]")
+_CITATION_PATTERN = re.compile(r"\[(C\d+)\]")
 
 
 def extract_citation_ids(answer_text: str) -> tuple[str, ...]:

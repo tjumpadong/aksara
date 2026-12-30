@@ -484,6 +484,76 @@ def test_citation_time_authorization_failure_withholds_and_audits(
     assert vars(withheld[0]).get("reason_code") == "unauthorized_citation"
 
 
+def test_citation_time_unauthorized_and_superseded_withholds_as_unauthorized(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    results = (make_search_result(),)
+    repository = _setup_repository(results)
+    inner = MockLLMProvider()
+    provider = _StatusChangingLLMProvider(
+        repository=repository,
+        version_id=results[0].chunk.version_id,
+        inner=inner,
+    )
+    authorizer = _FlipAuthorizer()
+    service = build_service(
+        search_provider=MockSearchProvider(results),
+        repository=repository,
+        llm_provider=provider,
+        authorizer=authorizer,
+    )
+    caplog.set_level(logging.WARNING, logger="aksara.audit")
+
+    outcome = _answer_question(service, "Question?")
+
+    assert outcome.answer.disposition is AnswerDisposition.ABSTAINED
+    assert outcome.answer.citations == []
+    assert outcome.usage.reason_code == "unauthorized_citation"
+    withheld = [
+        record for record in caplog.records if record.getMessage() == "audit.citation_withheld"
+    ]
+    assert len(withheld) == 1
+    assert vars(withheld[0]).get("reason_code") == "unauthorized_citation"
+
+
+def test_post_retrieval_unauthorized_and_superseded_is_audited_as_unauthorized(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    result = _custom_result(
+        chunk_id="chunk-confidential",
+        document_id="doc-confidential",
+        version_id="ver-confidential",
+        metadata=make_metadata(
+            title="Confidential finance policy",
+            department="finance",
+            classification=Classification.CONFIDENTIAL,
+        ),
+        rank=1,
+        text="Unauthorized confidential text.",
+    )
+    repository = _setup_repository((result,))
+    asyncio.run(repository.update_version_status("ver-confidential", DocumentStatus.SUPERSEDED))
+    provider = MockLLMProvider()
+    service = build_service(
+        search_provider=MockSearchProvider((result,)),
+        repository=repository,
+        llm_provider=provider,
+    )
+    caplog.set_level(logging.WARNING, logger="aksara.audit")
+
+    outcome = _answer_question(service, "What is the policy?")
+
+    assert outcome.answer.disposition is AnswerDisposition.ABSTAINED
+    assert outcome.answer.citations == []
+    assert outcome.usage.reason_code == "no_evidence"
+    assert provider.requests == []
+    denied = [
+        record for record in caplog.records if record.getMessage() == "audit.authorization_denied"
+    ]
+    assert len(denied) == 1
+    assert vars(denied[0]).get("reason_code") == "unauthorized_citation"
+
+
 def test_retrieved_answer_with_newer_version_is_not_included(
     sample_results: tuple[SearchResult, ...],
 ) -> None:

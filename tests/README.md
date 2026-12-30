@@ -11,7 +11,8 @@ This directory contains automated tests for Aksara. The baseline covers configur
 - The MVP test foundation provides synthetic Thai/English/mixed PDF and text documents, retrieval fixtures, mock adapters, reusable builders, and temporary test data helpers under `tests/support/` and `tests/fixtures/`.
 - Initial unit tests cover schema validation, document parsing, chunking, retrieval result handling, citation mapping, abstention on missing or insufficient evidence, and typed failures from mock adapters.
 - The foundation uses the shared contracts in `src/aksara/domain/` and `src/aksara/interfaces/` and follows the MVP decision ADRs. Test-only fixture container schemas live in `tests/support/models.py`; reference helpers and the reference chunker are documented provisional utilities, not production implementations. See [fixtures/README.md](fixtures/README.md).
-- Authorization policy, evaluation, end-to-end, and performance suites do not exist yet.
+- RAG orchestration and question API tests (`tests/test_rag_service.py`, `tests/test_rag_resilience.py`, `tests/test_rag_authorization.py`, `tests/test_rag_config.py`, `tests/test_rag_context_prompt.py`, `tests/test_rag_output_citations.py`, `tests/test_rag_provider.py`, `tests/test_questions_api.py`) use injected fake search, repository, LLM, and user-context resolver dependencies. Production bearer/JWKS authentication and provider adapters remain `Planned`.
+- Dedicated security, evaluation, end-to-end, and performance suites do not exist yet; authorization policy unit tests do exist in `tests/test_rag_authorization.py`.
 
 ## Test Foundation
 

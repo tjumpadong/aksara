@@ -45,6 +45,10 @@ def _attribute(value: str) -> str:
     return html.escape(value, quote=True)
 
 
+def _escape_angle_brackets(value: str) -> str:
+    return value.replace("<", "&lt;").replace(">", "&gt;")
+
+
 def render_passage(label: str, result: SearchResult) -> str:
     """Render one evidence passage as a delimited data block."""
     chunk = result.chunk
@@ -55,7 +59,7 @@ def render_passage(label: str, result: SearchResult) -> str:
         f'<passage id="{_attribute(label)}" title="{_attribute(metadata.title)}" '
         f'section="{_attribute(section)}" page="{page}" '
         f'effective_from="{metadata.effective_from.isoformat()}">\n'
-        f"{chunk.text}\n"
+        f"{_escape_angle_brackets(chunk.text)}\n"
         "</passage>"
     )
 
@@ -66,7 +70,7 @@ def render_user_prompt(context: RetrievedContext) -> str:
         render_passage(f"C{index}", result) for index, result in enumerate(context.results, start=1)
     )
     return (
-        f"<question>\n{context.question}\n</question>\n"
+        f"<question>\n{_escape_angle_brackets(context.question)}\n</question>\n"
         f"<evidence>\n{passages}\n</evidence>\n"
         f"<output_format>\n{_OUTPUT_FORMAT}\n</output_format>"
     )

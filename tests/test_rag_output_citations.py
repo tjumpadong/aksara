@@ -115,6 +115,28 @@ def test_validate_answered_output_requires_claims_and_inline_markers() -> None:
         validate_answered_output(no_markers, supplied=frozenset({"C1"}))
 
 
+def test_validate_answered_output_ignores_non_citation_bracketed_tokens() -> None:
+    output = ModelOutput(
+        disposition=AnswerDisposition.ANSWERED,
+        answer="Inspect [see SOP-014] the valve [C1].",
+        claims=[ModelClaim(claim="Inspect the valve", citation_ids=["C1"])],
+        abstention_message="",
+    )
+
+    validated = validate_answered_output(output, supplied=frozenset({"C1"}))
+
+    assert validated.cited_labels == ("C1",)
+
+    unsupplied = ModelOutput(
+        disposition=AnswerDisposition.ANSWERED,
+        answer="Inspect [see SOP-014] the valve [C99].",
+        claims=[ModelClaim(claim="Inspect the valve", citation_ids=["C1"])],
+        abstention_message="",
+    )
+    with pytest.raises(UnknownCitationError):
+        validate_answered_output(unsupplied, supplied=frozenset({"C1"}))
+
+
 def test_validate_answered_output_returns_deduplicated_labels_in_numeric_order() -> None:
     output = ModelOutput(
         disposition=AnswerDisposition.ANSWERED,

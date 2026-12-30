@@ -9,6 +9,7 @@ from aksara.domain.errors import (
     LLMProviderError,
     SearchProviderError,
 )
+from aksara.domain.models import DocumentVersion
 from aksara.generation.config import RagConfig
 from aksara.interfaces.llm import FinishReason, LLMRequest, LLMResponse
 from tests.fakes.llm import MockLLMProvider
@@ -16,7 +17,7 @@ from tests.fakes.repository import MockDocumentRepository
 from tests.fakes.search import MockSearchProvider
 from tests.support.builders import make_search_result
 from tests.support.rag import answer_question as _answer_question
-from tests.support.rag import build_service
+from tests.support.rag import build_service, register_results
 from tests.support.rag import setup_repository as _setup_repository
 
 
@@ -63,6 +64,26 @@ class _SlowLLMProvider:
 class _NonStopLLMProvider:
     async def generate(self, request: LLMRequest) -> LLMResponse:
         return _grounded_response().model_copy(update={"finish_reason": FinishReason.LENGTH})
+
+
+class _FailingCitationRepository(MockDocumentRepository):
+    def __init__(self) -> None:
+        super().__init__()
+        self.fail_get_version = False
+
+    async def get_version(self, version_id: str) -> DocumentVersion | None:
+        if self.fail_get_version:
+            raise DocumentRepositoryError("synthetic citation-time repository outage")
+        return await super().get_version(version_id)
+
+
+class _ArmingLLMProvider:
+    def __init__(self, repository: _FailingCitationRepository) -> None:
+        self._repository = repository
+
+    async def generate(self, request: LLMRequest) -> LLMResponse:
+        self._repository.fail_get_version = True
+        return _grounded_response()
 
 
 def test_incomplete_generation_is_withheld_as_abstention() -> None:
@@ -144,6 +165,22 @@ def test_llm_timeout_retries_then_raises_typed_error() -> None:
 
     assert error.value.code == "llm_provider_unavailable"
     assert provider.calls == 2
+
+
+def test_citation_time_repository_failure_propagates_typed_error() -> None:
+    results = (make_search_result(),)
+    repository = _FailingCitationRepository()
+    asyncio.run(register_results(repository, results))
+    service = build_service(
+        search_provider=MockSearchProvider(results),
+        repository=repository,
+        llm_provider=_ArmingLLMProvider(repository),
+    )
+
+    with pytest.raises(DocumentRepositoryError) as error:
+        _answer_question(service, "Question?")
+
+    assert error.value.code == "repository_unavailable"
 
 
 def test_search_and_repository_failures_propagate_typed_errors() -> None:

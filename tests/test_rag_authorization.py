@@ -37,6 +37,7 @@ def test_confidential_documents_require_matching_department() -> None:
         is True
     )
     assert is_document_authorized(make_user_context(department="finance"), metadata) is False
+    assert is_document_authorized(make_user_context(department="Operations"), metadata) is False
     assert is_document_authorized(make_user_context(department=None), metadata) is False
 
 

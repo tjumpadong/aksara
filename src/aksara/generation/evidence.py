@@ -69,12 +69,10 @@ class EvidenceGuard:
             status, current = await self._check_result(result, user_context, today)
             match status:
                 case EvidenceStatus.ALLOWED:
-                    if current is None:
-                        outdated_count += 1
-                        continue
-                    survivors.append(
-                        result.model_copy(update={"document_metadata": current.metadata})
-                    )
+                    if current is not None:
+                        survivors.append(
+                            result.model_copy(update={"document_metadata": current.metadata})
+                        )
                 case EvidenceStatus.OUTDATED:
                     outdated_count += 1
                 case EvidenceStatus.UNAUTHORIZED:
@@ -120,6 +118,8 @@ class EvidenceGuard:
         current = await self._repository.get_version(chunk.version_id)
         if current is None:
             return EvidenceStatus.OUTDATED, None
+        if not self._authorizer(user_context, current.metadata):
+            return EvidenceStatus.UNAUTHORIZED, current
         latest = await self._repository.get_latest_version(chunk.document_id)
         if (
             latest is None
@@ -128,8 +128,6 @@ class EvidenceGuard:
             or not is_effective(current.metadata, today)
         ):
             return EvidenceStatus.OUTDATED, current
-        if not self._authorizer(user_context, current.metadata):
-            return EvidenceStatus.UNAUTHORIZED, current
         return EvidenceStatus.ALLOWED, current
 
     @staticmethod

@@ -1,4 +1,4 @@
-"""Stateful RAG orchestration service for grounded question answering."""
+"""Stateless RAG orchestration service for grounded question answering."""
 
 import asyncio
 import logging
