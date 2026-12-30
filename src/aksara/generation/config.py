@@ -60,13 +60,13 @@ class RagConfig:
     def from_settings(cls, settings: Settings) -> "RagConfig":
         """Build orchestration configuration from application settings."""
         return cls(
-            max_evidence_passages=settings.aksara_max_evidence_passages,
-            max_context_tokens=settings.aksara_max_context_tokens,
-            max_answer_tokens=settings.aksara_max_answer_tokens,
-            retrieval_result_limit=settings.aksara_retrieval_result_limit,
-            prompt_version=settings.aksara_prompt_version,
-            llm_timeout_seconds=settings.aksara_llm_timeout_seconds,
-            llm_max_retries=settings.aksara_llm_max_retries,
-            business_timezone=settings.aksara_business_timezone,
+            max_evidence_passages=settings.max_evidence_passages,
+            max_context_tokens=settings.max_context_tokens,
+            max_answer_tokens=settings.max_answer_tokens,
+            retrieval_result_limit=settings.retrieval_result_limit,
+            prompt_version=settings.prompt_version,
+            llm_timeout_seconds=settings.llm_timeout_seconds,
+            llm_max_retries=settings.llm_max_retries,
+            business_timezone=settings.business_timezone,
             fallback_model_id=f"azure-openai/{settings.azure_openai_chat_deployment}",
         )

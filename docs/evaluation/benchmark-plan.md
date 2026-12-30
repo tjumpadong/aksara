@@ -4,7 +4,7 @@
 
 This document defines the benchmark that will produce comparable quality, latency, and cost results for Aksara. It specifies the corpus profile, load profiles, run matrix, environment expectations, and reporting format.
 
-The benchmark is `Planned`. No corpus or harness exists yet.
+The release benchmark is `Planned`. A small smoke-tier synthetic seed dataset and an offline deterministic evaluation runner now exist under `evaluation/` and `src/aksara/evaluation/`; they cannot satisfy the release-gate corpus or minimum-count requirements. See [MVP methodology](methodology.md).
 
 ## Benchmark Questions
 

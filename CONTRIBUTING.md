@@ -121,7 +121,7 @@ Be direct, specific, and respectful. Critique ideas and artifacts, not people. D
 
 ## License
 
-By contributing, you agree that your contribution is licensed under the [MIT License](LICENSE), with the copyright holder as configured by the project owner.
+By contributing, you agree that your contribution is licensed under the [Apache License 2.0](LICENSE).
 
 ## Related Documents
 

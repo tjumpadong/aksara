@@ -7,7 +7,7 @@ name = "aksara"
 version = "0.1.0"
 description = "Enterprise knowledge intelligence platform for bilingual Thai-English document retrieval and grounded answers."
 readme = "README.md"
-license = { text = "MIT" }
+license = { text = "Apache-2.0" }
 requires-python = ">=3.12"
 dependencies = [
     "azure-ai-documentintelligence>=1.0.2",
@@ -25,6 +25,7 @@ dependencies = [
     "psycopg[binary]>=3.3.10",
     "pydantic-settings>=2.16.4",
     "pythainlp>=5.4.1",
+    "tiktoken>=0.14.0",
     "uvicorn[standard]>=0.56.0",
 ]
 

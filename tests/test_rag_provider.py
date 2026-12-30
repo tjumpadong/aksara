@@ -161,7 +161,7 @@ def test_azure_openai_provider_from_settings_builds_configured_model() -> None:
         azure_openai_endpoint="https://example.openai.azure.com",
         azure_openai_api_version="2024-10-21",
         azure_openai_chat_deployment="chat-deploy",
-        aksara_llm_timeout_seconds=7.0,
+        llm_timeout_seconds=7.0,
     )
     transport = _FakeTransport()
 

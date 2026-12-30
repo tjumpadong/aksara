@@ -171,7 +171,7 @@ class AzureOpenAILLMProvider:
             endpoint=str(settings.azure_openai_endpoint),
             deployment=settings.azure_openai_chat_deployment,
             api_version=api_version,
-            timeout_seconds=settings.aksara_llm_timeout_seconds,
+            timeout_seconds=settings.llm_timeout_seconds,
             transport=transport,
         )
 

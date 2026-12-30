@@ -34,6 +34,8 @@ _EXTRA_LOG_FIELDS = (
     "version_id",
     "chunk_id",
     "citation_id",
+    "status_code",
+    "configuration_setting",
 )
 
 LogValue = str | int | float | bool | None
@@ -88,7 +90,7 @@ def configure_tracing(settings: Settings) -> None:
 
 def instrument_app(app: FastAPI) -> None:
     """Instrument HTTP requests with OpenTelemetry, excluding health probes."""
-    FastAPIInstrumentor.instrument_app(app, excluded_urls="health")
+    FastAPIInstrumentor.instrument_app(app, excluded_urls="health,ready")
 
 
 def _trace_endpoint(base_url: str) -> str:

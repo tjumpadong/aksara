@@ -4,7 +4,7 @@
 
 This section defines how Aksara's quality, safety, performance, and cost will be measured. It separates the evaluation layers, specifies the golden dataset, defines each metric, and describes the benchmark that will produce comparable results.
 
-No evaluation has been run. All targets are proposals.
+No production evaluation has been run. All targets are proposals. The offline runner, versioned metric implementations, and a smoke-tier contract fixture report are `Implemented`; release-gate dataset/corpus runs, production capture, and human review remain `Planned`.
 
 ## Documents
 
@@ -13,6 +13,7 @@ No evaluation has been run. All targets are proposals.
 | [Evaluation strategy](evaluation-strategy.md) | Layers, dataset stratification, annotation, and CI gates |
 | [Metrics](metrics.md) | Metric definitions, formulas, targets, and measurement rules |
 | [Benchmark plan](benchmark-plan.md) | Corpus, load profiles, run matrix, and reporting |
+| [MVP methodology](methodology.md) | Implemented smoke dataset, versioned metrics, automated vs human-review boundaries, runner, reports, and integration tests |
 
 ## Evaluation Principles
 
@@ -28,11 +29,11 @@ No evaluation has been run. All targets are proposals.
 
 | Area | Documentation | Implementation |
 |---|---|---|
-| Evaluation strategy | Implemented | Planned |
-| Metric definitions | Implemented | Planned |
-| Golden dataset | Specification only | Planned |
-| Benchmark harness | Specification only | Planned |
-| CI quality gates | Specification only | Planned |
+| Evaluation strategy | Implemented | Planned for production benchmark |
+| Metric definitions | Implemented | Implemented for prioritized offline metrics (`metrics-v1`); NDCG/latency/cost `Planned` |
+| Golden dataset | Implemented | Implemented smoke v1 seed; release-gate dataset/corpus `Planned` |
+| Benchmark harness | Implemented | Implemented offline runner/validation/replay; production API capture and human review `Planned` |
+| CI quality gates | Specification only | Planned (no CI workflow changed) |
 
 ## Related Documents
 

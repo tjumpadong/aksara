@@ -6,8 +6,10 @@ This document describes how to run, test, and validate Aksara locally. The stack
 
 ## Current State
 
-- A FastAPI service skeleton exists with configuration, structured JSON logging, request IDs, OpenTelemetry bootstrap, and a `/health` endpoint.
-- Baseline unit tests cover configuration, health, request IDs, and the log format.
+- A FastAPI service skeleton exists with configuration, structured JSON logging, request IDs, OpenTelemetry bootstrap, common error handling, and `/health`.
+- A `GET /ready` readiness probe is provided by the application foundation; it is not part of the MVP API contract (Q12) and is intended for local/container probes until the readiness contract is decided.
+- PostgreSQL persistence for documents, versions, metadata, and chunks is implemented behind the shared `DocumentRepository` protocol plus a `DocumentChunkRepository` adapter in `src/aksara/repositories/`, with versioned SQL migrations.
+- Baseline unit tests cover configuration, health, readiness, request IDs, log format, error handling, and migrations; integration tests cover PostgreSQL persistence and are skipped without a database.
 - Shared MVP contracts, synthetic fixtures, mock adapters, and initial contract tests exist under `src/aksara/` and `tests/`.
 - Ingestion, retrieval, generation, authorization, and evaluation remain `Planned`; see [implementation readiness](implementation-readiness.md) for blockers and workstream boundaries.
 - Local PostgreSQL and Azurite are defined in `compose.yaml`. Azure AI Search, Azure OpenAI, Service Bus, Document Intelligence, and Key Vault have no local emulators; use a fake or a sandbox subscription.
@@ -43,6 +45,7 @@ Install dependencies and start local services:
 ```bash
 uv sync
 docker compose up -d postgres azurite
+uv run python -m aksara.repositories.migrate
 uv run uvicorn aksara.main:app --reload
 ```
 
@@ -56,6 +59,8 @@ curl -i http://127.0.0.1:8000/health
 
 The response reports the service name, environment, and version; the `X-Request-ID` header carries the correlation ID.
 
+`GET /ready` returns `503` until `DATABASE_URL` is configured and reachable, then `200` with the same identity fields. It is an application readiness probe only; the MVP API contract still exposes `/health` as the only anonymous endpoint.
+
 ## Commands
 
 | Check | Command |
@@ -65,11 +70,23 @@ The response reports the service name, environment, and version; the `X-Request-
 | Lint | `uv run ruff check .` |
 | Type check | `uv run mypy` |
 | Unit tests | `uv run pytest` |
+| PostgreSQL integration tests | `AKSARA_TEST_DATABASE_URL=postgresql://... uv run pytest tests/integration` |
 | Run the API | `uv run uvicorn aksara.main:app --reload` |
 | Build the container | `docker build -t aksara:local .` |
 | Validate infrastructure | `tofu -chdir=infra init -backend=false && tofu -chdir=infra validate` |
 
-The same format, lint, type, and test commands run in CI. Integration, security, and benchmark commands will be added with those capabilities.
+The same format, lint, type, and test commands run in CI. Integration tests are skipped automatically unless `AKSARA_TEST_DATABASE_URL` points at a disposable PostgreSQL database; never point tests at a database you cannot reset. Security and benchmark commands will be added with those capabilities.
+
+## Migrations
+
+PostgreSQL schema migrations are versioned SQL files under `src/aksara/repositories/migrations/` and are tracked in a `schema_migrations` table:
+
+| Operation | Command |
+|---|---|
+| Apply pending migrations | `uv run python -m aksara.repositories.migrate` |
+| Roll back the most recent migration | `uv run python -m aksara.repositories.migrate --down` |
+
+The runner reads `DATABASE_URL`, holds a PostgreSQL advisory lock while applying, and reports the applied or rolled-back version. It does not print the connection string.
 
 ## Azure Services
 
@@ -113,6 +130,8 @@ Do not point a local environment at production data stores. Tests and fixtures u
 | `docker compose up` fails with `set POSTGRES_PASSWORD` | The local password is absent | Set `POSTGRES_PASSWORD` in `.env` |
 | Startup fails on configuration | A required value for an enabled feature is absent | Follow the error; do not hard-code a secret |
 | PostgreSQL rejects the connection | Wrong URL or the container is not healthy | Check `docker compose ps` and the `DATABASE_URL` |
+| Migrations report `DATABASE_URL` required | The setting is missing or blank | Set `DATABASE_URL` in `.env`; never hard-code credentials |
+| `GET /ready` returns 503 | The database is not configured or unreachable | Run migrations, check `DATABASE_URL`, then re-query |
 | Azure calls fail with authentication errors | Not signed in or missing a role | Run `az login`; verify the sandbox role assignment |
 | Search returns nothing | Index not created or not loaded | Create and load the index; check `AZURE_SEARCH_INDEX_NAME` |
 | Tests pass locally but fail in CI | Toolchain drift | Use `uv sync --frozen` and the versions in `uv.lock` |

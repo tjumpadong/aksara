@@ -53,4 +53,4 @@ def test_rag_config_rejects_invalid_values() -> None:
     with pytest.raises(ValueError, match="prompt_version"):
         RagConfig(prompt_version="rag-v2")
     with pytest.raises(ValidationError):
-        Settings(_env_file=None, app_env="test", aksara_business_timezone="Invalid/Zone")
+        Settings(_env_file=None, app_env="test", business_timezone="Invalid/Zone")
