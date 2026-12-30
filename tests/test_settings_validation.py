@@ -139,6 +139,21 @@ def test_retry_budgets_must_be_non_negative(env_name: str, value: str) -> None:
     assert env_name in str(error.value)
 
 
+@pytest.mark.parametrize(
+    ("env_name", "value"),
+    [
+        ("AKSARA_SEARCH_CANDIDATE_LIMIT", "1001"),
+        ("AKSARA_SEARCH_MAX_RETRIES", "11"),
+        ("AKSARA_EMBEDDING_MAX_RETRIES", "11"),
+        ("AKSARA_LLM_MAX_RETRIES", "11"),
+    ],
+)
+def test_bounded_settings_reject_values_above_upper_bounds(env_name: str, value: str) -> None:
+    with pytest.raises(ValidationError) as error:
+        build_settings(**{env_name: value})
+    assert env_name in str(error.value)
+
+
 def test_business_timezone_must_be_iana_name() -> None:
     with pytest.raises(ValidationError) as error:
         build_settings(AKSARA_BUSINESS_TIMEZONE="not-a-timezone")
@@ -162,6 +177,16 @@ def test_named_settings_must_not_be_empty(env_name: str) -> None:
     with pytest.raises(ValidationError) as error:
         build_settings(**{env_name: "   "})
     assert env_name in str(error.value)
+
+
+def test_named_settings_strip_surrounding_whitespace() -> None:
+    settings = build_settings(
+        AKSARA_TOKENIZER_ENCODING="  cl100k_base  ",
+        AKSARA_THAI_TOKENIZER_ENGINE=" newmm ",
+    )
+
+    assert settings.tokenizer_encoding == "cl100k_base"
+    assert settings.thai_tokenizer_engine == "newmm"
 
 
 def test_chunk_overlap_must_stay_below_chunk_max_tokens() -> None:

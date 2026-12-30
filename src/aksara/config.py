@@ -221,7 +221,6 @@ class Settings(BaseSettings):
         "chunk_max_tokens",
         "embedding_dimensions",
         "embedding_batch_size",
-        "search_candidate_limit",
         "max_evidence_passages",
         "max_context_tokens",
         "max_answer_tokens",
@@ -235,6 +234,13 @@ class Settings(BaseSettings):
     def _validate_positive_integer(cls, value: int, info: ValidationInfo) -> int:
         if value < 1:
             raise ValueError(f"{_setting_name(info)} must be greater than 0")
+        return value
+
+    @field_validator("search_candidate_limit")
+    @classmethod
+    def _validate_search_candidate_limit(cls, value: int) -> int:
+        if not 1 <= value <= 1000:
+            raise ValueError("AKSARA_SEARCH_CANDIDATE_LIMIT must be between 1 and 1000")
         return value
 
     @field_validator("retrieval_result_limit")
@@ -271,9 +277,9 @@ class Settings(BaseSettings):
 
     @field_validator("search_max_retries", "embedding_max_retries", "llm_max_retries")
     @classmethod
-    def _validate_non_negative_retries(cls, value: int, info: ValidationInfo) -> int:
-        if value < 0:
-            raise ValueError(f"{_setting_name(info)} must be 0 or greater")
+    def _validate_retry_budget(cls, value: int, info: ValidationInfo) -> int:
+        if not 0 <= value <= 10:
+            raise ValueError(f"{_setting_name(info)} must be between 0 and 10")
         return value
 
     @field_validator(
@@ -290,7 +296,7 @@ class Settings(BaseSettings):
     def _validate_non_empty_string(cls, value: str, info: ValidationInfo) -> str:
         if not value.strip():
             raise ValueError(f"{_setting_name(info)} must not be empty")
-        return value
+        return value.strip()
 
     @model_validator(mode="after")
     def _validate_cross_field_rules(self) -> Self:

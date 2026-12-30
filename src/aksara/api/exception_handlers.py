@@ -1,5 +1,4 @@
 import logging
-import re
 import uuid
 from collections.abc import Mapping, Sequence
 from typing import Any
@@ -21,11 +20,10 @@ from aksara.domain.errors import (
     SearchProviderError,
     UnsupportedDocumentFormatError,
 )
-from aksara.middleware import REQUEST_ID_HEADER, request_id_context
+from aksara.middleware import REQUEST_ID_HEADER, REQUEST_ID_PATTERN, request_id_context
 
 logger = logging.getLogger(__name__)
 
-_REQUEST_ID_PATTERN = re.compile(r"[A-Za-z0-9._-]{1,128}")
 _STATUS_CODE_MAP: Mapping[int, ErrorCode] = {
     400: ErrorCode.INVALID_REQUEST,
     401: ErrorCode.UNAUTHORIZED,
@@ -55,8 +53,11 @@ def _resolve_request_id(request: Request) -> str:
     request_id = request_id_context.get()
     if request_id != "-":
         return request_id
+    state_request_id = getattr(request.state, "request_id", None)
+    if isinstance(state_request_id, str) and state_request_id:
+        return state_request_id
     candidate = request.headers.get(REQUEST_ID_HEADER)
-    if candidate is not None and _REQUEST_ID_PATTERN.fullmatch(candidate):
+    if candidate is not None and REQUEST_ID_PATTERN.fullmatch(candidate):
         return candidate
     return uuid.uuid4().hex
 

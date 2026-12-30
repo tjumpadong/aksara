@@ -2,6 +2,7 @@ from collections.abc import Callable
 from typing import Any
 
 import pytest
+from fastapi import Request
 from fastapi.testclient import TestClient
 
 from aksara.api.errors import ErrorResponse
@@ -149,6 +150,23 @@ def test_unexpected_error_is_not_leaked() -> None:
     )
     assert "internal detail" not in response.text
     assert "RuntimeError" not in response.text
+
+
+def test_unexpected_error_reuses_middleware_request_id() -> None:
+    observed: list[str] = []
+
+    async def route(request: Request) -> None:
+        observed.append(request.state.request_id)
+        raise RuntimeError("boom")
+
+    with build_client(route) as client:
+        response = client.post("/trigger")
+
+    assert response.status_code == 500
+    payload = ErrorResponse.model_validate(response.json())
+    assert observed
+    assert payload.error.request_id == observed[0]
+    assert response.headers["X-Request-ID"] == observed[0]
 
 
 def test_unknown_route_maps_to_not_found() -> None:
