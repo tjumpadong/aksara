@@ -4,7 +4,7 @@
 
 Aksara is a bilingual Thai-English enterprise knowledge intelligence platform for document ingestion, intelligent retrieval, grounded AI responses, document-level authorization, evaluation, and observability.
 
-> **Project status:** documentation baseline plus an application and infrastructure skeleton. The repository contains the architecture, requirements, design, security, evaluation, operations, and governance documentation, a FastAPI service skeleton, the MVP ingestion and retrieval core modules, a container image, CI workflows, and an OpenTofu infrastructure baseline. HTTP upload and query routes, persistence adapters, grounded generation, and the evaluation harness are `Planned`; no environment has been deployed.
+> **Project status:** documentation baseline plus an application and infrastructure skeleton. The repository contains the architecture, requirements, design, security, evaluation, operations, and governance documentation, a FastAPI application with `/health` and an interim application-level `/ready` probe, the MVP ingestion, retrieval, and evaluation core modules, PostgreSQL persistence adapters with migrations, a container image, CI workflows, and an OpenTofu infrastructure baseline. HTTP upload and query routes and grounded generation remain `Planned`; no environment has been deployed.
 
 ## Overview
 

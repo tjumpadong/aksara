@@ -38,7 +38,7 @@ class AzureOpenAIEmbeddingProvider:
             deployment=settings.azure_openai_embedding_deployment,
             api_version=settings.azure_openai_api_version,
             model_id=model_id,
-            dimensions=(settings.aksara_embedding_dimensions if dimensions is None else dimensions),
+            dimensions=(settings.embedding_dimensions if dimensions is None else dimensions),
             credential=credential,
             client=client,
         )

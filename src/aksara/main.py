@@ -4,9 +4,11 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 
 from aksara import __version__
+from aksara.api.exception_handlers import register_exception_handlers
 from aksara.api.health import router as health_router
 from aksara.config import Settings, get_settings
 from aksara.middleware import add_request_id
+from aksara.readiness import ReadinessCheck, build_readiness_check
 from aksara.telemetry import configure_logging, configure_tracing, instrument_app
 
 
@@ -15,7 +17,11 @@ async def lifespan(_: FastAPI) -> AsyncIterator[None]:
     yield
 
 
-def create_app(settings: Settings | None = None) -> FastAPI:
+def create_app(
+    settings: Settings | None = None,
+    *,
+    readiness_check: ReadinessCheck | None = None,
+) -> FastAPI:
     """Build the ASGI application with configuration, logging, and telemetry."""
     app_settings = settings or get_settings()
     configure_logging(app_settings.log_level)
@@ -23,7 +29,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     app = FastAPI(title="Aksara API", version=__version__, lifespan=lifespan)
     app.state.settings = app_settings
+    app.state.readiness_check = readiness_check or build_readiness_check(app_settings)
     app.middleware("http")(add_request_id)
+    register_exception_handlers(app)
     app.include_router(health_router)
     instrument_app(app)
     return app
