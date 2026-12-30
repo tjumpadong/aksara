@@ -68,6 +68,7 @@ def _error_response(
     code: ErrorCode,
     message: str,
     details: Sequence[FieldError] = (),
+    headers: Mapping[str, str] | None = None,
 ) -> JSONResponse:
     request_id = _resolve_request_id(request)
     payload = ErrorResponse(
@@ -78,10 +79,12 @@ def _error_response(
             details=list(details),
         )
     )
+    response_headers = dict(headers) if headers else {}
+    response_headers[REQUEST_ID_HEADER] = request_id
     return JSONResponse(
         status_code=status_code,
         content=payload.model_dump(mode="json"),
-        headers={REQUEST_ID_HEADER: request_id},
+        headers=response_headers,
     )
 
 
@@ -108,13 +111,21 @@ async def _handle_request_validation_error(
 ) -> JSONResponse:
     if not isinstance(exc, RequestValidationError):
         return _error_response(request, 500, ErrorCode.INTERNAL_ERROR, "Internal server error.")
+    errors = exc.errors()
+    if any(error.get("type") == "json_invalid" for error in errors):
+        return _error_response(
+            request,
+            400,
+            ErrorCode.INVALID_REQUEST,
+            _DEFAULT_MESSAGES[ErrorCode.INVALID_REQUEST],
+        )
     details = [
         FieldError(
             field=_field_path(error.get("loc", ())),
             code=_field_error_code(str(error.get("type", ""))),
             message=str(error.get("msg", "Invalid value.")) or "Invalid value.",
         )
-        for error in exc.errors()
+        for error in errors
     ]
     logger.warning(
         "request_validation_failed",
@@ -137,12 +148,12 @@ async def _handle_http_exception(request: Request, exc: Exception) -> JSONRespon
     if code is None:
         code = ErrorCode.INTERNAL_ERROR if status_code >= 500 else ErrorCode.INVALID_REQUEST
     if status_code >= 500:
-        message = _DEFAULT_MESSAGES[ErrorCode.INTERNAL_ERROR]
+        message = _DEFAULT_MESSAGES[code]
     elif isinstance(exc.detail, str) and exc.detail.strip():
         message = exc.detail
     else:
         message = _DEFAULT_MESSAGES[code]
-    return _error_response(request, status_code, code, message)
+    return _error_response(request, status_code, code, message, headers=exc.headers)
 
 
 def _map_aksara_error(exc: AksaraError) -> tuple[int, ErrorCode, str]:
@@ -191,10 +202,13 @@ async def _handle_configuration_error(request: Request, exc: Exception) -> JSONR
 
 
 async def _handle_unexpected_error(request: Request, exc: Exception) -> JSONResponse:
-    logger.exception(
+    logger.error(
         "unhandled_error",
-        exc_info=exc,
-        extra={"error_code": ErrorCode.INTERNAL_ERROR.value, "status_code": 500},
+        extra={
+            "error_code": ErrorCode.INTERNAL_ERROR.value,
+            "status_code": 500,
+            "error_type": type(exc).__name__,
+        },
     )
     return _error_response(request, 500, ErrorCode.INTERNAL_ERROR, "Internal server error.")
 

@@ -2,7 +2,7 @@
 
 ## Purpose
 
-This document defines the HTTP contract for the MVP operations: upload a document, get document status, submit a question, and return an answer with citations. The schemas are `Implemented` in `src/aksara/api/schemas.py` and `src/aksara/api/errors.py`; route handlers and orchestration are `Planned`.
+This document defines the HTTP contract for the MVP operations: upload a document, get document status, submit a question, and return an answer with citations. The schemas are `Implemented` in `src/aksara/api/schemas.py` and `src/aksara/api/errors.py`. The `POST /api/v1/questions` route and `rag-v1` RAG orchestration are `Implemented` with dependency-injected `RagService` and `UserContextResolver`; upload and status routes remain `Planned`. Bearer/JWKS authentication resolution and the production composition root (wiring the service, auth resolver, and adapters into the running app) are `Planned`; until they land, the default application fails closed with `503 dependency_unavailable` on `/api/v1/questions`.
 
 ## Conventions
 
