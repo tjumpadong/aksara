@@ -1,0 +1,36 @@
+{
+  "manifest_version": "1",
+  "dataset_id": "aksara-golden",
+  "dataset_version": "v1",
+  "tier": "smoke",
+  "corpus_version": "corpus-v1",
+  "rubric_version": "rag-eval-v1",
+  "created_at": "2026-12-16",
+  "description": "Small synthetic smoke-tier golden dataset covering Thai, English, and mixed-language QA scenarios for the Aksara MVP evaluation and integration foundation.",
+  "counts": {
+    "documents": 9,
+    "versions": 10,
+    "chunks": 15,
+    "quality_queries": 16,
+    "security_cases": 8
+  },
+  "default_quality_principal": {
+    "principal_id": "eval-evaluator",
+    "roles": [
+      "evaluator"
+    ],
+    "groups": [],
+    "department": null
+  },
+  "artifacts": {
+    "corpus.json": "c946aca94dd46faf14e144223f7d6178511c2406e26b8c228ac0036af9334e5d",
+    "quality_queries.json": "9d904cc0d652400c4c8bdd84a5eb9e1c09a9323885dd4847f28bfbdc3a96b2a4",
+    "security_cases.json": "056f6d297caa84b4b1c29dcdc190f874f450892a2a43ff8dcaf4cc737f592510"
+  },
+  "notes": [
+    "Synthetic fictional enterprise data only; no production, personal, or credential data.",
+    "Smoke-tier seed dataset: it does NOT satisfy the release-gate minimums in docs/specifications/evaluation.md (>=320 quality queries, >=80 security cases, full pinned corpus profile).",
+    "Security cases are stored separately and are never merged into quality aggregates.",
+    "Records are immutable per dataset version; corrections require a new version and changelog entry."
+  ]
+}
