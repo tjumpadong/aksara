@@ -50,7 +50,7 @@ All static checks run against the audited tree.
 
 | Check | Command | Result | Exit code |
 |---|---|---|---|
-| Formatting | `.venv/bin/ruff format --check .` | `241 files already formatted` | 0 |
+| Formatting | `.venv/bin/ruff format --check .` | `241 files already formatted` at the audited commit; `243 files already formatted` after adding these two documents (Ruff formats Python code blocks in Markdown) | 0 |
 | Lint | `.venv/bin/ruff check .` | `All checks passed!` | 0 |
 | Type check | `.venv/bin/mypy` | `Success: no issues found in 159 source files` | 0 |
 | Infrastructure formatting | `tofu fmt -check -recursive infra` | no diff | 0 |
@@ -399,9 +399,7 @@ async def scenario():
         search_provider=search,
         repository=repo,
         llm_provider=MockLLMProvider(mode=MockLLMMode.GROUNDED),
-        config=RagConfig(
-            llm_max_retries=0, llm_retry_base_seconds=0.0, business_timezone="UTC"
-        ),
+        config=RagConfig(llm_max_retries=0, llm_retry_base_seconds=0.0, business_timezone="UTC"),
         today_provider=lambda: FIXED_TODAY,
     )
     return outcome, service
@@ -414,8 +412,14 @@ def percentile(values, p):
 
 
 outcome, service = asyncio.run(scenario())
-print("INGESTION_OUTCOME:", outcome.status.value, "chunks_indexed=", outcome.chunks_indexed,
-      "attempts=", outcome.attempts)
+print(
+    "INGESTION_OUTCOME:",
+    outcome.status.value,
+    "chunks_indexed=",
+    outcome.chunks_indexed,
+    "attempts=",
+    outcome.attempts,
+)
 app = create_app(
     Settings(_env_file=None, app_env="test"),
     rag_service=service,
@@ -429,9 +433,16 @@ with TestClient(app) as client:
         response = client.post("/api/v1/questions", json=payload, headers=headers)
         assert response.status_code == 200
     answer = response.json()
-    print("ANSWER:", answer["disposition"], "citations=", len(answer["citations"]),
-          "prompt_version=", answer["prompt_version"],
-          "first_citation_doc=", answer["citations"][0]["document_id"])
+    print(
+        "ANSWER:",
+        answer["disposition"],
+        "citations=",
+        len(answer["citations"]),
+        "prompt_version=",
+        answer["prompt_version"],
+        "first_citation_doc=",
+        answer["citations"][0]["document_id"],
+    )
     timings_ms = []
     for index in range(50):
         start = time.perf_counter()
@@ -442,14 +453,19 @@ with TestClient(app) as client:
         )
         timings_ms.append((time.perf_counter() - start) * 1000.0)
         assert response.status_code == 200
-print(json.dumps({
-    "iterations": len(timings_ms),
-    "median_ms": round(statistics.median(timings_ms), 3),
-    "mean_ms": round(statistics.mean(timings_ms), 3),
-    "p95_ms": round(percentile(timings_ms, 95), 3),
-    "min_ms": round(min(timings_ms), 3),
-    "max_ms": round(max(timings_ms), 3),
-}, indent=2))
+print(
+    json.dumps(
+        {
+            "iterations": len(timings_ms),
+            "median_ms": round(statistics.median(timings_ms), 3),
+            "mean_ms": round(statistics.mean(timings_ms), 3),
+            "p95_ms": round(percentile(timings_ms, 95), 3),
+            "min_ms": round(min(timings_ms), 3),
+            "max_ms": round(max(timings_ms), 3),
+        },
+        indent=2,
+    )
+)
 
 
 async def ingest_once():
@@ -481,14 +497,19 @@ async def bench_ingest(iterations=30):
 
 
 ingest_timings = asyncio.run(bench_ingest())
-print(json.dumps({
-    "ingestion_iterations": len(ingest_timings),
-    "ingestion_median_ms": round(statistics.median(ingest_timings), 3),
-    "ingestion_mean_ms": round(statistics.mean(ingest_timings), 3),
-    "ingestion_p95_ms": round(percentile(ingest_timings, 95), 3),
-    "ingestion_min_ms": round(min(ingest_timings), 3),
-    "ingestion_max_ms": round(max(ingest_timings), 3),
-}, indent=2))
+print(
+    json.dumps(
+        {
+            "ingestion_iterations": len(ingest_timings),
+            "ingestion_median_ms": round(statistics.median(ingest_timings), 3),
+            "ingestion_mean_ms": round(statistics.mean(ingest_timings), 3),
+            "ingestion_p95_ms": round(percentile(ingest_timings, 95), 3),
+            "ingestion_min_ms": round(min(ingest_timings), 3),
+            "ingestion_max_ms": round(max(ingest_timings), 3),
+        },
+        indent=2,
+    )
+)
 ```
 
 Expected result shape: ingestion reaches `active` with 3 chunks in 1 attempt, the question
