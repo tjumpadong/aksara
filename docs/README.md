@@ -12,14 +12,14 @@ The documentation is written to be read by engineers, security reviewers, evalua
 |---|---|---|
 | Repository baseline | Implemented | Structure, policies, and documentation conventions |
 | Requirements | Implemented | Problem, objectives, functional and non-functional requirements |
-| Architecture and design | Implemented | Conceptual design only; no implementation |
-| Security documentation | Implemented | Preliminary threat model and controls specification |
-| Evaluation documentation | Implemented | Strategy, metrics, and benchmark plan |
-| Operations documentation | Implemented | Initial runbook and recovery plans |
+| Architecture and design | Implemented (documentation) | Conceptual architecture and design; runtime components are partially implemented |
+| Security documentation | Implemented | Threat model, data protection, security testing, and [MVP security review](security/mvp-security-review.md); target controls outside MVP remain `Planned` |
+| Evaluation documentation | Implemented | Strategy, metrics, benchmark plan; offline harness, smoke dataset, comparison/thresholds, and inspection implemented; release-gate dataset/capture/human review `Planned` |
+| Operations documentation | Implemented (baseline) | Runbook, deployment strategy, recovery plans, observability, and performance baseline; no environment is deployed |
 | Architecture decisions | Implemented | ADR-0011 platform stack and ADR-0003/0004/0005/0007/0008/0012–0015 MVP decisions accepted; see [MVP decision summary](decisions/mvp-decision-summary.md) |
-| MVP implementation specifications | Implemented | Implementation-ready behavior aligned to shared contracts; runtime capabilities remain `Planned` |
-| MVP implementation readiness | Implemented | Pre-implementation review, blockers, and workstream boundaries; see [implementation readiness](development/implementation-readiness.md) |
-| Application code and infrastructure | In Progress | FastAPI skeleton, container image, CI workflows, and OpenTofu baseline; product capabilities remain `Planned` |
+| MVP implementation specifications | Implemented (documentation) | Implementation-ready behavior aligned to shared contracts; implementation is partial and gaps are tracked in the [MVP gap analysis](development/mvp-gap-analysis.md) |
+| MVP implementation readiness | Implemented (historical review) | Pre-implementation review, blockers, and workstream boundaries; see [implementation readiness](development/implementation-readiness.md) |
+| Application code and infrastructure | In Progress | Ingestion, retrieval, RAG, PostgreSQL adapters, JWT authentication, evaluation, observability, benchmark harness, container image, CI workflows, and OpenTofu baseline exist; upload route, composition root, worker, capture, live verification, and deployment remain `Planned`/`TBD` |
 
 ## Navigation
 
@@ -32,7 +32,7 @@ The documentation is written to be read by engineers, security reviewers, evalua
 | [Security](security/README.md) | Threats, data protection, and security verification |
 | [Evaluation](evaluation/README.md) | Evaluation layers, metric definitions, and benchmark methodology |
 | [Operations](operations/README.md) | Runbook, deployment strategy, disaster recovery, and performance baseline |
-| [Development](development/README.md) | Coding standards, Git workflow, local setup expectations, and implementation readiness |
+| [Development](development/README.md) | Coding standards, Git workflow, local setup, API usage, demo walkthrough, MVP evidence, known limitations, and implementation notes |
 | [Decisions](decisions/README.md) | ADR process, template, accepted MVP decisions, and open questions |
 | [Specifications](specifications/README.md) | Implementation-ready MVP specifications for scope, ingestion, retrieval, RAG, security, evaluation, and operations |
 | [Roadmap](roadmap/README.md) | Phased delivery plan and exit criteria |
