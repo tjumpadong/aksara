@@ -104,7 +104,7 @@ Quality gates become part of CI when the benchmark harness exists. The intended 
 4. Results are compared with the accepted baseline per stratum.
 5. Hard gates block; tolerance-based gates require review.
 
-Gates are defined in [../design/evaluation-framework.md](../design/evaluation-framework.md). Workflow files are not part of this repository initialization and are `Planned`.
+Gates are defined in [../design/evaluation-framework.md](../design/evaluation-framework.md). CI now runs deterministic fixture smoke validation, replay, and baseline regression checks; production release-gate evaluation and human review remain `Planned` (see [CI pipeline](../development/ci.md)).
 
 ## Reporting
 

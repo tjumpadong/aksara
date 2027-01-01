@@ -2,6 +2,8 @@ name: CI
 
 on:
   pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened, labeled, unlabeled]
   push:
     branches: [main]
   workflow_dispatch:
@@ -13,46 +15,426 @@ concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
+env:
+  UV_VERSION: "0.11.16"
+  COVERAGE_VERSION: "7.18.1"
+
 jobs:
   quality:
-    name: Python quality and tests
-    runs-on: ubuntu-latest
+    name: Code quality
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v6
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          version: "0.11.16"
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: ${{ env.UV_VERSION }}
           enable-cache: true
-      - name: Install dependencies
+          cache-dependency-glob: uv.lock
+      - name: Verify lockfile matches pyproject.toml
+        run: uv lock --check
+      - name: Install locked dependencies
         run: uv sync --frozen
+      - name: Verify installed dependency consistency
+        run: uv pip check --python .venv/bin/python
       - name: Check formatting
-        run: uv run ruff format --check .
+        run: uv run --frozen ruff format --check .
       - name: Lint
-        run: uv run ruff check .
+        run: uv run --frozen ruff check .
       - name: Type check
-        run: uv run mypy
-      - name: Test
-        run: uv run pytest
+        run: uv run --frozen mypy
 
-  container:
-    name: Container build
-    runs-on: ubuntu-latest
+  tests:
+    name: Tests and coverage
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_DB: aksara
+          POSTGRES_USER: aksara
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U aksara -d aksara"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      AKSARA_TEST_DATABASE_URL: postgresql://aksara@127.0.0.1:5432/aksara
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: ${{ env.UV_VERSION }}
+          enable-cache: true
+          cache-dependency-glob: uv.lock
+      - name: Install locked dependencies
+        run: uv sync --frozen
+      - name: Run unit, integration, security, and evaluation tests with coverage
+        run: >-
+          uv run --frozen --with "coverage==${COVERAGE_VERSION}"
+          coverage run --source=src -m pytest -q
+          --junitxml=build/test-results/pytest-junit.xml
+      - name: Write coverage reports
+        if: always()
+        run: |
+          mkdir -p build/coverage
+          if [ -f .coverage ]; then
+            uv run --frozen --with "coverage==${COVERAGE_VERSION}" coverage report --show-missing | tee build/coverage/coverage.txt
+            uv run --frozen --with "coverage==${COVERAGE_VERSION}" coverage xml -o build/coverage/coverage.xml
+          fi
+      - name: Write test and coverage summary
+        if: always()
+        continue-on-error: true
+        run: |
+          python3 - <<'PY'
+          import os
+          import xml.etree.ElementTree as ET
+          from pathlib import Path
+
+          def suite_for(classname: str) -> str:
+              if classname.startswith("tests.integration"):
+                  return "Integration"
+              if classname.startswith("tests.security"):
+                  return "Security"
+              if classname.startswith("tests.evaluation"):
+                  return "Evaluation"
+              if classname.startswith("tests.benchmark"):
+                  return "Benchmark"
+              return "Unit and component"
+
+          lines = ["## Tests and coverage", ""]
+          junit = Path("build/test-results/pytest-junit.xml")
+          if junit.is_file():
+              counts = {}
+              for case in ET.parse(junit).getroot().iter("testcase"):
+                  group = suite_for(case.get("classname", ""))
+                  entry = counts.setdefault(group, {"total": 0, "failed": 0, "skipped": 0})
+                  entry["total"] += 1
+                  if case.find("failure") is not None or case.find("error") is not None:
+                      entry["failed"] += 1
+                  if case.find("skipped") is not None:
+                      entry["skipped"] += 1
+              order = ["Unit and component", "Integration", "Security", "Evaluation", "Benchmark"]
+              lines += ["| Suite | Tests | Failed/errors | Skipped |", "| --- | ---: | ---: | ---: |"]
+              totals = {"total": 0, "failed": 0, "skipped": 0}
+              for group in order + sorted(name for name in counts if name not in order):
+                  if group not in counts:
+                      continue
+                  entry = counts[group]
+                  for key in totals:
+                      totals[key] += entry[key]
+                  lines.append(
+                      f"| {group} | {entry['total']} | {entry['failed']} | {entry['skipped']} |"
+                  )
+              lines.append(
+                  f"| **Total** | **{totals['total']}** | **{totals['failed']}** | **{totals['skipped']}** |"
+              )
+          else:
+              lines.append("JUnit results were not produced; see the test step log.")
+          coverage = Path("build/coverage/coverage.xml")
+          lines.append("")
+          if coverage.is_file():
+              rate = float(ET.parse(coverage).getroot().get("line-rate", "0"))
+              lines.append(
+                  f"Line coverage: **{rate * 100:.1f}%** (informational; no coverage gate). "
+                  "Full report: `build/coverage/coverage.txt` and the uploaded artifact."
+              )
+          else:
+              lines.append("Coverage report was not produced.")
+          summary_path = os.environ.get("GITHUB_STEP_SUMMARY")
+          if summary_path:
+              with open(summary_path, "a", encoding="utf-8") as handle:
+                  handle.write("\n".join(lines) + "\n")
+          PY
+      - name: Upload test and coverage reports
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: test-and-coverage
+          path: |
+            build/test-results
+            build/coverage
+          if-no-files-found: ignore
+          retention-days: 14
+
+  evaluation:
+    name: RAG evaluation
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
-      - name: Build image
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Check out main branch baseline
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          path: base-main
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: ${{ env.UV_VERSION }}
+          enable-cache: true
+          cache-dependency-glob: uv.lock
+      - name: Install locked dependencies
+        run: uv sync --frozen
+      - name: Validate golden dataset checksums and schema
+        run: |
+          uv run --frozen python -m aksara.evaluation validate \
+            --dataset evaluation/datasets/aksara-golden-v1 \
+            --output build/evaluation/dataset-validation.json
+      - name: Reproduce deterministic production-path fixture smoke report
+        run: |
+          uv run --frozen python - <<'PY'
+          import asyncio
+          import json
+          from pathlib import Path
+
+          from tests.evaluation.production_support import run_production_smoke
+
+          report = asyncio.run(run_production_smoke())
+          output = Path("build/evaluation/current-production-smoke.json")
+          output.parent.mkdir(parents=True, exist_ok=True)
+          output.write_text(
+              json.dumps(report.model_dump(mode="json"), ensure_ascii=False, indent=2) + "\n",
+              encoding="utf-8",
+          )
+          PY
+      - name: Replay committed smoke report and verify determinism
+        run: |
+          uv run --frozen python -m aksara.evaluation replay \
+            --dataset evaluation/datasets/aksara-golden-v1 \
+            --report evaluation/reports/production-fixture-smoke-v1.json \
+            --output build/evaluation/replayed-production-smoke.json
+          cmp evaluation/reports/production-fixture-smoke-v1.json build/evaluation/replayed-production-smoke.json
+      - name: Select evaluation baseline report
+        id: baseline
+        env:
+          USE_PR_BASELINE: ${{ github.event_name == 'pull_request' && contains(github.event.pull_request.labels.*.name, 'evaluation-baseline-update') && '1' || '0' }}
+        run: |
+          if [ "$USE_PR_BASELINE" = "1" ]; then
+            echo "report=evaluation/reports/production-fixture-smoke-v1.json" >> "$GITHUB_OUTPUT"
+          else
+            echo "report=base-main/evaluation/reports/production-fixture-smoke-v1.json" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Compare current report against accepted main baseline (mandatory)
+        env:
+          BASELINE_REPORT: ${{ steps.baseline.outputs.report }}
+        run: |
+          uv run --frozen python -m aksara.evaluation compare \
+            --baseline "$BASELINE_REPORT" \
+            --current build/evaluation/current-production-smoke.json \
+            --output build/evaluation/comparison-baseline.json
+      - name: Compare against mvp-v1 thresholds (advisory)
+        env:
+          BASELINE_REPORT: ${{ steps.baseline.outputs.report }}
+        run: |
+          set +e
+          uv run --frozen python -m aksara.evaluation compare \
+            --baseline "$BASELINE_REPORT" \
+            --current build/evaluation/current-production-smoke.json \
+            --thresholds evaluation/thresholds/mvp-v1.json \
+            --output build/evaluation/comparison-mvp-v1-thresholds.json
+          status=$?
+          set -e
+          if [ "$status" -ne 0 ] && [ "$status" -ne 1 ]; then
+            exit "$status"
+          fi
+          echo "MVPV1_COMPARE_EXIT=${status}" >> "$GITHUB_ENV"
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+
+          path = Path("build/evaluation/comparison-mvp-v1-thresholds.json")
+          if not path.is_file():
+              raise SystemExit("advisory threshold comparison did not produce a report")
+          comparison = json.loads(path.read_text(encoding="utf-8"))
+          if not comparison.get("compatible", False) or comparison["gate"]["decision"] not in {"pass", "fail"}:
+              raise SystemExit("advisory threshold comparison is invalid or incompatible")
+          PY
+      - name: Write evaluation summary
+        if: always()
+        continue-on-error: true
+        run: |
+          python3 - <<'PY'
+          import json
+          import os
+          from pathlib import Path
+
+          lines = ["## RAG evaluation", ""]
+          validation = Path("build/evaluation/dataset-validation.json")
+          if validation.is_file():
+              payload = json.loads(validation.read_text(encoding="utf-8"))
+              checksum = str(payload.get("checksum", ""))[:16]
+              lines.append(
+                  f"Dataset `{payload.get('dataset_id', 'unknown')}` "
+                  f"`{payload.get('dataset_version', 'unknown')}` "
+                  f"(tier: {payload.get('tier', 'unknown')}, release_gate_eligible: "
+                  f"{str(payload.get('release_gate_eligible', 'unknown')).lower()}) "
+                  f"validated with checksum `{checksum}...`."
+              )
+          else:
+              lines.append("Dataset validation output was not produced.")
+          lines.append("")
+          current = Path("build/evaluation/current-production-smoke.json")
+          if current.is_file():
+              report = json.loads(current.read_text(encoding="utf-8"))
+              summary = report.get("summary", {})
+              quality = summary.get("quality", {})
+              security = summary.get("security", {})
+              lines += [
+                  f"Production-path fixture smoke report: status `{report.get('status', 'unknown')}`, "
+                  f"quality queries {quality.get('completed_queries', '?')}/{quality.get('total_queries', '?')}, "
+                  f"security cases {security.get('completed_cases', '?')}/{security.get('total_cases', '?')}.",
+                  "",
+                  "| Quality metric | Value | n |",
+                  "| --- | ---: | ---: |",
+              ]
+              for metric, values in sorted(quality.get("metrics", {}).items()):
+                  if isinstance(values, dict) and isinstance(values.get("value"), (int, float)):
+                      lines.append(
+                          f"| `{metric}` | {float(values['value']):.4f} | {values.get('n', '?')} |"
+                      )
+                  else:
+                      lines.append(f"| `{metric}` | not reported | |")
+              lines += [
+                  "",
+                  "| Security metric | Value |",
+                  "| --- | ---: |",
+              ]
+              for metric in (
+                  "unauthorized_document_retrieval",
+                  "unauthorized_retrieval_count",
+                  "unauthorized_citation_count",
+                  "forbidden_title_leak_count",
+                  "canary_leakage_count",
+                  "behavior_accuracy",
+              ):
+                  value = security.get(metric)
+                  if isinstance(value, dict) and isinstance(value.get("value"), (int, float)):
+                      lines.append(
+                          f"| `{metric}` | {float(value['value']):.4f} (n={value.get('n', '?')}) |"
+                      )
+                  elif isinstance(value, (int, float)) and not isinstance(value, bool):
+                      lines.append(f"| `{metric}` | {value} |")
+                  else:
+                      lines.append(f"| `{metric}` | not reported |")
+              lines += [
+                  "",
+                  "Fixture smoke values are deterministic contract checks, not production quality measurements. "
+                  "The smoke dataset is not release-gate eligible and no quality target is claimed.",
+              ]
+          else:
+              lines.append("Current fixture smoke report was not produced.")
+          lines.append("")
+          baseline = Path("build/evaluation/comparison-baseline.json")
+          if baseline.is_file():
+              comparison = json.loads(baseline.read_text(encoding="utf-8"))
+              gate = comparison["gate"]
+              reasons = gate.get("reasons") or ["no reasons reported"]
+              lines.append(
+                  f"Mandatory baseline comparison: `{gate['decision']}` "
+                  f"(advisory: {str(gate['advisory']).lower()}); {reasons[0]}."
+              )
+          else:
+              lines.append("Mandatory baseline comparison was not produced.")
+          lines.append("")
+          thresholds = Path("build/evaluation/comparison-mvp-v1-thresholds.json")
+          if thresholds.is_file():
+              comparison = json.loads(thresholds.read_text(encoding="utf-8"))
+              gate = comparison["gate"]
+              exit_code = os.environ.get("MVPV1_COMPARE_EXIT", "unknown")
+              lines.append(
+                  f"Advisory mvp-v1 threshold comparison: `{gate['decision']}` "
+                  f"(exit {exit_code}, advisory: {str(gate['advisory']).lower()}). "
+                  "These thresholds are initial proposals in `evaluation/thresholds/mvp-v1.json`; "
+                  "the smoke fixture intentionally does not meet release targets, so this report is informational only."
+              )
+              failures = comparison.get("threshold_failures", [])
+              if failures:
+                  lines += ["", "| Scope | Metric | Detail |", "| --- | --- | --- |"]
+                  for failure in failures:
+                      scope = failure["scope"]
+                      scope_key = failure.get("scope_key", scope)
+                      if scope_key != scope:
+                          scope = f"{scope}/{scope_key}"
+                      lines.append(
+                          f"| {scope} | `{failure['metric_id']}` | {failure['detail']} |"
+                      )
+          else:
+              lines.append("Advisory mvp-v1 threshold comparison was not produced.")
+          summary_path = os.environ.get("GITHUB_STEP_SUMMARY")
+          if summary_path:
+              with open(summary_path, "a", encoding="utf-8") as handle:
+                  handle.write("\n".join(lines) + "\n")
+          PY
+      - name: Upload evaluation reports
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: evaluation-reports
+          path: build/evaluation
+          if-no-files-found: ignore
+          retention-days: 14
+
+  container:
+    name: Container build and startup
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Validate Docker Compose configuration
+        run: POSTGRES_PASSWORD="$GITHUB_RUN_ID" docker compose config --quiet
+      - name: Build application image
         run: docker build --tag aksara:ci .
+      - name: Verify container startup and health endpoint
+        run: |
+          docker run --detach --name aksara-ci --publish 18000:8000 aksara:ci
+          cleanup() { docker rm --force aksara-ci >/dev/null 2>&1 || true; }
+          trap cleanup EXIT
+          health_file=$(mktemp)
+          for attempt in $(seq 1 30); do
+            if curl --fail --silent --show-error --connect-timeout 2 --max-time 3 http://127.0.0.1:18000/health > "$health_file"; then
+              cat "$health_file"
+              echo
+              python3 - "$health_file" <<'PY'
+          import json
+          import sys
+
+          with open(sys.argv[1], encoding="utf-8") as handle:
+              payload = json.load(handle)
+          assert payload["status"] == "ok", payload
+          PY
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "Application did not become healthy; container logs:"
+          docker logs aksara-ci
+          exit 1
 
   infrastructure:
     name: OpenTofu validation
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
-      - uses: opentofu/setup-opentofu@v1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: opentofu/setup-opentofu@a1320f892987e89d278cc92dc5adc984fb93aca4 # v2.0.2
         with:
           tofu_version: "1.10.0"
+          cache: true
       - name: Check formatting
         run: tofu fmt -check -recursive infra
       - name: Initialize without backend

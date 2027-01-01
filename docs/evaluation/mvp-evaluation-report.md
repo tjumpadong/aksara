@@ -1,6 +1,6 @@
 # MVP RAG Evaluation Report
 
-**Status:** `Implemented` offline evaluation harness, smoke-tier golden dataset, deterministic metrics, regression comparison, configurable thresholds, and retrieval inspection. Release-gate dataset/corpus, production capture, human review, and CI quality gates remain `Planned`.
+**Status:** `Implemented` offline evaluation harness, smoke-tier golden dataset, deterministic metrics, regression comparison, configurable thresholds, and retrieval inspection. Release-gate dataset/corpus, production capture, human review, and automated release-gate CI quality gates remain `Planned`; deterministic fixture smoke checks run in CI (see [CI pipeline](../development/ci.md)).
 
 ## Purpose and Scope
 
@@ -330,9 +330,10 @@ The comparison JSON report contains:
    regression tolerances are point-delta checks rather than statistical
    significance tests against confidence intervals. Changing thresholds
    requires review and must not be done merely to make a failing check pass.
-6. **No CI workflow changes.** Automated CI quality gates remain `Planned`;
-   comparison and `inspect` commands are runnable offline and tested in this
-   PR without modifying workflows.
+6. **CI smoke checks only.** CI runs deterministic fixture smoke validation,
+   replay, and regression checks against the accepted main baseline, with an
+   advisory threshold report; automated release-gate evaluation and human
+   review remain `Planned`. See [CI pipeline](../development/ci.md).
 
 ## Related Documents
 

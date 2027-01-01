@@ -4,7 +4,7 @@
 
 This section defines how Aksara's quality, safety, performance, and cost will be measured. It separates the evaluation layers, specifies the golden dataset, defines each metric, and describes the benchmark that will produce comparable results.
 
-No production evaluation has been run. All targets are proposals. The offline runner, versioned metric implementations, smoke-tier contract and production-path fixture reports, regression comparison with configurable thresholds, retrieval result inspection, and production-question-API integration coverage are `Implemented`; release-gate dataset/corpus runs, production capture, human review, and CI quality gates remain `Planned`.
+No production evaluation has been run. All targets are proposals. The offline runner, versioned metric implementations, smoke-tier contract and production-path fixture reports, regression comparison with configurable thresholds, retrieval result inspection, and production-question-API integration coverage are `Implemented`; release-gate dataset/corpus runs, production capture, human review, and automated release-gate CI quality gates remain `Planned` (deterministic fixture smoke checks run in CI; see [CI pipeline](../development/ci.md)).
 
 ## Documents
 
@@ -34,7 +34,7 @@ No production evaluation has been run. All targets are proposals. The offline ru
 | Metric definitions | Implemented | Implemented for prioritized offline metrics (`metrics-v1`); NDCG/latency/cost `Planned` |
 | Golden dataset | Implemented | Implemented smoke v1 seed; release-gate dataset/corpus `Planned` |
 | Benchmark harness | Implemented | Implemented offline runner/validation/replay, regression comparison, configurable thresholds, and retrieval inspection; production API capture and human review `Planned` |
-| CI quality gates | Specification only | Configurable thresholds/comparison implemented as offline CLI; CI workflow integration `Planned` (no CI workflow changed) |
+| CI quality gates | Specification only | Deterministic fixture smoke validation, replay, and baseline regression checks run in CI; configurable thresholds/comparison implemented as offline CLI; production release-gate integration `Planned` (see [CI pipeline](../development/ci.md)) |
 
 ## Related Documents
 

@@ -78,7 +78,7 @@ The response reports the service name, environment, and version; the `X-Request-
 | Run the container stack | `docker compose up --build -d` (see [Docker environment](docker.md)) |
 | Validate infrastructure | `tofu -chdir=infra init -backend=false && tofu -chdir=infra validate` |
 
-The same format, lint, type, and test commands run in CI. Integration tests are skipped automatically unless `AKSARA_TEST_DATABASE_URL` points at a disposable PostgreSQL database; never point tests at a database you cannot reset. Security and benchmark commands will be added with those capabilities.
+The same format, lint, type, and test commands run in [CI](ci.md). In CI, a disposable PostgreSQL service sets `AKSARA_TEST_DATABASE_URL` so PostgreSQL integration tests execute; locally they are skipped automatically unless `AKSARA_TEST_DATABASE_URL` points at a disposable PostgreSQL database — never point tests at a database you cannot reset. The CI pipeline also validates the golden dataset, deterministic fixture evaluation, container build and startup, and OpenTofu formatting and validation.
 
 ## Migrations
 
@@ -146,6 +146,7 @@ Do not point a local environment at production data stores. Tests and fixtures u
 - [Docker environment](docker.md)
 - [Coding standards](coding-standards.md)
 - [Git workflow](git-workflow.md)
+- [CI pipeline](ci.md)
 - [Infrastructure baseline](../../infra/README.md)
 - [Contributing](../../CONTRIBUTING.md)
 - [Security policy](../../SECURITY.md)

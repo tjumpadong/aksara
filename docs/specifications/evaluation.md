@@ -87,7 +87,7 @@ The MVP candidate is accepted for a release gate only when:
 ## MVP exclusions and contract conflicts
 
 - No public evaluation/diagnostics endpoint is added; evaluation uses the query API + server-side evaluation capture (documented conflict with any expectation that `Answer` itself exposes retrieval candidates).
-- Automated CI quality gates (FR-9.6) and evaluation-review UI are not implemented in the MVP; gate decisions are manual reports. No CI workflow is modified.
+- Automated release-gate CI quality gates (FR-9.6) and evaluation-review UI are not implemented in the MVP; gate decisions are manual reports. CI runs deterministic fixture smoke validation, replay, and regression checks only; see the [CI pipeline](../development/ci.md).
 - Production queries are never added to datasets without consent, review, and de-identification; all MVP data is synthetic.
 
 ## Related Documents
