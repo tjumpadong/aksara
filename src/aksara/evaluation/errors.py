@@ -25,6 +25,14 @@ class ReplayObservationError(EvaluationError):
     """Raised when a replay observations file does not contain a required query."""
 
 
+class ReportValidationError(EvaluationError):
+    """Raised when an evaluation report file cannot be loaded or validated."""
+
+
+class ThresholdConfigurationError(EvaluationError):
+    """Raised when a thresholds configuration file is missing or invalid."""
+
+
 class HttpQueryError(EvaluationError):
     """Raised when the question API does not return a successful contract response."""
 

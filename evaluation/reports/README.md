@@ -65,3 +65,13 @@ Regenerate it with `run_production_smoke` from
 For production evaluation runs, use the HTTP subject against the implemented
 question endpoint plus server-side evaluation capture; capture storage,
 release-gate dataset/corpus execution, and human review remain `Planned`.
+
+## Machine-Readable Comparison and Inspection Outputs
+
+The `compare` command writes a `comparison-v1` JSON report containing
+compatibility checks, overall/security/per-stratum/per-language metric deltas,
+regression and threshold findings, per-query regressions, and an advisory gate
+decision. The `inspect` command writes a `retrieval-inspection-v1` JSON report
+matching retrieved candidates to gold evidence for quality queries. Their
+schemas, threshold configuration, fixture smoke values, and limitations are
+documented in the [MVP evaluation report](../../docs/evaluation/mvp-evaluation-report.md).

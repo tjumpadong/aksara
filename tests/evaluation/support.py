@@ -27,6 +27,7 @@ GOLDEN_DATASET_PATH = REPO_ROOT / "evaluation" / "datasets" / "aksara-golden-v1"
 COMMITTED_SMOKE_REPORT_PATH = (
     REPO_ROOT / "evaluation" / "reports" / "contract-fixture-smoke-v1.json"
 )
+DEFAULT_THRESHOLDS_PATH = REPO_ROOT / "evaluation" / "thresholds" / "mvp-v1.json"
 FIXED_REPORTED_AT = datetime(2026, 12, 16, 12, 0, tzinfo=UTC)
 
 CONTRACT_SMOKE_CONFIG = RunConfiguration(
