@@ -220,7 +220,7 @@ Result: exit 0; 4 synthetic documents ingested to `active` (4, 3, 2, and 1 chunk
 
 ## Documentation Inconsistencies Observed Outside This Change
 
-The following documents outside the README/developer-documentation scope contain status statements that contradict the current code. They were not edited here to keep this change scoped; they should be refreshed in a follow-up documentation PR:
+The following documents outside the README/developer-documentation scope contained status statements that contradicted the code at this verification snapshot. They were not edited in this historical change; they were refreshed during final acceptance (see the [MVP acceptance report](../release/mvp-acceptance-report.md)):
 
 | Document | Stale or inaccurate statement | Current evidence |
 |---|---|---|

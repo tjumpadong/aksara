@@ -4,9 +4,9 @@
 
 This runbook defines the planned operational procedures for Aksara. It is written for an on-call engineer who needs to diagnose and contain an incident without guessing.
 
-All procedures are `Planned`. The stack is selected in [ADR-0011](../decisions/adr-0011-azure-technology-stack.md), but no environment is deployed, so commands, endpoints, dashboard links, and thresholds remain `TBD`.
+No environment is deployed, so deployed commands, dashboard links, alerts, and thresholds remain `Planned`/`TBD`. The local MVP baseline implements the signals these procedures will use: anonymous `GET /health` liveness, authenticated `GET /ready` readiness (PostgreSQL ping), redacted structured JSON logs correlated by `X-Request-ID`, OpenTelemetry traces/metrics (optional console export), token/cost usage records, and content-free `aksara.audit` log events. See [Observability](observability.md) and the [MVP acceptance report](../release/mvp-acceptance-report.md).
 
-**MVP alignment.** The MVP exposes only the existing anonymous `GET /health` liveness route in the shared API contract; there is no contract `/ready` endpoint (Q12), so the readiness probe row below is a future/contract-change item. The application foundation mounts an interim application-level `GET /ready` probe outside the contract. Malware quarantine and purge procedures reference excluded or internal-only capabilities (Q1/Q2/Q3); the MVP status endpoint exposes `stored`/`processing`/`retry_pending`/`failed`/`indexed`/`active` and safe `VersionFailure` details only.
+**MVP alignment.** The shared API contract exposes only anonymous `GET /health`; the application adds an interim authenticated `GET /ready` probe outside the contract (Q12) that pings PostgreSQL. Malware quarantine and purge procedures reference excluded or internal-only capabilities (Q1/Q2/Q3); the MVP status endpoint exposes `stored`/`processing`/`retry_pending`/`failed`/`indexed`/`active` and safe `VersionFailure` details only.
 
 ## Scope
 
@@ -37,8 +37,8 @@ Not covered: application feature support, evaluation methodology, and security i
 
 | Check | What it proves | Expected | Command or endpoint |
 |---|---|---|---|
-| Query liveness | Process is running | HTTP 200 | `TBD` |
-| Query readiness | Dependencies required for serving are available | HTTP 200 | `TBD` |
+| Query liveness | Process is running | HTTP 200 | `GET /health` (anonymous) |
+| Query readiness | PostgreSQL is reachable (search/embedding/LLM not checked) | HTTP 200 | `GET /ready` (bearer token) |
 | Embedding provider reachability | Query embedding can be generated | Success within timeout | `TBD` |
 | Search backend health | Index is reachable and searchable | Healthy cluster status | `TBD` |
 | Metadata store health | Authoritative metadata is reachable | Healthy connection | `TBD` |

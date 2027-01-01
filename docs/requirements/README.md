@@ -26,11 +26,12 @@ This section defines why Aksara exists, what it must do, and how success will be
 | Label | Meaning in this section |
 |---|---|
 | `Planned` | Accepted as required for the product; not implemented |
+| `In Progress` | Partially implemented; some acceptance criteria or production paths are not complete |
 | `TBD` | Needs clarification, research, or a decision |
 | `Implemented` | Delivered and verifiable in the repository |
 | `Deprecated` | No longer required; retained for history |
 
-At the time of repository initialization, all product requirements are `Planned` or `TBD`. No application code exists.
+At repository initialization, all product requirements were `Planned` or `TBD` and no application code existed. Current statuses reflect the MVP implementation and remaining gaps recorded in the [MVP acceptance report](../release/mvp-acceptance-report.md) and [Known limitations](../development/mvp-limitations.md).
 
 ## Change Control
 

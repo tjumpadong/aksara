@@ -10,13 +10,15 @@ This document defines the phased delivery plan for Aksara, the exit criteria for
 |---|---|---|---|
 | 0 | Documentation baseline and repository initialization | Complete documentation set and secret-safe Git configuration | Implemented |
 | 1 | Architecture and technology research | Accepted ADRs for search, embeddings, chunking, reranking, queueing, authorization, evaluation, observability, and deployment | In Progress |
-| 2 | Ingestion vertical slice | Synthetic Thai and English documents ingest, chunk, embed, index, and activate with version metadata | Planned |
-| 3 | Retrieval and authorization | Hybrid retrieval, fusion, reranking, and ACL enforcement meet initial quality and security targets | Planned |
-| 4 | Grounded answering | RAG orchestration, abstention, citation validation, and answer review pass quality gates | Planned |
-| 5 | Evaluation automation | Reproducible benchmark runs and CI quality gates with stored baselines | Planned |
-| 6 | Operational hardening | Observability, runbooks, load tests, cost controls, and recovery drills | Planned |
-| 7 | Security validation | Threat-model tests, adversarial evaluation, dependency and secret scanning in CI | Planned |
+| 2 | Ingestion vertical slice | Synthetic Thai and English documents ingest, chunk, embed, index, and activate with version metadata | In Progress |
+| 3 | Retrieval and authorization | Hybrid retrieval, fusion, reranking, and ACL enforcement meet initial quality and security targets | In Progress |
+| 4 | Grounded answering | RAG orchestration, abstention, citation validation, and answer review pass quality gates | In Progress |
+| 5 | Evaluation automation | Reproducible benchmark runs and CI quality gates with stored baselines | In Progress |
+| 6 | Operational hardening | Observability, runbooks, load tests, cost controls, and recovery drills | In Progress |
+| 7 | Security validation | Threat-model tests, adversarial evaluation, dependency and secret scanning in CI | In Progress |
 | 8 | Production launch | Reference corpus, benchmark report, and operational readiness review | Planned |
+
+Phases 2–7 have implemented MVP components, passing automated tests, and reproducible local/CI evidence, but not all exit criteria are met (HTTP upload/worker, live provider verification, release-gate evaluation, human review, deployed SLOs, scanning/external review); they remain `In Progress`. The [MVP acceptance report](../release/mvp-acceptance-report.md) records the current evidence and limitations.
 
 ## Phase Details
 

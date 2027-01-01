@@ -4,7 +4,7 @@
 
 This document describes the five flows that define Aksara's behavior: document ingestion, query execution, authorization, evaluation, and document update or deletion. Each flow names its participants, ordering guarantees, and failure behavior.
 
-All flows are `Planned`. They describe intended behavior, not implemented behavior. The MVP narrows these flows per [ADR-0012](../decisions/adr-0012-mvp-scope-and-document-support.md) and the [MVP specifications](../specifications/README.md): no update/delete HTTP endpoints, no per-document ACL/site/tenant fields, no per-request permission cache, and no malware-scan stage are in the MVP; contracts and specifications take precedence where this target design differs.
+The MVP implements the query, authorization, evaluation, and ingestion-core portions of these flows in production modules, exercised with deterministic provider doubles and a disposable PostgreSQL database; deployed asynchronous ingestion (HTTP upload, queue/worker, source storage, sweeps), a durable audit sink, and production evaluation capture remain `Planned`. The MVP narrows these flows per [ADR-0012](../decisions/adr-0012-mvp-scope-and-document-support.md) and the [MVP specifications](../specifications/README.md): no update/delete HTTP endpoints, no per-document ACL/site/tenant fields, no per-request permission cache, and no malware-scan stage are in the MVP; contracts and specifications take precedence where this target design differs.
 
 ## 1. Document Ingestion Flow
 

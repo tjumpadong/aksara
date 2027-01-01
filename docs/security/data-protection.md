@@ -4,7 +4,7 @@
 
 This document defines how Aksara classifies, handles, retains, and deletes data. It translates confidentiality requirements into concrete rules for storage, retrieval, prompts, telemetry, and backups.
 
-All controls are `Planned`; this is a specification, not evidence of implementation.
+This specification defines target controls; the MVP implements the controls recorded in the [MVP security review](mvp-security-review.md), with remaining target controls `Planned`.
 
 **MVP alignment.** The shared MVP contract accepts classifications `Internal`, `Confidential`, and `Restricted` only; `Public` in the target table below is not accepted in the MVP ([ADR-0012](../decisions/adr-0012-mvp-scope-and-document-support.md)). MVP authorization uses the classification/department/role-group matrix in [ADR-0007](../decisions/adr-0007-document-authorization.md), not per-document ACL fields, site scope, or tenant isolation (Q5). Malware scanning and OCR are excluded (Q1/Q7); deletion semantics remain internal with no HTTP endpoint (Q3).
 

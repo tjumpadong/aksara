@@ -67,4 +67,6 @@ This style supports independent scaling of ingestion and query traffic, isolates
 
 ## Status
 
-All architecture content is `Planned` at the capability level. The documentation itself is `Implemented` as a baseline. The repository contains an API skeleton with a health endpoint, but no architecture component is implemented.
+The architecture documentation is `Implemented` as a baseline, and the MVP implements a subset of these components in production modules: FastAPI routes and fail-closed JWT/JWKS authentication, the ingestion core (intake, parsing adapters, Thai-aware chunking, embedding batching, lifecycle pipeline), PostgreSQL adapters and migrations, retrieval orchestration and the Azure AI Search adapter, grounded `RagService` with citation validation and abstention, the offline evaluation harness, observability, the mock-provider benchmark, and local container/CI configuration. These are verified with deterministic provider doubles and a disposable PostgreSQL database, not live Azure services.
+
+Still `Planned`: the HTTP upload route (`POST /api/v1/documents`), the production composition root wiring providers into `create_app()`, the ingestion worker/queue, source blob storage, idempotency store, lifecycle sweeps, fail-closed audit sink, production evaluation capture, and deployed infrastructure. See [Known limitations](../development/mvp-limitations.md) and the [MVP acceptance report](../release/mvp-acceptance-report.md).

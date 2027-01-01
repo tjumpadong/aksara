@@ -4,7 +4,7 @@
 
 Aksara is a bilingual Thai-English enterprise knowledge intelligence platform for document ingestion, intelligent retrieval, grounded AI responses, document-level authorization, evaluation, and observability.
 
-> **Project status:** MVP application code, documentation, and infrastructure baseline, not production-ready and not deployed. Ingestion, retrieval, grounded generation, JWT/JWKS authentication, the question API, document status API, PostgreSQL persistence, evaluation, observability, and a mock-provider benchmark harness are implemented and covered by automated tests using deterministic test doubles. The HTTP upload route, production composition root for RAG providers, ingestion worker and queue, source storage, idempotency store, lifecycle sweeps, fail-closed audit sink, evaluation capture, and live Azure/PostgreSQL verification remain `Planned`. See [Known limitations](docs/development/mvp-limitations.md) and the [MVP gap analysis](docs/development/mvp-gap-analysis.md).
+> **Project status:** MVP application code, documentation, and infrastructure baseline, not production-ready and not deployed. Ingestion, retrieval, grounded generation, JWT/JWKS authentication, the question API, document status API, PostgreSQL persistence, evaluation, observability, and a mock-provider benchmark harness are implemented and covered by automated tests using deterministic test doubles. The HTTP upload route, production composition root for RAG providers, ingestion worker and queue, source storage, idempotency store, lifecycle sweeps, fail-closed audit sink, evaluation capture, and live Azure verification remain `Planned`; local PostgreSQL migrations and repositories are verified against a disposable database. See [Known limitations](docs/development/mvp-limitations.md) and the [MVP gap analysis](docs/development/mvp-gap-analysis.md).
 
 ## Overview
 
@@ -199,6 +199,7 @@ Document status is available at `GET /api/v1/documents/{document_id}` and applie
 | [Domain models](docs/contracts/domain-models.md) | Shared schemas, enums, and validation rules |
 | [Demo walkthrough](docs/development/demo-walkthrough.md) | Reproducible six-scenario demonstration with actual outputs |
 | [MVP evidence](docs/development/mvp-evidence.md) | Verification results: tests, evaluation, benchmark, and API examples |
+| [MVP acceptance report](docs/release/mvp-acceptance-report.md) | Final acceptance checklist, test/evaluation/performance/security evidence, and limitations |
 | [Local development](docs/development/local-development.md) | Setup, migrations, testing, CI behavior, evaluation, benchmark, and troubleshooting |
 | [Docker environment](docs/development/docker.md) | Local container image and Compose stack: API, PostgreSQL, Azurite, migrations, health checks, volumes, and shutdown |
 | [CI pipeline](docs/development/ci.md) | GitHub Actions quality, test, evaluation, container, and infrastructure checks |
@@ -231,7 +232,7 @@ AKSARA_TEST_DATABASE_URL='postgresql://aksara:<password>@localhost:5432/aksara_t
   uv run pytest tests/integration
 ```
 
-Verification on the merged branch (main `93969b7` plus documentation changes): format check passed (300 files), lint passed, strict mypy passed (202 source files), `pytest` reported **751 passed, 19 skipped** (the 19 skipped tests are PostgreSQL migration/repository tests because no test database was configured). The OpenTofu baseline format and validation also passed in the base verification. Docker image build, PostgreSQL integration tests, and live Azure checks were not run because Docker, PostgreSQL, and Azure access were unavailable. Details and environment are in [MVP evidence](docs/development/mvp-evidence.md).
+Verification on the merged documentation branch (main `93969b7` plus documentation changes) previously reported format check passed (300 files), lint passed, strict mypy passed (202 source files), and `pytest` **751 passed, 19 skipped** because no test database was configured; Docker and Azure were unavailable. The final MVP acceptance run on `main` at `e0baaa0` ran format, lint, strict mypy, and the full suite against a disposable PostgreSQL 16 database: **770 passed, 0 skipped**, coverage 75% (informational), plus the offline evaluation, full mock-provider benchmark, documented demo walkthrough, migration apply/rollback/re-apply, and health/readiness checks. Main CI run `53151069018` passed code quality, tests, RAG evaluation, container build/startup, and OpenTofu validation. Details are in [MVP evidence](docs/development/mvp-evidence.md) and the [MVP acceptance report](docs/release/mvp-acceptance-report.md).
 
 ## Evaluation Results
 
@@ -294,7 +295,7 @@ Aksara is **not production-ready**. Key limitations:
 
 - No HTTP upload endpoint, ingestion worker/queue, blob storage adapter, idempotency store, or lifecycle sweep runner; ingestion runs only through the Python pipeline.
 - Default `create_app()` does not construct a `RagService`, model/search adapters, or an auth resolver; a question request with a token returns `503` until authentication settings and injected services are configured.
-- No live verification against Azure OpenAI, Azure AI Search, Azure Document Intelligence, Azure Entra ID, PostgreSQL, Service Bus, or Key Vault; Docker image build was not verified in the documentation environment.
+- No live verification against Azure OpenAI, Azure AI Search, Azure Document Intelligence, Azure Entra ID, Azure Service Bus, Azure Key Vault, or managed Azure PostgreSQL; local PostgreSQL was verified in the acceptance run, and Docker image build/startup was verified in CI because Docker was unavailable on the local acceptance host.
 - Evaluation is smoke-tier with deterministic doubles only: no production capture, no human review, no release-gate dataset, no NDCG or latency/cost distributions, and `run-http` cannot complete end-to-end until composition and capture exist.
 - Benchmarks use mock providers only and do not measure real provider latency, reranking quality, database round trips, or deployed scale.
 - Fail-closed append-only audit sink, per-document ACLs, malware scanning, OCR/DOCX/HTML/Markdown inputs, update/archive/delete/reindex APIs, multi-turn/streaming, and admin UI are unsupported or `Planned`.

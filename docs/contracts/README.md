@@ -2,7 +2,7 @@
 
 ## Purpose
 
-This directory defines the stable MVP contracts that let ingestion, retrieval, generation, and API work proceed independently. The contracts are `Implemented` as definitions in code and documentation; the runtime components that implement them remain `Planned`.
+This directory defines the stable MVP contracts that let ingestion, retrieval, generation, and API work proceed independently. The contracts are `Implemented` as definitions in code and documentation; MVP runtime components in `src/aksara/` implement the question, status, health/readiness, ingestion-core, retrieval, generation, PostgreSQL, evaluation, and observability paths. The HTTP upload route, production composition root, ingestion worker/queue, source blob storage, idempotency store, lifecycle sweeps, and production evaluation capture remain `Planned`.
 
 ## Minimal Repository Layout
 
@@ -26,26 +26,26 @@ aksara/
     │   ├── repository.py            DocumentRepository
     │   └── search.py                SearchProvider
     ├── config.py, main.py, middleware.py, telemetry.py
-    ├── ingestion/                   Planned: ingestion orchestration and worker
-    ├── retrieval/                   Planned: query and retrieval orchestration
-    ├── generation/                  Planned: RAG orchestration and citation validation
-    ├── providers/                   Planned: concrete provider adapters
-    └── repositories/                Planned: concrete persistence adapters
+    ├── ingestion/                   Implemented: intake, parsing, chunking, embeddings batch, lifecycle pipeline (worker/queue Planned)
+    ├── retrieval/                   Implemented: normalization, filters, mapping, ranking, orchestration
+    ├── generation/                  Implemented: RAG orchestration, prompts, citations, abstention
+    ├── providers/                   Implemented: Azure OpenAI and Azure AI Search adapters (tested with doubles)
+    └── repositories/                Implemented: PostgreSQL repositories and migrations
 ```
 
-Implementation packages (`ingestion/`, `retrieval/`, `generation/`, `providers/`, and `repositories/`) are reserved names in the layout but are not created until a component needs them. The MVP intentionally has no tenant package, no complex RBAC layer, and no format beyond PDF and plain text.
+Implementation packages exist for the implemented MVP components. The MVP intentionally has no tenant package, no complex RBAC layer, and no format beyond PDF and plain text.
 
 ## How Components Connect
 
 ```text
 HTTP request
-  -> api routes (Planned) + api schemas/errors
-  -> orchestration (Planned)
+  -> api routes (questions/status/health/ready implemented; upload Planned) + api schemas/errors
+  -> orchestration (RAG/retrieval/ingestion implemented; production composition root Planned)
   -> domain models + interfaces (contracts)
-  -> adapter implementations (Planned)
+  -> adapter implementations (PostgreSQL and Azure providers implemented; blob/queue Planned)
 ```
 
-- **API layer.** Routes validate requests against `api/schemas.py`, resolve a `UserContext` from the verified identity token, and return either a contract response or the `api/errors.py` envelope. Handlers are not implemented by this contract change.
+- **API layer.** Routes validate requests against `api/schemas.py`, resolve a `UserContext` from the verified identity token, and return either a contract response or the `api/errors.py` envelope. Question, document status, health, and readiness handlers are implemented; the upload handler is `Planned`.
 - **Ingestion path.** An orchestration worker loads a `DocumentVersion` from `DocumentRepository`, calls `DocumentParser`, `TextChunker`, `EmbeddingProvider`, and `SearchProvider`, then updates lifecycle status through `DocumentRepository`.
 - **Query path.** Query orchestration passes the question and `UserContext` to `SearchProvider`, builds a `RetrievedContext` from authorized `SearchResult` values, calls `LLMProvider`, and returns an `Answer` carrying validated `Citation` values. Abstention is a normal `Answer` disposition.
 - **Provider boundaries.** All vendor SDKs stay behind the protocols in `src/aksara/interfaces/`. Domain and API contract modules import no vendor clients.
@@ -67,9 +67,9 @@ HTTP request
 | Domain models and enums | Implemented as contracts |
 | Internal interfaces | Implemented as contracts |
 | API schemas and error models | Implemented as contracts |
-| API route handlers | Planned |
-| Provider and repository adapters | Planned |
-| Ingestion, retrieval, and generation orchestration | Planned |
+| API route handlers | Implemented: questions, document status, health, readiness; upload `Planned` |
+| Provider and repository adapters | Implemented: PostgreSQL repositories and Azure OpenAI/AI Search adapters (tested with doubles); blob and queue adapters `Planned` |
+| Ingestion, retrieval, and generation orchestration | Implemented in Python modules; ingestion worker/queue and production composition root `Planned` |
 
 ## Related Documents
 

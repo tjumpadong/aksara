@@ -178,4 +178,4 @@ Security testing expectations, including adversarial retrieval and injection sui
 
 ## Status
 
-All controls described here are `Planned`. No authentication, authorization, encryption, or audit implementation exists in this repository.
+The MVP security baseline is `Implemented` in production modules and verified by automated tests: fail-closed RS256 JWT/JWKS authentication, protected routes, deny-by-default document read policy at retrieval, post-retrieval, and citation time, upload/query validation helpers, RAG prompt-injection/output safeguards, redacted structured logging and telemetry, and content-free audit log events. A durable fail-closed audit sink, malware scanning/quarantine, per-document ACLs and tenancy, live Entra ID verification, and CI secret/dependency/image scanning remain `Planned` as described in the [MVP security review](../security/mvp-security-review.md) and [Known limitations](../development/mvp-limitations.md).
