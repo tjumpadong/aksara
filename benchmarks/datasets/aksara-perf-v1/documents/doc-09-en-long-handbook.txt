@@ -1,0 +1,73 @@
+# Warehouse Operations Handbook (Synthetic)
+
+## 1. Warehouse Safety Rules
+All personnel must wear high-visibility vests, safety footwear, and eye protection while inside the warehouse operating area. Pedestrians must use marked walkways and must never cross behind a reversing forklift.
+
+### 1.1 Operating Checks
+During routine rounds, the shift lead records the condition of equipment, housekeeping, and safety signage in the daily log. Any defect that cannot be corrected during the shift must be recorded as an open action with an owner and a target date.
+
+### 1.2 Training and Verification
+The department trains affected workers on this section during onboarding and after any revision. The supervisor verifies understanding by direct observation at least once per quarter and records the result in the training matrix.
+
+## 2. Forklift Operation
+Forklift operators must hold a valid internal licence and complete a pre-shift inspection covering brakes, horn, lights, and tyre condition. Loads must be lowered while travelling and may not exceed the rated capacity shown on the data plate.
+
+### 2.1 Operating Checks
+During routine rounds, the shift lead records the condition of equipment, housekeeping, and safety signage in the daily log. Any defect that cannot be corrected during the shift must be recorded as an open action with an owner and a target date.
+
+### 2.2 Training and Verification
+The department trains affected workers on this section during onboarding and after any revision. The supervisor verifies understanding by direct observation at least once per quarter and records the result in the training matrix.
+
+## 3. Racking Inspection
+Storage racks must be inspected monthly for impact damage, loose beams, and missing safety clips. Any rack with a deformed upright must be unloaded and reported to the warehouse supervisor before reuse.
+
+### 3.1 Operating Checks
+During routine rounds, the shift lead records the condition of equipment, housekeeping, and safety signage in the daily log. Any defect that cannot be corrected during the shift must be recorded as an open action with an owner and a target date.
+
+### 3.2 Training and Verification
+The department trains affected workers on this section during onboarding and after any revision. The supervisor verifies understanding by direct observation at least once per quarter and records the result in the training matrix.
+
+## 4. Material Handling
+Drums and heavy containers must be moved with approved trolleys or lifting equipment. Manual lifting is limited to loads below twenty kilograms per person and must follow the team lift rule for awkward shapes.
+
+### 4.1 Operating Checks
+During routine rounds, the shift lead records the condition of equipment, housekeeping, and safety signage in the daily log. Any defect that cannot be corrected during the shift must be recorded as an open action with an owner and a target date.
+
+### 4.2 Training and Verification
+The department trains affected workers on this section during onboarding and after any revision. The supervisor verifies understanding by direct observation at least once per quarter and records the result in the training matrix.
+
+## 5. Chemical Storage
+Flammable liquids must be stored in the designated fire-rated cabinet away from oxidizers. Secondary containment trays must be inspected weekly for cracks or accumulation of liquid.
+
+### 5.1 Operating Checks
+During routine rounds, the shift lead records the condition of equipment, housekeeping, and safety signage in the daily log. Any defect that cannot be corrected during the shift must be recorded as an open action with an owner and a target date.
+
+### 5.2 Training and Verification
+The department trains affected workers on this section during onboarding and after any revision. The supervisor verifies understanding by direct observation at least once per quarter and records the result in the training matrix.
+
+## 6. Loading Dock Controls
+Before a vehicle enters a loading bay, wheel chocks must be placed and the dock leveller must be aligned with the trailer floor. The bay status light must show red until the vehicle is secured.
+
+### 6.1 Operating Checks
+During routine rounds, the shift lead records the condition of equipment, housekeeping, and safety signage in the daily log. Any defect that cannot be corrected during the shift must be recorded as an open action with an owner and a target date.
+
+### 6.2 Training and Verification
+The department trains affected workers on this section during onboarding and after any revision. The supervisor verifies understanding by direct observation at least once per quarter and records the result in the training matrix.
+
+## 7. Fire Prevention
+Smoking is prohibited throughout the warehouse and yard. Fire extinguishers must remain unobstructed and be inspected monthly according to the fire safety log.
+
+### 7.1 Operating Checks
+During routine rounds, the shift lead records the condition of equipment, housekeeping, and safety signage in the daily log. Any defect that cannot be corrected during the shift must be recorded as an open action with an owner and a target date.
+
+### 7.2 Training and Verification
+The department trains affected workers on this section during onboarding and after any revision. The supervisor verifies understanding by direct observation at least once per quarter and records the result in the training matrix.
+
+## 8. Emergency Evacuation
+When the evacuation alarm sounds, personnel must leave through the nearest marked exit and assemble at the north gate. Supervisors must complete a headcount and report missing persons to the incident commander.
+
+### 8.1 Operating Checks
+During routine rounds, the shift lead records the condition of equipment, housekeeping, and safety signage in the daily log. Any defect that cannot be corrected during the shift must be recorded as an open action with an owner and a target date.
+
+### 8.2 Training and Verification
+The department trains affected workers on this section during onboarding and after any revision. The supervisor verifies understanding by direct observation at least once per quarter and records the result in the training matrix.

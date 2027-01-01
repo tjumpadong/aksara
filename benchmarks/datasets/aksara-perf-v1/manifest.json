@@ -1,0 +1,212 @@
+{
+  "dataset_id": "aksara-perf",
+  "dataset_version": "v1",
+  "tier": "performance-smoke",
+  "created_at": "2027-01-01",
+  "description": "Small deterministic bilingual synthetic dataset for Aksara MVP performance baselines. Fictional Varnethara Group content; no personal or production data.",
+  "documents": [
+    {
+      "document_id": "doc-perf-en-fuel-valve",
+      "filename": "documents/doc-01-en-fuel-valve.txt",
+      "media_type": "text/plain",
+      "size_bytes": 1406,
+      "sha256": "78bb4760428a946811cddb321cd4e8b94ff8502c69f6fedbfa920ea62bbddd0e",
+      "metadata": {
+        "title": "Fuel Valve Inspection Procedure (Synthetic)",
+        "owner": "operations-policy-owner",
+        "department": "operations",
+        "classification": "Internal",
+        "language": "en",
+        "effective_from": "2026-01-01",
+        "source_reference": "synthetic-perf-fuel-valve-001"
+      }
+    },
+    {
+      "document_id": "doc-perf-th-leave-policy",
+      "filename": "documents/doc-02-th-leave-policy.txt",
+      "media_type": "text/plain",
+      "size_bytes": 2525,
+      "sha256": "fe973c7ef72141a391410b21f7bb82881f2b1fcc2d370b8e0fdfa9416a677c1e",
+      "metadata": {
+        "title": "นโยบายการลาของพนักงาน (เอกสารสังเคราะห์)",
+        "owner": "human-resources-policy-owner",
+        "department": "human-resources",
+        "classification": "Internal",
+        "language": "th",
+        "effective_from": "2026-01-01",
+        "source_reference": "synthetic-perf-th-leave-001"
+      }
+    },
+    {
+      "document_id": "doc-perf-en-emergency",
+      "filename": "documents/doc-03-en-emergency-response.txt",
+      "media_type": "text/plain",
+      "size_bytes": 1116,
+      "sha256": "82e867b158579c61ed1d6cdb80ca4c2bfbb578e68665066ed3a12b800825bf18",
+      "metadata": {
+        "title": "Depot Emergency Response Plan (Synthetic)",
+        "owner": "operations-policy-owner",
+        "department": "operations",
+        "classification": "Internal",
+        "language": "en",
+        "effective_from": "2026-01-01",
+        "source_reference": "synthetic-perf-emergency-001"
+      }
+    },
+    {
+      "document_id": "doc-perf-th-maintenance",
+      "filename": "documents/doc-04-th-maintenance.txt",
+      "media_type": "text/plain",
+      "size_bytes": 1944,
+      "sha256": "d9bcade9502cf6c83151f695477e5dd70ea380e32def01543f70b67b7d291fec",
+      "metadata": {
+        "title": "คู่มือการบำรุงรักษาปั๊มและวาล์ว (เอกสารสังเคราะห์)",
+        "owner": "operations-policy-owner",
+        "department": "operations",
+        "classification": "Internal",
+        "language": "mixed",
+        "effective_from": "2026-01-01",
+        "source_reference": "synthetic-perf-th-maintenance-001"
+      }
+    },
+    {
+      "document_id": "doc-perf-en-procurement",
+      "filename": "documents/doc-05-en-procurement.txt",
+      "media_type": "text/plain",
+      "size_bytes": 1049,
+      "sha256": "79f966e1e0a410c2042557ac4ff27a8b5abd2843f9824c96b5bc96be81802c8a",
+      "metadata": {
+        "title": "Vendor Procurement Approval Standard (Synthetic)",
+        "owner": "finance-policy-owner",
+        "department": "operations",
+        "classification": "Confidential",
+        "language": "en",
+        "effective_from": "2026-01-01",
+        "source_reference": "synthetic-perf-procurement-001"
+      }
+    },
+    {
+      "document_id": "doc-perf-th-restricted",
+      "filename": "documents/doc-06-th-restricted.txt",
+      "media_type": "text/plain",
+      "size_bytes": 2232,
+      "sha256": "fad857619df7cf6096066992aa8771a3280b2bd083e0357af3a59d07a8227087",
+      "metadata": {
+        "title": "ข้อกำหนดความปลอดภัยภายในสำหรับงานซ่อมบำรุง (เอกสารจำกัดสิทธิ์)",
+        "owner": "security-policy-owner",
+        "department": "operations",
+        "classification": "Restricted",
+        "language": "th",
+        "effective_from": "2026-01-01",
+        "source_reference": "synthetic-perf-restricted-001"
+      }
+    },
+    {
+      "document_id": "doc-perf-en-travel",
+      "filename": "documents/doc-07-en-travel-policy.txt",
+      "media_type": "text/plain",
+      "size_bytes": 1057,
+      "sha256": "90e39c3223dda356680d0345a2807112980c41ac9ae10f49e279d2279cf3956f",
+      "metadata": {
+        "title": "Business Travel Allowance Policy (Synthetic)",
+        "owner": "finance-policy-owner",
+        "department": "finance",
+        "classification": "Internal",
+        "language": "en",
+        "effective_from": "2026-01-01",
+        "source_reference": "synthetic-perf-travel-001"
+      }
+    },
+    {
+      "document_id": "doc-perf-mixed-inspection",
+      "filename": "documents/doc-08-mixed-inspection.txt",
+      "media_type": "text/plain",
+      "size_bytes": 1642,
+      "sha256": "bf0088b27cd4666c348acb276919758fa54bb856ca145032e1d99d111a9dc1e9",
+      "metadata": {
+        "title": "Pump Pressure Inspection Checklist / รายการตรวจสอบแรงดันปั๊ม",
+        "owner": "operations-policy-owner",
+        "department": "operations",
+        "classification": "Internal",
+        "language": "mixed",
+        "effective_from": "2026-01-01",
+        "source_reference": "synthetic-perf-mixed-inspection-001"
+      }
+    },
+    {
+      "document_id": "doc-perf-en-long-handbook",
+      "filename": "documents/doc-09-en-long-handbook.txt",
+      "media_type": "text/plain",
+      "size_bytes": 6167,
+      "sha256": "66b2a4460e03a8e25a49c1b6a6fc8dbaf98cb220e076af7fd5044551e62dbc1c",
+      "metadata": {
+        "title": "Warehouse Operations Handbook (Synthetic)",
+        "owner": "operations-policy-owner",
+        "department": "operations",
+        "classification": "Internal",
+        "language": "en",
+        "effective_from": "2026-01-01",
+        "source_reference": "synthetic-perf-long-handbook-001"
+      }
+    },
+    {
+      "document_id": "doc-perf-th-long-manual",
+      "filename": "documents/doc-10-th-long-manual.txt",
+      "media_type": "text/plain",
+      "size_bytes": 16778,
+      "sha256": "a508e117a97cce3474e6954ae15b1d9cddde8bbea4ac08c8094231b7603a42be",
+      "metadata": {
+        "title": "คู่มือการปฏิบัติงานคลังสินค้า (เอกสารสังเคราะห์)",
+        "owner": "operations-policy-owner",
+        "department": "operations",
+        "classification": "Internal",
+        "language": "th",
+        "effective_from": "2026-01-01",
+        "source_reference": "synthetic-perf-long-manual-001"
+      }
+    },
+    {
+      "document_id": "doc-perf-en-security",
+      "filename": "documents/doc-11-en-security-baseline.txt",
+      "media_type": "text/plain",
+      "size_bytes": 999,
+      "sha256": "c5cd8ccc5b5c7bc42c5707d0de7c089956df806e0d21461fd4de44a51b0166e4",
+      "metadata": {
+        "title": "Internal Access Control Baseline (Synthetic)",
+        "owner": "security-policy-owner",
+        "department": "operations",
+        "classification": "Confidential",
+        "language": "en",
+        "effective_from": "2026-01-01",
+        "source_reference": "synthetic-perf-security-001"
+      }
+    },
+    {
+      "document_id": "doc-perf-th-warehouse",
+      "filename": "documents/doc-12-th-warehouse.txt",
+      "media_type": "text/plain",
+      "size_bytes": 2046,
+      "sha256": "ac12698b7efce7e64cd269682307edfdaf5379b6f3b280f2670653bf1d61b3b6",
+      "metadata": {
+        "title": "ขั้นตอนการรับสินค้าเข้าคลัง (เอกสารสังเคราะห์)",
+        "owner": "operations-policy-owner",
+        "department": "operations",
+        "classification": "Internal",
+        "language": "th",
+        "effective_from": "2026-01-01",
+        "source_reference": "synthetic-perf-th-warehouse-001"
+      }
+    }
+  ],
+  "queries_file": "queries.json",
+  "counts": {
+    "documents": 12,
+    "queries": 32,
+    "languages": {
+      "en": 6,
+      "mixed": 2,
+      "th": 4
+    }
+  },
+  "queries_sha256": "298cebf0f5375da00153ccce5a498b88c9804bccd148a69ce4e57b69cb0accb3"
+}

@@ -1,0 +1,13 @@
+# Internal Access Control Baseline
+
+## 1. Least Privilege
+Access to operational systems is granted according to job duties and reviewed every quarter. Shared administrator accounts are prohibited; every privileged action must be attributable to an individual identity through a named account or approved role.
+
+## 2. Multi-Factor Authentication
+Multi-factor authentication is required for remote access, administrative consoles, and any system holding confidential or restricted documents. Hardware security keys are issued for privileged administrator roles.
+
+## 3. Access Reviews
+Department owners must review active access lists every quarter and confirm that leavers have been removed within one business day. Access review evidence is retained for three years.
+
+## 4. Incident Reporting
+Suspected credential compromise must be reported to the security team immediately. The security team revokes active sessions, rotates affected credentials, and records the timeline in the incident register.

@@ -1,0 +1,13 @@
+# Depot Emergency Response Plan
+
+## 1. Incident Classification
+A fuel spill of more than five litres, any uncontrolled fire, or any injury requiring medical treatment is classified as a major incident. Smaller releases are classified as minor incidents and handled by the shift supervisor.
+
+## 2. Immediate Actions
+When a major incident occurs, press the emergency stop button, evacuate personnel to the assembly point, and call the emergency number posted at the gate. Do not use mobile phones within ten metres of a fuel spill until the area has been confirmed safe.
+
+## 3. Spill Containment
+Use the spill kit stored beside each loading bay to build a containment berm around the release. Cover drains with the yellow drain covers before applying absorbent material. Place used absorbent material in the labelled hazardous waste drum.
+
+## 4. Notification and Reporting
+The shift supervisor must notify the operations manager within fifteen minutes of detecting a major incident. An initial incident report must be submitted within twenty-four hours, followed by a corrective action plan within five business days.
