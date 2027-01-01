@@ -4,9 +4,10 @@
 
 This document explains the implemented MVP evaluation foundation: the versioned
 synthetic golden dataset, deterministic metric implementations, offline runner,
-machine-readable reports, and contract-level integration tests. It distinguishes
-automated diagnostics from metrics that require human review and records which
-parts remain `Planned`.
+machine-readable reports, regression comparison with configurable thresholds,
+retrieval result inspection, and contract-level integration tests. It
+distinguishes automated diagnostics from metrics that require human review and
+records which parts remain `Planned`.
 
 No production evaluation has been run. No quality target is claimed as achieved,
 and the committed smoke report is a test-double contract check, not a quality
@@ -20,6 +21,7 @@ measurement.
 | Release-gate golden dataset and 500-document corpus | `Planned` | Must meet the `docs/specifications/evaluation.md` minimums |
 | Versioned metric calculations | `Implemented` | Prioritized automated retrieval, answer, grounding, citation, abstention, and security metrics |
 | Offline evaluation runner and replay CLI | `Implemented` | Dataset verification, subject protocol, HTTP capture join, incomplete-run handling, JSON reports |
+| Regression comparison, configurable thresholds, and retrieval inspection | `Implemented` | Baseline compatibility checks, threshold/delta findings, per-query regressions, retrieval candidate inspection; advisory for smoke runs |
 | Contract-level integration tests and API workflow harness | `Implemented` | Mock external services; runs without cloud credentials |
 | Production ingestion, retrieval, RAG, and question API integration coverage | `Implemented` | Production pipeline, `RagService`, and `POST /api/v1/questions` exercised with deterministic provider doubles |
 | Production upload/status API routes and server-side evaluation capture | `Planned` | Upload/status handlers are owned by the API workstream; the runner's HTTP subject is ready to join capture by request ID |
@@ -157,6 +159,19 @@ uv run python -m aksara.evaluation replay \
   --report evaluation/reports/contract-fixture-smoke-v1.json \
   --output /tmp/replayed-report.json
 
+# Compare a current report against a baseline with configurable thresholds
+uv run python -m aksara.evaluation compare \
+  --baseline evaluation/reports/production-fixture-smoke-v1.json \
+  --current evaluation/reports/production-fixture-smoke-v1.json \
+  --thresholds evaluation/thresholds/mvp-v1.json \
+  --output /tmp/comparison.json
+
+# Inspect retrieval candidates against gold evidence for one query
+uv run python -m aksara.evaluation inspect \
+  --dataset evaluation/datasets/aksara-golden-v1 \
+  --report evaluation/reports/production-fixture-smoke-v1.json \
+  --query-id q-007
+
 # Run against an implemented question API once capture export is available
 # --tokens-env names an environment variable containing a JSON map of synthetic
 # principal_id (or "*") to bearer tokens; token values are never CLI arguments.
@@ -168,6 +183,47 @@ uv run python -m aksara.evaluation run-http \
   --run-id release-candidate-001 \
   --output /tmp/report.json
 ```
+
+### Regression Comparison, Thresholds, and Retrieval Inspection
+
+`src/aksara/evaluation/comparison.py` compares a current report with a pinned
+baseline (`comparison-v1` JSON). It requires matching report/metric versions,
+dataset identity and checksum, and run configuration fields that affect results
+(retrieval profile, prompt version, model IDs, configuration hash, environment,
+evaluation scope); `code_revision`, `run_id`, and timestamps may differ.
+
+Comparison reports overall, security, per-stratum, and per-language metric
+deltas; explicit `regressions` (`value_regression` or `metric_unavailable`),
+`unevaluated_thresholds`, `threshold_failures`, and per-query
+`query_regressions`; and a `gate` with `decision` (`pass` / `fail` / `invalid`),
+`advisory`, and reasons. The gate fails on any threshold failure, unevaluated
+overall threshold, aggregate regression, or per-query regression. The CLI exits
+`0` for a passing comparison and `1` for threshold failure or unevaluation,
+regression, or an invalid/incomplete comparison.
+
+Thresholds are configuration in
+[`evaluation/thresholds/mvp-v1.json`](../../evaluation/thresholds/README.md),
+loaded and validated by `src/aksara/evaluation/thresholds.py`. Each metric can
+declare direction, optional absolute `minimum`/`maximum`, `max_regression`, and
+which scopes (`overall`, `stratum`, `language`) enforce absolute bounds.
+Omitted direction is inferred from the metric ID, so known lower-is-better
+metrics remain lower-is-better unless explicitly overridden. Regression deltas
+are always reported at every scope present in both reports. A missing overall
+metric makes its configured threshold `not_evaluated` and fails the gate; a
+sub-scope metric with no applicable units is `not_applicable`. The default
+configuration applies quality thresholds across overall, language, and stratum
+scopes. The comparison gate is marked `advisory=true` whenever the dataset is
+not release-gate eligible or human review is incomplete, so fixture smoke runs
+are never presented as release acceptance.
+
+`src/aksara/evaluation/inspection.py` and the `inspect` CLI produce a
+`retrieval-inspection-v1` JSON document matching retrieved candidates to gold
+evidence by exact chunk ID and by document/version, reporting per-query
+Recall@5/MRR@10, matched/missing gold IDs, and summary counts. Inspection
+requires the loaded dataset to match the report checksum.
+
+The consolidated MVP report and fixture smoke values are in
+[MVP RAG Evaluation Report](mvp-evaluation-report.md).
 
 Reports include report and metrics versions, dataset/corpus/rubric provenance
 and checksum, run configuration and scope, methodology metric classification,
@@ -202,7 +258,7 @@ harnesses; no cloud credentials or paid model calls are used.
 | Authorization boundaries | `test_authorization_boundaries.py` | Classification/department/role/group matrix, pre-return search filtering, defense-in-depth post-retrieval denial, hidden restricted status, rejection of `Public` classification |
 | End-to-end API workflow | `test_api_workflow.py` | Contract-faithful upload → status → processing → question flow, request IDs, error envelopes, empty-retrieval abstention |
 | Production-path workflow | `test_production_rag_workflow.py` | Production ingestion pipeline → retrieval orchestration → `RagService` → `POST /api/v1/questions`; Thai/English citations, post-retrieval authorization, empty retrieval, citation withholding, provider failures, superseded versions |
-| Evaluation package | `tests/evaluation/` | Dataset/checksum validation, metric edge cases, runner repeatability/replay, incomplete-run handling, security exposure detection, HTTP capture join, production `RagService` subject, CLI behavior |
+| Evaluation package | `tests/evaluation/` | Dataset/checksum validation, metric edge cases, runner repeatability/replay, incomplete-run handling, security exposure detection, HTTP capture join, production `RagService` subject, threshold validation and direction inference, baseline compatibility/regression detection, unevaluated-threshold gates, answer/citation/security query regressions, retrieval inspection, CLI behavior |
 
 ### Harness Scope and Limitations
 
@@ -225,3 +281,5 @@ harnesses; no cloud credentials or paid model calls are used.
   directory capture reader and replay report are harness-side adapters.
 - The smoke dataset intentionally does not meet release-gate minimums and the
   automated metrics do not replace two-reviewer human adjudication.
+- Regression comparison and configured thresholds are advisory for smoke-tier
+  datasets (`gate.advisory=true`) and are not release-gate acceptance.

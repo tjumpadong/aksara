@@ -15,8 +15,10 @@ from typing import Any
 from pydantic import BaseModel
 
 from aksara.domain.models import UserContext
+from aksara.evaluation.comparison import compare_evaluations, load_evaluation_report
 from aksara.evaluation.dataset import load_dataset
 from aksara.evaluation.errors import DatasetValidationError, EvaluationError
+from aksara.evaluation.inspection import inspect_retrieval
 from aksara.evaluation.runner import (
     DirectoryCaptureReader,
     HttpApiSubject,
@@ -24,6 +26,7 @@ from aksara.evaluation.runner import (
     RunConfiguration,
     run_evaluation,
 )
+from aksara.evaluation.thresholds import load_thresholds
 
 
 def _serialize(payload: BaseModel | dict[str, Any]) -> str:
@@ -164,6 +167,29 @@ def _run_http(args: argparse.Namespace) -> int:
     return 0
 
 
+def _run_compare(args: argparse.Namespace) -> int:
+    baseline = load_evaluation_report(args.baseline)
+    current = load_evaluation_report(args.current)
+    thresholds = load_thresholds(args.thresholds) if args.thresholds is not None else None
+    recorded_at = _parse_timestamp(args.recorded_at) if args.recorded_at is not None else None
+    comparison = compare_evaluations(
+        baseline,
+        current,
+        thresholds=thresholds,
+        generated_at=recorded_at,
+    )
+    _emit(_serialize(comparison), args.output)
+    return 0 if comparison.gate.decision == "pass" else 1
+
+
+def _run_inspect(args: argparse.Namespace) -> int:
+    dataset = load_dataset(args.dataset)
+    report = load_evaluation_report(args.report)
+    inspection = inspect_retrieval(report, dataset, query_id=args.query_id)
+    _emit(_serialize(inspection), args.output)
+    return 0
+
+
 def _build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="python -m aksara.evaluation")
     subparsers = parser.add_subparsers(dest="command", required=True)
@@ -199,6 +225,27 @@ def _build_parser() -> argparse.ArgumentParser:
     http.add_argument("--request-namespace", default="eval")
     http.add_argument("--recorded-at")
     http.set_defaults(handler=_run_http)
+
+    compare = subparsers.add_parser(
+        "compare",
+        help="compare an evaluation report against a baseline with thresholds",
+    )
+    compare.add_argument("--baseline", required=True)
+    compare.add_argument("--current", required=True)
+    compare.add_argument("--thresholds")
+    compare.add_argument("--output")
+    compare.add_argument("--recorded-at")
+    compare.set_defaults(handler=_run_compare)
+
+    inspect = subparsers.add_parser(
+        "inspect",
+        help="inspect retrieval candidates against gold evidence for a report",
+    )
+    inspect.add_argument("--dataset", required=True)
+    inspect.add_argument("--report", required=True)
+    inspect.add_argument("--query-id")
+    inspect.add_argument("--output")
+    inspect.set_defaults(handler=_run_inspect)
     return parser
 
 
