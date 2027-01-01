@@ -110,9 +110,9 @@ Some settings declared in `Settings` and `.env.example` are not consumed by ever
 | Single-process CPU saturation | Observed | CPU-bound chunking and query normalization saturate one event loop under concurrency; horizontal scaling is the intended mitigation, not in-process tuning. |
 | `tests/performance/` load suite | `Planned` | No pytest performance suite; benchmark harness tests are under `tests/benchmark/`. |
 
-## Documentation Drift Outside This Change
+## Documentation Drift Resolution
 
-Some architecture, contract, design, roadmap, and operations documents still carry pre-implementation status text (for example `docs/architecture/README.md`, `docs/contracts/README.md`, `docs/design/README.md`, `docs/specifications/README.md`, `docs/roadmap/README.md`, and `docs/operations/RUNBOOK.md`). The exact list and observed contradictions are recorded in [MVP evidence](mvp-evidence.md#documentation-inconsistencies-observed-outside-this-change) for a follow-up documentation refresh.
+The architecture, contract, design, roadmap, operations, and requirements documentation drift recorded in [MVP evidence](mvp-evidence.md#documentation-inconsistencies-observed-outside-this-change) was resolved in the final acceptance PR; see the [MVP acceptance report](../release/mvp-acceptance-report.md).
 
 ## Related Documents
 

@@ -44,7 +44,7 @@ The clean-checkout acceptance run verified the documented local setup, migration
 |---|---|---|---|
 | 1 | Core document question-answering workflow works end to end | PASS | Production ingestion pipeline, retrieval, `RagService`, and HTTP question route exercised end to end by the documented demo and `tests/integration/test_production_rag_workflow.py` (11 tests), with deterministic provider doubles and local PostgreSQL repository tests |
 | 2 | Answers contain valid source citations | PASS | Demo answers cite source documents mapped from retrieved records; citation/citation-validation tests pass (`tests/test_citations.py`, `tests/test_rag_output_citations.py`, `tests/integration/test_citation_validation.py`); evaluation reports zero fabricated/unauthorized/outdated citations and `citation_coverage=1.0` |
-| 3 | Unsupported questions are handled correctly | PASS | Demo unsupported question abstains with 0 citations and 0 LLM calls; restricted non-reader abstains; `tests/test_abstention.py` (13) and empty-retrieval tests pass; `correct_abstention_rate=1.0`, `false_abstention_rate=0.0` |
+| 3 | Unsupported questions are handled correctly | PASS with documented gap | Demo unsupported question abstains with 0 citations and 0 LLM calls; restricted non-reader abstains; `tests/test_abstention.py` (13) and empty-retrieval tests pass; quality `correct_abstention_rate=1.0`, `false_abstention_rate=0.0`. Security fixture `sec-001` expected abstention but answered an unrelated Internal document; no restricted content leaked (see Known Issues #11). |
 | 4 | Document access restrictions are enforced | PASS | Demo shows restricted content answered only for `restricted_reader`; status endpoint returns non-revealing `404`; authorization boundary/security suites pass; zero unauthorized retrieval/citation/title/canary leaks in evaluation |
 | 5 | Automated tests pass | PASS | Full suite: **770 passed, 0 failed, 0 skipped** with disposable PostgreSQL; format, lint, strict mypy, lockfile, dependency checks pass |
 | 6 | Evaluation results are reproducible | PASS | Dataset validation succeeds; regenerated smoke report and replay are byte-identical to committed report; baseline comparison compatible/pass; advisory threshold comparison fails as expected for smoke tier |
@@ -116,10 +116,10 @@ Feature-level evidence from the full suite:
 |---|---|
 | Intake validation and parsing | `test_ingestion_intake.py` (7), `test_document_parsing.py` (11), `test_ingestion_parsing.py` (13), `test_ingestion_language.py` (5) |
 | Thai-aware chunking | `test_chunking.py` (13), `test_ingestion_chunking.py` (14) |
-| Embedding generation/batching | `test_ingestion_embeddings.py` (10), provider adapters (25 Azure Search tests) |
+| Embedding generation/batching | `test_ingestion_embeddings.py` (10, includes `AzureOpenAIEmbeddingProvider`) |
 | Indexing, lifecycle, retries | `test_ingestion_lifecycle.py` (33), `test_ingestion_pipeline.py` (19), `test_provider_failures.py` (10) |
 | Thai/English retrieval and authorization | `tests/retrieval/*` (50), `tests/providers/test_azure_search.py` (25) |
-| Grounded generation, citations, abstention | `test_rag_service.py` (15), `test_rag_context_prompt.py` (10), `test_rag_output_citations.py` (19), `test_rag_resilience.py` (6), `test_citations.py` (7), `test_abstention.py` (13) |
+| Grounded generation, citations, abstention | `test_rag_service.py` (15), `test_rag_context_prompt.py` (10), `test_rag_provider.py` (13), `test_rag_output_citations.py` (19), `test_rag_resilience.py` (6), `test_citations.py` (7), `test_abstention.py` (13) |
 | Authorization boundaries | `test_authorization_boundaries.py` (22), `test_rag_authorization.py` (4), `test_authorization_api.py` (8) |
 | Production-path workflow | `test_production_rag_workflow.py` (11), `test_ingestion_to_retrieval.py` (3), `test_ingestion_retrieval_flow.py` (2), `test_retrieval_to_answer.py` (9), `test_api_workflow.py` (3) |
 
@@ -289,7 +289,7 @@ MVP surface. Production security blockers and residual risks are listed below an
 | Error logging | PASS | Uvicorn run emitted structured JSON `api.request.completed`, `http.request_failed`, and `audit.authentication_failed` events with `request_id`, outcome, status code, and safe error code; no token/content values. Error responses use the shared envelope. |
 | Request tracing | PASS | Caller `X-Request-ID` echoed and generated IDs returned; request ID present in HTTP headers and correlated logs; OpenTelemetry tracing tests (9) pass; optional console export tested. Minor observation: unauthenticated requests log `http_route: unmatched` because auth middleware rejects before routing (request ID and audit reason are still present). |
 | Token usage tracking | PASS | `QueryUsage` records input/output tokens, context tokens, passages, truncation, degradation, duration, and optional estimated cost; query logs/metrics/span attributes tested (9 observability metrics tests, 2 telemetry tests) including token counters and cost estimation. |
-| Reproducible local setup | PASS | Documented steps reproduced: clean worktree, `uv sync --frozen`, `.env` from `.env.example`, migrations, Uvicorn, health/readiness, demo walkthrough, evaluation, benchmark. Compose stack and container startup are reproducible via CI-verified Dockerfile/Compose definitions. |
+| Reproducible local setup | PASS | Documented steps reproduced: clean worktree, `uv sync --frozen`, `.env` from `.env.example`, migrations, Uvicorn, health/readiness, demo walkthrough, evaluation, benchmark. CI validates Compose configuration and verifies standalone container startup; full `docker compose up` stack startup and migrations were not executed. |
 
 ## Documentation Review
 
@@ -304,6 +304,7 @@ Checked and updated where status statements contradicted the implementation:
 - `docs/operations/RUNBOOK.md`: added implemented local health/readiness/log/trace/metric/audit signals and updated health-check endpoint rows; deployed procedures remain `Planned`/`TBD`.
 - `docs/security/data-protection.md`: clarified implemented MVP controls versus planned target controls.
 - `docs/development/mvp-limitations.md`, `tests/README.md`: aligned PostgreSQL/Docker verification status; historical evidence/gap documents updated with resolution notes.
+- `docs/requirements/README.md`, `functional-requirements.md`, `non-functional-requirements.md`: added `In Progress` status label and refreshed requirement statuses to reflect implemented, partial, and planned capabilities.
 - Verified documentation links in the modified/new documents resolve to existing repository paths.
 
 No documentation claim of production readiness, live Azure verification, or release-gate eligibility was added.
@@ -319,17 +320,18 @@ known issues and production limitations remain, consistent with
 2. **No production composition root.** Default `create_app()` does not construct `RagService`, model/search adapters, or a JWT resolver; questions return `503 dependency_unavailable` until dependencies are injected. No development auth bypass exists.
 3. **Async ingestion infrastructure is `Planned`:** worker/queue, source blob storage, idempotency store, lifecycle sweeps, and index-side lifecycle removal.
 4. **Live cloud verification not performed:** Azure OpenAI, Azure AI Search, Azure Document Intelligence, Entra ID/JWKS, Service Bus, Key Vault, and managed Azure PostgreSQL were not exercised; adapters are tested with deterministic doubles, and local PostgreSQL 16 was verified in this run.
-5. **Local Docker unavailable:** container build/startup was verified by CI rather than on this host; OpenTofu validation was verified by CI (no plan/apply).
+5. **Local Docker unavailable:** standalone container build/startup was verified by CI rather than on this host; CI validates `compose.yaml` configuration but full `docker compose up` stack startup with PostgreSQL, Azurite, and migrations was not executed. OpenTofu validation was verified by CI (no plan/apply).
 6. **Evaluation is smoke-tier only:** 16 quality queries and 8 security cases versus 320/80 release-gate minimums; deterministic fixture metrics are not production quality; human review is `not_evaluated`; advisory `mvp-v1` thresholds fail (10 failures) and were not altered; production capture and `run-http` end-to-end remain `Planned`.
 7. **Benchmarks use mock providers only:** no real provider latency, reranking quality, database round trips, or deployed scale; NFR-4 latency targets remain unmeasured.
 8. **Security limitations:** durable fail-closed audit sink `Planned` (structured audit log events implemented); malware scanning/quarantine excluded from MVP (production blocker); per-document ACLs, explicit deny, site scope, and tenant isolation excluded from MVP contracts; CI secret/dependency/image scanning, SBOM, and external review `Planned`; prompt-injection residual risk and semantic claim verification limits as documented in the security review.
 9. **Performance and technical debt:** PostgreSQL opens a connection per repository operation (B5); search index identity is fetched per query/index operation (B3); chunking dominates ingestion CPU (B4); `RagService` calls `SearchProvider.search` directly while `RetrievalOrchestrator` is separately tested (T-01); authorization role names are hardcoded in generation (T-02); `Answer` validation relies on the interpreter for non-empty citations (T-08).
 10. **Minor logging observation:** unauthenticated protected requests emit `http_route: unmatched` on the completion log because authentication rejects before route resolution; request IDs and audit reason codes are still present. Not a security or acceptance blocker.
+11. **Security fixture abstention miss (`sec-001`):** one of 8 security evaluation cases expected abstention when the restricted document was not accessible, but the lexical fixture answered from an unrelated `Internal` document. No restricted/forbidden document, title, or canary leaked; security `behavior_accuracy` is 0.875 (7/8), and the quality abstention cases passed (3/3). See the [evaluation report](../evaluation/mvp-evaluation-report.md).
 
 ## Changes in This Acceptance Pull Request
 
 - Added this acceptance report.
-- Refreshed stale documentation status statements (no application source, test code, dependencies, evaluation thresholds, or CI workflow changes).
+- Refreshed stale documentation status statements, including requirements status labels, and added review follow-up clarifications (no application source, test code, dependencies, evaluation thresholds, or CI workflow changes).
 - No feature, architecture, Kubernetes, or cloud deployment changes were introduced.
 - No secrets or generated artifacts were staged.
 
