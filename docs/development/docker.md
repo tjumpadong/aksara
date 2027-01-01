@@ -34,6 +34,7 @@ All host ports bind to loopback so the local stack is not exposed on the network
 
 - Docker Engine with the Compose v2 plugin (`docker compose`).
 - Git checkout of this repository.
+- `uv` and Python 3.12 on the host only for the host-side verification commands below.
 - For the Cloud-backed capabilities, a sandbox Azure subscription and `az login` as described in [local development](local-development.md).
 
 ## Configuration
@@ -228,13 +229,32 @@ Use these checks from the repository root after starting the stack:
 5. Exercise the MVP ingestion, retrieval, and question path inside the API image using the deterministic benchmark fixture (no cloud calls):
 
    ```bash
+   SMOKE_DIR=$(mktemp -d)
+   chmod 0777 "$SMOKE_DIR"
    docker compose run --rm \
      -v "$PWD/benchmarks/datasets:/datasets:ro" \
+     -v "$SMOKE_DIR:/results" \
      api python -m aksara.benchmark run --quick \
-       --dataset /datasets/aksara-perf-v1 --label container-smoke
+       --dataset /datasets/aksara-perf-v1 --label container-smoke \
+       --output /results/report.json
+
+   python3 - "$SMOKE_DIR/report.json" <<'PY'
+   import json
+   import sys
+
+   report = json.loads(open(sys.argv[1], encoding="utf-8").read())
+   failures = {
+       name: scenario["metrics"]["error_count"]
+       for name, scenario in report["scenarios"].items()
+       if scenario["metrics"]["error_count"]
+   }
+   if failures:
+       raise SystemExit(f"smoke failed: {failures}")
+   print("smoke ok:", len(report["scenarios"]), "scenarios")
+   PY
    ```
 
-   The quick benchmark starts the production application in a subprocess, seeds synthetic Thai/English corpus data through the production ingestion pipeline, and exercises `/health` and `/api/v1/questions` over HTTP with deterministic provider doubles. It exits non-zero on a failed scenario and prints a JSON summary.
+   The quick benchmark starts the production application in a subprocess, seeds synthetic Thai/English corpus data through the production ingestion pipeline, and exercises `/health` and `/api/v1/questions` over HTTP with deterministic provider doubles. The command itself exits zero when a scenario records errors, so the check above fails when any scenario has a non-zero `error_count`.
 
 6. Confirm the API container runs as non-root and does not contain `.env`:
 
