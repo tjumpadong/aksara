@@ -59,7 +59,7 @@ curl -i http://127.0.0.1:8000/health
 
 The response reports the service name, environment, and version; the `X-Request-ID` header carries the correlation ID.
 
-`GET /ready` returns `503` until `DATABASE_URL` is configured and reachable, then `200` with the same identity fields. It is an application readiness probe only; the MVP API contract still exposes `/health` as the only anonymous endpoint.
+`GET /ready` requires a valid bearer token (`Authorization: Bearer <token>`); without one it returns `401`. With a valid token it returns `503` until `DATABASE_URL` is configured and reachable, then `200` with the same identity fields. It is an application readiness probe only; the MVP API contract still exposes `/health` as the only anonymous endpoint.
 
 ## Commands
 
@@ -131,7 +131,7 @@ Do not point a local environment at production data stores. Tests and fixtures u
 | Startup fails on configuration | A required value for an enabled feature is absent | Follow the error; do not hard-code a secret |
 | PostgreSQL rejects the connection | Wrong URL or the container is not healthy | Check `docker compose ps` and the `DATABASE_URL` |
 | Migrations report `DATABASE_URL` required | The setting is missing or blank | Set `DATABASE_URL` in `.env`; never hard-code credentials |
-| `GET /ready` returns 503 | The database is not configured or unreachable | Run migrations, check `DATABASE_URL`, then re-query |
+| `GET /ready` returns 401 or 503 | The bearer token is missing, or the database is not configured or unreachable | Send `Authorization: Bearer <token>`, run migrations, check `DATABASE_URL`, then re-query |
 | Azure calls fail with authentication errors | Not signed in or missing a role | Run `az login`; verify the sandbox role assignment |
 | Search returns nothing | Index not created or not loaded | Create and load the index; check `AZURE_SEARCH_INDEX_NAME` |
 | Tests pass locally but fail in CI | Toolchain drift | Use `uv sync --frozen` and the versions in `uv.lock` |

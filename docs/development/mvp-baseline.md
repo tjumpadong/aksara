@@ -8,6 +8,11 @@ This document records reproducible baseline results for the Aksara repository at
 offline evaluation commands and committed smoke reports, production route probing, and a
 fixture-path latency baseline.
 
+> **Historical snapshot:** These results describe commit `bdb4eae` only. Later security-baseline
+> changes add authentication, `/ready` bearer authentication, and `GET /api/v1/documents/{document_id}`;
+> see [local development](local-development.md) and [MVP security review](../security/mvp-security-review.md)
+> for the current surface.
+
 All results below were actually executed unless explicitly listed as not run. No application
 code, tests, fixtures, configuration, or shared contracts were modified.
 

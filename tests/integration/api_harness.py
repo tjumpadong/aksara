@@ -27,6 +27,8 @@ from aksara.domain.models import (
     UserContext,
 )
 from aksara.evaluation.observations import CaptureRecord, ClaimObservation, RetrievedCandidate
+from aksara.ingestion.errors import UploadValidationError
+from aksara.ingestion.intake import validate_original_filename
 from aksara.interfaces.chunker import TextChunker
 from aksara.interfaces.embeddings import EmbeddingProvider
 from aksara.interfaces.llm import LLMProvider
@@ -339,14 +341,21 @@ def create_harness_app(harness: WorkflowHarness) -> FastAPI:
         except ValidationError as error:
             raise _validation_problem(error, prefix="metadata") from error
         content = upload.content
-        filename = upload.filename or ""
-        if not filename:
+        try:
+            filename = validate_original_filename(upload.filename)
+        except UploadValidationError as error:
             raise ApiProblem(
                 422,
                 ErrorCode.VALIDATION_FAILED,
                 "Request validation failed.",
-                (FieldError(field="file", code="invalid_value", message="Filename is required."),),
-            )
+                (
+                    FieldError(
+                        field="file",
+                        code="invalid_value",
+                        message="Filename is invalid.",
+                    ),
+                ),
+            ) from error
         if not content:
             raise ApiProblem(
                 422,

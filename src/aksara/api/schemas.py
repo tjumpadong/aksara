@@ -1,8 +1,9 @@
 """HTTP request and response schemas for the MVP API contracts."""
 
+import unicodedata
 from datetime import datetime
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from aksara.domain.enums import DocumentStatus
 from aksara.domain.models import DocumentMetadata, DocumentVersion
@@ -32,3 +33,12 @@ class QuestionRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     question: str = Field(min_length=1, max_length=2000)
+
+    @field_validator("question")
+    @classmethod
+    def _validate_question(cls, value: str) -> str:
+        if not value.strip():
+            raise ValueError("question must contain non-whitespace characters")
+        if any(unicodedata.category(char).startswith("C") for char in value):
+            raise ValueError("question must not contain control characters")
+        return value
