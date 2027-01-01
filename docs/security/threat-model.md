@@ -4,7 +4,7 @@
 
 This document is a preliminary threat model for Aksara. It identifies assets, trust boundaries, and the threats most likely to undermine confidentiality, integrity, or availability. Each threat includes a mitigation strategy and a verification approach.
 
-The model is `Planned` as a control set. No mitigation listed here is implemented in this repository.
+The MVP-baseline mitigations covered by the [MVP security review](mvp-security-review.md) are `Implemented` with executable tests. Target controls outside the MVP contracts, external tooling, and live-infrastructure verification remain `Planned`; each threat status states its current coverage.
 
 **MVP alignment.** The MVP security baseline in [ADR-0015](../decisions/adr-0015-mvp-security-baseline.md) and [security specification](../specifications/security.md) covers the contract-expressible controls: Entra JWT authentication, deny-by-default classification/department/role-group policy, in-query retrieval filters, post-retrieval and citation re-checks, content-free logs/traces, secret hygiene, and audit events. T-03 cross-tenant isolation (multi-tenancy TBD), explicit deny/site scope (Q5), and malware scanning/quarantine (Q1/T-07) are target controls deferred beyond the MVP; upload validation in the MVP covers only PDF/TXT type, size, encoding, and structure.
 
@@ -59,7 +59,7 @@ Assets are listed in [security/README.md](README.md). The relevant trust boundar
 - Configuration tests for CORS and exposed ports.
 - Penetration test of the external surface before production.
 
-**Status.** Planned.
+**Status.** `Implemented` for the MVP baseline (JWT/JWKS validation, route protection, fail-closed auth, automated tests); CORS/rate-limit and penetration tests remain `Planned`.
 
 ## T-02 Document-Level Authorization Bypass
 
@@ -83,7 +83,7 @@ Assets are listed in [security/README.md](README.md). The relevant trust boundar
 - Manual review of search backend queries to confirm filters are present.
 - Hard gate: zero unauthorized documents returned or cited.
 
-**Status.** Planned.
+**Status.** `Implemented` for the MVP baseline (in-query filter, post-retrieval and citation re-checks, status API read matrix, adversarial tests); explicit deny/site scope/tenant fields remain `Planned`.
 
 ## T-03 Cross-Tenant Information Leakage
 
@@ -128,7 +128,7 @@ Assets are listed in [security/README.md](README.md). The relevant trust boundar
 - Citation validation tests for injected fake sources.
 - Human review of failures and near misses.
 
-**Status.** Planned.
+**Status.** `Implemented` for the MVP baseline (untrusted delimiters, injection signal, output leak guard, citation validation, adversarial corpus tests); human review of evaluation failures remains `Planned`.
 
 ## T-05 PII Leakage
 
@@ -174,7 +174,7 @@ Assets are listed in [security/README.md](README.md). The relevant trust boundar
 - Periodic history scan for high-entropy strings and known key formats.
 - Rotation drill and audit of credential usage.
 
-**Status.** Partial baseline: ignore rules and policy exist; scanning is `Planned`.
+**Status.** `Implemented` for MVP baseline secret handling and redaction (SecretStr, log redaction, hygiene tests); CI secret/dependency scanning and history scan remain `Planned`.
 
 ## T-07 Malicious Document Uploads
 
@@ -196,7 +196,7 @@ Assets are listed in [security/README.md](README.md). The relevant trust boundar
 - Quarantine and alert verification.
 - Dependency scanning of extraction libraries.
 
-**Status.** Planned.
+**Status.** `Implemented` for MVP upload validation (type, size, encoding, PDF/TXT structure, malicious filename rejection); malware scanning/quarantine remains `Planned` and excluded from the MVP contract (Q1).
 
 ## T-08 API Abuse
 
@@ -240,7 +240,7 @@ Assets are listed in [security/README.md](README.md). The relevant trust boundar
 - Access-control review of telemetry backends.
 - Retention configuration tests.
 
-**Status.** Planned.
+**Status.** `Implemented` for MVP baseline (content-free structured logs/allowlist, centralized redaction, RAG span content tests); SIEM/retention configuration and backend access-control verification remain `Planned`.
 
 ## T-10 Dependency and Supply-Chain Vulnerabilities
 

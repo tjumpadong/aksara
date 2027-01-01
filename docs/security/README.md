@@ -2,12 +2,13 @@
 
 ## Purpose
 
-This section specifies how Aksara protects confidential documents, identities, and derived data. It contains a preliminary threat model, data-protection requirements, and the security testing approach. It does not claim that controls are implemented.
+This section specifies how Aksara protects confidential documents, identities, and derived data. It contains the threat model, data-protection requirements, security testing approach, and the MVP security review. Controls marked `Implemented` are backed by executable tests; target controls outside the MVP contracts remain `Planned`.
 
 ## Documents
 
 | Document | Purpose |
 |---|---|
+| [MVP security review](mvp-security-review.md) | Implemented MVP controls, test evidence, findings, and remaining limitations |
 | [Threat model](threat-model.md) | Threats, impact, mitigations, and verification approaches |
 | [Data protection](data-protection.md) | Classification, lifecycle, encryption, minimization, and retention |
 | [Security testing](security-testing.md) | Test levels, adversarial suites, and release gates |
@@ -51,10 +52,14 @@ The full boundary diagram is in [../architecture/security-architecture.md](../ar
 
 | Area | Status |
 |---|---|
-| Threat model | Implemented as documentation; controls `Planned` |
-| Data protection requirements | Implemented as documentation; controls `Planned` |
-| Security test plan | Implemented as documentation; tests `Planned` |
-| Secret scanning in CI | Planned |
+| Threat model | Implemented as documentation; MVP baseline controls implemented per [MVP security review](mvp-security-review.md) |
+| Data protection requirements | Implemented as documentation; MVP controls implemented for content-free telemetry and secret handling, target controls `Planned` |
+| Security test plan | Implemented as documentation; executable MVP security suite `Implemented` |
+| JWT/JWKS authentication | `Implemented` per [MVP security review](mvp-security-review.md) |
+| Document authorization enforcement | `Implemented` (read matrix, retrieval/post-retrieval/citation re-checks, status API) |
+| Fail-closed append-only audit sink | `Planned` (structured audit log events implemented) |
+| Malware scanning and quarantine | `Planned` (excluded from MVP contract) |
+| Secret scanning in CI | `Planned` |
 | Vulnerability disclosure process | TBD; see [SECURITY.md](../../SECURITY.md) |
 
 ## Related Documents
