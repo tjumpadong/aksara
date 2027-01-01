@@ -14,10 +14,12 @@ This section defines how contributors work on Aksara: coding standards, Git work
 | [Implementation readiness](implementation-readiness.md) | Pre-implementation review, confirmed scope and decisions, interfaces, blockers, and workstream boundaries |
 | [Ingestion implementation](ingestion-implementation.md) | Implemented MVP ingestion modules, decisions, contract dependencies, and validation |
 | [Retrieval engine implementation](retrieval-implementation.md) | Implemented retrieval modules, Azure AI Search adapter, filtering, ranking, orchestration, tests, and limitations |
+| [MVP gap analysis](mvp-gap-analysis.md) | Audit of implementation status, missing MVP requirements, gaps, and prioritized remediation |
+| [MVP baseline](mvp-baseline.md) | Reproducible baseline check, test, evaluation, and fixture-path latency results |
 
 ## Current State
 
-The repository contains a Python 3.12 FastAPI application, a dependency lockfile, a container image, local compose services, CI workflows, an OpenTofu infrastructure baseline, shared MVP contracts, and a test foundation. The ingestion pipeline, retrieval engine, offline evaluation harness, and PostgreSQL persistence adapters are `Implemented` against shared contracts, deterministic test doubles, and a disposable database; HTTP upload/query routes, generation, and live Azure validation remain `Planned` or `In Progress`. The concrete commands are in [local development](local-development.md); implementation blockers and workstream boundaries are in [implementation readiness](implementation-readiness.md).
+The repository contains a Python 3.12 FastAPI application, a dependency lockfile, a container image, local compose services, CI workflows, an OpenTofu infrastructure baseline, shared MVP contracts, and a test foundation. The ingestion pipeline, retrieval engine, offline evaluation harness, PostgreSQL persistence adapters, grounded generation, and the question API route are `Implemented` against shared contracts, deterministic test doubles, and a disposable database; the default app lacks production composition (question requests return `503`), and upload/status routes, JWT/JWKS authentication, live Azure validation, and production evaluation capture remain `Planned` or `In Progress`. The concrete commands are in [local development](local-development.md); implementation blockers and workstream boundaries are in [implementation readiness](implementation-readiness.md). For the audited status at commit `bdb4eae`, see [MVP gap analysis](mvp-gap-analysis.md) and [MVP baseline](mvp-baseline.md).
 
 ## Development Principles
 
