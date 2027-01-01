@@ -119,8 +119,9 @@ Do not point a local environment at production data stores. Tests and fixtures u
 ## Debugging
 
 - Use the `X-Request-ID` header to correlate a request across logs and traces.
-- Logs are JSON on stdout with timestamp, level, logger, message, and request ID.
+- Logs are JSON on stdout with timestamp, level, logger, service, environment, message, request ID, trace ID, and span ID.
 - Do not log document content, query text, prompts, completions, tokens, or personal data.
+- To inspect spans and metrics locally without a collector or cloud subscription, set `AKSARA_OBSERVABILITY_CONSOLE_EXPORT=true` and `AKSARA_OBSERVABILITY_METRICS_INTERVAL_SECONDS=5` before starting uvicorn; see [Observability](../operations/observability.md).
 - If content capture is unavoidable, use a local-only flag, synthetic data, and delete the output afterward.
 
 ## Common Problems

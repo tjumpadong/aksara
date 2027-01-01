@@ -1,17 +1,26 @@
 """Retrieval orchestration with query validation and post-retrieval re-checks."""
 
+import logging
+import time
 from collections.abc import Callable
 from datetime import date, datetime
+
+from opentelemetry import trace
 
 from aksara.domain.enums import DocumentStatus
 from aksara.domain.models import SearchResult, UserContext
 from aksara.interfaces.repository import DocumentRepository
 from aksara.interfaces.search import SearchProvider, SearchQuery
+from aksara.observability.fields import error_code_for
+from aksara.observability.metrics import record_error, record_retrieval
 from aksara.retrieval.authorization import AuthorizationPolicy, is_effective
 from aksara.retrieval.config import RetrievalConfig
 from aksara.retrieval.filters import business_date_for
 from aksara.retrieval.normalization import normalize_display_text
 from aksara.retrieval.ranking import assign_sequential_ranks
+
+_LOGGER = logging.getLogger("aksara.retrieval")
+_TRACER = trace.get_tracer("aksara.retrieval")
 
 
 class RetrievalOrchestrator:
@@ -46,6 +55,58 @@ class RetrievalOrchestrator:
         limit: int | None = None,
     ) -> list[SearchResult]:
         """Return authorized, ranked results for a normalized query."""
+        started = time.perf_counter()
+        with _TRACER.start_as_current_span(
+            "retrieval.query", record_exception=False, set_status_on_exception=False
+        ) as span:
+            try:
+                results = await self._search(query, user_context, limit=limit)
+            except Exception as error:
+                duration_ms = round((time.perf_counter() - started) * 1000.0, 3)
+                code = error_code_for(error)
+                span.set_attribute("retrieval.outcome", "error")
+                span.set_attribute("retrieval.error_code", code)
+                _LOGGER.error(
+                    "retrieval.failed",
+                    extra={
+                        "event": "retrieval.failed",
+                        "outcome": "error",
+                        "error_code": code,
+                        "error_type": type(error).__name__,
+                        "duration_ms": duration_ms,
+                    },
+                )
+                record_retrieval(duration_ms=duration_ms, result_count=0, outcome="error")
+                record_error(stage="retrieval", error_code=code)
+                raise
+            duration_ms = round((time.perf_counter() - started) * 1000.0, 3)
+            result_count = len(results)
+            outcome = "ok" if result_count else "empty"
+            span.set_attribute("retrieval.outcome", outcome)
+            span.set_attribute("retrieval.result_count", result_count)
+            _LOGGER.info(
+                "retrieval.completed",
+                extra={
+                    "event": "retrieval.completed",
+                    "outcome": outcome,
+                    "result_count": result_count,
+                    "duration_ms": duration_ms,
+                },
+            )
+            record_retrieval(
+                duration_ms=duration_ms,
+                result_count=result_count,
+                outcome=outcome,
+            )
+            return results
+
+    async def _search(
+        self,
+        query: str,
+        user_context: UserContext,
+        *,
+        limit: int | None = None,
+    ) -> list[SearchResult]:
         if len(query) > 2000:
             raise ValueError("query must be at most 2000 characters")
         normalized_query = normalize_display_text(query)

@@ -21,6 +21,7 @@ from aksara.domain.errors import (
     UnsupportedDocumentFormatError,
 )
 from aksara.middleware import REQUEST_ID_HEADER, REQUEST_ID_PATTERN, request_id_context
+from aksara.observability.metrics import record_error
 
 logger = logging.getLogger(__name__)
 
@@ -129,8 +130,14 @@ async def _handle_request_validation_error(
     ]
     logger.warning(
         "request_validation_failed",
-        extra={"error_code": ErrorCode.VALIDATION_FAILED.value, "status_code": 422},
+        extra={
+            "event": "request_validation_failed",
+            "outcome": "error",
+            "error_code": ErrorCode.VALIDATION_FAILED.value,
+            "status_code": 422,
+        },
     )
+    record_error(stage="api", error_code=ErrorCode.VALIDATION_FAILED.value)
     return _error_response(
         request,
         422,
@@ -153,6 +160,19 @@ async def _handle_http_exception(request: Request, exc: Exception) -> JSONRespon
         message = exc.detail
     else:
         message = _DEFAULT_MESSAGES[code]
+    if status_code >= 400:
+        level = logging.ERROR if status_code >= 500 else logging.WARNING
+        logger.log(
+            level,
+            "http.request_failed",
+            extra={
+                "event": "http.request_failed",
+                "outcome": "error",
+                "error_code": code.value,
+                "status_code": status_code,
+            },
+        )
+        record_error(stage="api", error_code=code.value)
     return _error_response(request, status_code, code, message, headers=exc.headers)
 
 
@@ -177,8 +197,14 @@ async def _handle_aksara_error(request: Request, exc: Exception) -> JSONResponse
     status_code, code, message = _map_aksara_error(exc)
     logger.error(
         "request_failed",
-        extra={"error_code": exc.code, "status_code": status_code},
+        extra={
+            "event": "request_failed",
+            "outcome": "error",
+            "error_code": exc.code,
+            "status_code": status_code,
+        },
     )
+    record_error(stage="api", error_code=exc.code)
     return _error_response(request, status_code, code, message)
 
 
@@ -188,11 +214,14 @@ async def _handle_configuration_error(request: Request, exc: Exception) -> JSONR
     logger.error(
         "configuration_unavailable",
         extra={
+            "event": "configuration_unavailable",
+            "outcome": "error",
             "error_code": ErrorCode.DEPENDENCY_UNAVAILABLE.value,
             "status_code": 503,
             "configuration_setting": exc.setting,
         },
     )
+    record_error(stage="api", error_code=ErrorCode.DEPENDENCY_UNAVAILABLE.value)
     return _error_response(
         request,
         503,
@@ -205,11 +234,14 @@ async def _handle_unexpected_error(request: Request, exc: Exception) -> JSONResp
     logger.error(
         "unhandled_error",
         extra={
+            "event": "unhandled_error",
+            "outcome": "error",
             "error_code": ErrorCode.INTERNAL_ERROR.value,
             "status_code": 500,
             "error_type": type(exc).__name__,
         },
     )
+    record_error(stage="api", error_code=ErrorCode.INTERNAL_ERROR.value)
     return _error_response(request, 500, ErrorCode.INTERNAL_ERROR, "Internal server error.")
 
 

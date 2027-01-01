@@ -3,6 +3,7 @@
 import logging
 
 from fastapi import APIRouter, HTTPException, Request
+from opentelemetry import trace
 
 from aksara.api.auth import (
     AuthenticationError,
@@ -21,6 +22,7 @@ from aksara.generation.service import RagService
 from aksara.middleware import request_id_context
 
 _LOGGER = logging.getLogger("aksara.api")
+_TRACER = trace.get_tracer("aksara.api")
 router = APIRouter(prefix="/api/v1", tags=["questions"])
 
 
@@ -45,16 +47,23 @@ async def _resolve_user_context(request: Request) -> UserContext:
             status_code=503,
             detail="Authentication service is unavailable.",
         )
-    try:
-        return await resolver(token)
-    except AuthenticationError:
-        raise HTTPException(
-            status_code=401,
-            detail="Authentication required.",
-            headers={"WWW-Authenticate": "Bearer"},
-        ) from None
-    except AuthorizationError:
-        raise HTTPException(status_code=403, detail="Access denied.") from None
+    with _TRACER.start_as_current_span(
+        "auth.resolve", record_exception=False, set_status_on_exception=False
+    ) as span:
+        try:
+            user_context = await resolver(token)
+        except AuthenticationError:
+            span.set_attribute("auth.outcome", "unauthenticated")
+            raise HTTPException(
+                status_code=401,
+                detail="Authentication required.",
+                headers={"WWW-Authenticate": "Bearer"},
+            ) from None
+        except AuthorizationError:
+            span.set_attribute("auth.outcome", "forbidden")
+            raise HTTPException(status_code=403, detail="Access denied.") from None
+        span.set_attribute("auth.outcome", "authorized")
+        return user_context
 
 
 @router.post("/questions", response_model=Answer, summary="Submit a question")

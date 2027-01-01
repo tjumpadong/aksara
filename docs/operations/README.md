@@ -9,6 +9,7 @@ This section defines how Aksara will be operated: health checks, incident respon
 | Document | Purpose |
 |---|---|
 | [Runbook](RUNBOOK.md) | Health checks and incident procedures |
+| [Observability](observability.md) | Structured logs, tracing, metrics, cost tracking, privacy rules, and local inspection |
 | [Deployment strategy](deployment-strategy.md) | Environments, promotion, rollout, and rollback |
 | [Disaster recovery](disaster-recovery.md) | Recovery objectives, scenarios, and drills |
 
@@ -35,4 +36,4 @@ Owners are placeholders until the team is formed.
 
 ## Status
 
-All procedures are `Planned`. CI, packaging, and the infrastructure baseline exist, but no environment is deployed, so implementation-specific commands, dashboards, and thresholds remain `TBD`.
+MVP diagnostic observability is `Implemented` and documented in [Observability](observability.md); remaining operational procedures are `Planned`. CI, packaging, and the infrastructure baseline exist, but no environment is deployed, so environment-specific commands, dashboards, and thresholds remain `TBD`.

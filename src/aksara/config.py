@@ -82,6 +82,23 @@ class Settings(BaseSettings):
     langfuse_public_key: SecretStr | None = None
     langfuse_secret_key: SecretStr | None = None
 
+    observability_console_export: bool = Field(
+        default=False,
+        validation_alias=_aksara_alias("observability_console_export"),
+    )
+    observability_metrics_interval_seconds: float = Field(
+        default=60.0,
+        validation_alias=_aksara_alias("observability_metrics_interval_seconds"),
+    )
+    llm_input_cost_per_million_usd: float = Field(
+        default=0.0,
+        validation_alias=_aksara_alias("llm_input_cost_per_million_usd"),
+    )
+    llm_output_cost_per_million_usd: float = Field(
+        default=0.0,
+        validation_alias=_aksara_alias("llm_output_cost_per_million_usd"),
+    )
+
     max_upload_bytes: int = Field(
         default=26_214_400,
         validation_alias=_aksara_alias("max_upload_bytes"),
@@ -257,6 +274,16 @@ class Settings(BaseSettings):
             raise ValueError("AKSARA_CHUNK_OVERLAP_TOKENS must be 0 or greater")
         return value
 
+    @field_validator(
+        "llm_input_cost_per_million_usd",
+        "llm_output_cost_per_million_usd",
+    )
+    @classmethod
+    def _validate_non_negative_cost(cls, value: float, info: ValidationInfo) -> float:
+        if value < 0:
+            raise ValueError(f"{_setting_name(info)} must be 0 or greater")
+        return value
+
     @field_validator("search_rerank_min_score")
     @classmethod
     def _validate_rerank_min_score(cls, value: float) -> float:
@@ -268,6 +295,7 @@ class Settings(BaseSettings):
         "search_timeout_seconds",
         "embedding_timeout_seconds",
         "llm_timeout_seconds",
+        "observability_metrics_interval_seconds",
     )
     @classmethod
     def _validate_positive_timeout(cls, value: float, info: ValidationInfo) -> float:
