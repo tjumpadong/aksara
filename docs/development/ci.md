@@ -76,8 +76,11 @@ Mandatory steps:
    its observations; `cmp` checks byte-for-byte determinism against
    `evaluation/reports/production-fixture-smoke-v1.json`.
 4. `python -m aksara.evaluation compare` compares the current fixture smoke
-   report with the committed measured baseline without thresholds. Any
-   incompatibility or regression fails the job.
+   report with the accepted baseline report checked out from `main` without
+   thresholds. Any incompatibility or regression fails the job. Maintainers can
+   apply the `evaluation-baseline-update` label to use the baseline report
+   committed in the pull request instead; label changes retrigger the workflow,
+   and human review is still required.
 
 Informational step:
 
@@ -105,9 +108,10 @@ replay, and comparison JSON files as the `evaluation-reports` artifact.
 The container job consumes the existing `Dockerfile` and `compose.yaml` without
 modifying them:
 
-1. `docker compose config --quiet` validates the Compose configuration using an
-   ephemeral run-ID value for `POSTGRES_PASSWORD` interpolation; the local
-   backing services are not started.
+1. `docker compose config --quiet` validates the Compose configuration using
+   the runner's `GITHUB_RUN_ID` as an ephemeral inline value for
+   `POSTGRES_PASSWORD` interpolation; the local backing services are not
+   started.
 2. `docker build --tag aksara:ci .` builds the application image.
 3. `docker run` starts the image on port `18000`, polls
    `http://127.0.0.1:18000/health` until it returns `status: ok`, prints only
@@ -155,12 +159,15 @@ no agent may approve or merge its own pull request. See
 - The workflow has read-only repository permissions and does not persist checkout
   credentials.
 - The disposable PostgreSQL service uses trust authentication on the
-  runner-local port. The Compose configuration check supplies an ephemeral run ID
-  for the required `POSTGRES_PASSWORD` interpolation only; it is not a stored
-  credential. No password literal is committed in the workflow.
-- Commands do not print the environment, connection strings, or secrets. The
-  startup check prints only the public `/health` response, and container logs
-  are shown only on startup failure.
+  runner-local port. The Compose configuration check passes `GITHUB_RUN_ID`
+  inline for the required `POSTGRES_PASSWORD` interpolation only; it is not a
+  stored credential. No password literal is committed in the workflow.
+- No secret values are passed to commands. GitHub Actions echoes non-secret
+  job-level environment values in logs, including the passwordless test URL
+  `AKSARA_TEST_DATABASE_URL`; the test database has no password. Do not place
+  real credentials in job environment values; use the `secrets` context so
+  GitHub masks them. The startup check prints only the public `/health`
+  response, and container logs are shown only on startup failure.
 - Generated reports are written under `build/` in the ephemeral runner
   workspace and uploaded as CI artifacts; `.env` files are never created.
 
@@ -180,20 +187,38 @@ uv run --frozen --with "coverage==7.18.1" coverage run --source=src -m pytest -q
   --junitxml=build/test-results/pytest-junit.xml
 uv run --frozen --with "coverage==7.18.1" coverage report --show-missing
 
+mkdir -p build/evaluation
+git show origin/main:evaluation/reports/production-fixture-smoke-v1.json \
+  > build/evaluation/baseline-production-smoke.json
 uv run --frozen python -m aksara.evaluation validate \
   --dataset evaluation/datasets/aksara-golden-v1 \
   --output build/evaluation/dataset-validation.json
+uv run --frozen python - <<'PY'
+import asyncio
+import json
+from pathlib import Path
+
+from tests.evaluation.production_support import run_production_smoke
+
+report = asyncio.run(run_production_smoke())
+Path("build/evaluation/current-production-smoke.json").write_text(
+    json.dumps(report.model_dump(mode="json"), ensure_ascii=False, indent=2) + "\n",
+    encoding="utf-8",
+)
+PY
 uv run --frozen python -m aksara.evaluation replay \
   --dataset evaluation/datasets/aksara-golden-v1 \
   --report evaluation/reports/production-fixture-smoke-v1.json \
   --output build/evaluation/replayed-production-smoke.json
 uv run --frozen python -m aksara.evaluation compare \
-  --baseline evaluation/reports/production-fixture-smoke-v1.json \
-  --current evaluation/reports/production-fixture-smoke-v1.json
+  --baseline build/evaluation/baseline-production-smoke.json \
+  --current build/evaluation/current-production-smoke.json \
+  --output build/evaluation/comparison-baseline.json
 uv run --frozen python -m aksara.evaluation compare \
-  --baseline evaluation/reports/production-fixture-smoke-v1.json \
-  --current evaluation/reports/production-fixture-smoke-v1.json \
-  --thresholds evaluation/thresholds/mvp-v1.json
+  --baseline build/evaluation/baseline-production-smoke.json \
+  --current build/evaluation/current-production-smoke.json \
+  --thresholds evaluation/thresholds/mvp-v1.json \
+  --output build/evaluation/comparison-mvp-v1-thresholds.json
 
 POSTGRES_PASSWORD=local-compose-validation-only docker compose config --quiet
 docker build --tag aksara:ci .
@@ -205,8 +230,9 @@ tofu -chdir=infra validate
 PostgreSQL integration tests run locally only when `AKSARA_TEST_DATABASE_URL`
 points at a disposable database; CI provides one. The fixture smoke comparison
 against `mvp-v1` thresholds exits `1` by design for the smoke baseline and is
-informational in CI. Use any clearly non-secret placeholder for
-`POSTGRES_PASSWORD` when validating Compose locally.
+informational in CI. Run `git fetch origin main` first if `origin/main` is
+stale. Use any clearly non-secret placeholder for `POSTGRES_PASSWORD` when
+validating Compose locally.
 
 ## Known Limitations
 

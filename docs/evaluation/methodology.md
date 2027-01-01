@@ -26,7 +26,7 @@ measurement.
 | Production ingestion, retrieval, RAG, and question API integration coverage | `Implemented` | Production pipeline, `RagService`, and `POST /api/v1/questions` exercised with deterministic provider doubles |
 | Production upload/status API routes and server-side evaluation capture | `Planned` | Upload/status handlers are owned by the API workstream; the runner's HTTP subject is ready to join capture by request ID |
 | Human-review workflow and release-gate execution | `Planned` | Requires two reviewers with adjudication and the release dataset/corpus |
-| NDCG@10, latency, cost, and load-profile metrics; CI quality gates | `Planned` | Outside this prioritized slice; no CI workflow was changed |
+| NDCG@10, latency, cost, and load-profile metrics; automated release-gate CI quality gates | `Planned` | Outside this prioritized slice; deterministic fixture smoke checks run in CI (see [CI pipeline](../development/ci.md)) |
 
 ## Versioned Golden Dataset
 
