@@ -57,6 +57,9 @@ from aksara.evaluation.observations import (
 
 REPORT_VERSION = "report-v1"
 EVALUATION_SCOPE_CONTRACT_SMOKE: Literal["contract_fixture_smoke"] = "contract_fixture_smoke"
+EVALUATION_SCOPE_PRODUCTION_FIXTURE: Literal["production_fixture_smoke"] = (
+    "production_fixture_smoke"
+)
 EVALUATION_SCOPE_API: Literal["api"] = "api"
 
 
@@ -72,7 +75,9 @@ class RunConfiguration(BaseModel):
     generation_model_id: str = Field(default="unconfigured", min_length=1, max_length=200)
     configuration_hash: str = Field(default="unconfigured", min_length=1, max_length=128)
     environment: str = Field(default="test", min_length=1, max_length=64)
-    evaluation_scope: Literal["contract_fixture_smoke", "api"] = EVALUATION_SCOPE_API
+    evaluation_scope: Literal["contract_fixture_smoke", "production_fixture_smoke", "api"] = (
+        EVALUATION_SCOPE_API
+    )
     reviewer_sign_off: str | None = Field(default=None, min_length=1, max_length=200)
 
 

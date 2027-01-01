@@ -37,6 +37,31 @@ deliberate metrics or harness change alters the report, regenerate it with the
 test support helper (`run_contract_smoke`) after reviewing the change and note
 the update in the pull request.
 
+## `production-fixture-smoke-v1.json`
+
+**Scope:** `production_fixture_smoke` — deterministic smoke output from the
+production RAG orchestration path, not a production quality measurement.
+
+This report is produced by the same offline runner using the v1 smoke dataset
+and `tests/evaluation/production_support.py`. The subject calls the production
+`RagService` with deterministic search, embedding, LLM, and repository test
+doubles (`InMemoryLexicalSearchProvider`, `MockEmbeddingProvider`,
+`EvidenceQuotingLLMProvider`, and `MockDocumentRepository`) and never calls a
+cloud service. It proves that the production RAG path can be scored into the
+same machine-readable report shape and that retrieval candidates and claims are
+captured for automated triage metrics.
+
+Like the contract report, it is not release-gate eligible
+(`manifest.dataset.tier` is `smoke`), reports human-reviewed metrics as
+`not_evaluated`, and must not be read as evidence that Aksara meets any quality
+target. The deterministic provider doubles do not represent production
+retrieval quality.
+
+`tests/evaluation/test_production_runner.py::test_committed_production_fixture_smoke_report_matches_current_runner`
+checks that this artifact matches the current production-path runner output.
+Regenerate it with `run_production_smoke` from
+`tests/evaluation/production_support.py` after reviewing any deliberate change.
+
 For production evaluation runs, use the HTTP subject against the implemented
-question endpoint plus server-side evaluation capture; those runs require the
-pinned release-gate dataset and human review and are `Planned`.
+question endpoint plus server-side evaluation capture; capture storage,
+release-gate dataset/corpus execution, and human review remain `Planned`.

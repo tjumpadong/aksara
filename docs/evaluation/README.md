@@ -4,7 +4,7 @@
 
 This section defines how Aksara's quality, safety, performance, and cost will be measured. It separates the evaluation layers, specifies the golden dataset, defines each metric, and describes the benchmark that will produce comparable results.
 
-No production evaluation has been run. All targets are proposals. The offline runner, versioned metric implementations, and a smoke-tier contract fixture report are `Implemented`; release-gate dataset/corpus runs, production capture, and human review remain `Planned`.
+No production evaluation has been run. All targets are proposals. The offline runner, versioned metric implementations, smoke-tier contract and production-path fixture reports, and production-question-API integration coverage are `Implemented`; release-gate dataset/corpus runs, production capture, and human review remain `Planned`.
 
 ## Documents
 

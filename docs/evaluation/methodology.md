@@ -21,7 +21,8 @@ measurement.
 | Versioned metric calculations | `Implemented` | Prioritized automated retrieval, answer, grounding, citation, abstention, and security metrics |
 | Offline evaluation runner and replay CLI | `Implemented` | Dataset verification, subject protocol, HTTP capture join, incomplete-run handling, JSON reports |
 | Contract-level integration tests and API workflow harness | `Implemented` | Mock external services; runs without cloud credentials |
-| Production question API and server-side evaluation capture | `Planned` | Owned by API/retrieval/persistence workstreams; the runner's HTTP subject is ready to join capture by request ID |
+| Production ingestion, retrieval, RAG, and question API integration coverage | `Implemented` | Production pipeline, `RagService`, and `POST /api/v1/questions` exercised with deterministic provider doubles |
+| Production upload/status API routes and server-side evaluation capture | `Planned` | Upload/status handlers are owned by the API workstream; the runner's HTTP subject is ready to join capture by request ID |
 | Human-review workflow and release-gate execution | `Planned` | Requires two reviewers with adjudication and the release dataset/corpus |
 | NDCG@10, latency, cost, and load-profile metrics; CI quality gates | `Planned` | Outside this prioritized slice; no CI workflow was changed |
 
@@ -130,6 +131,9 @@ flowchart LR
   flags. Missing capture fails the query; partial results cannot pass a gate.
 - `ReplaySubject` reconstructs observations from an existing report so metrics
   can be recomputed offline without network or model calls.
+- `ProductionRagSubject` in `tests/evaluation/production_support.py` calls the
+  production `RagService` with deterministic search/embedding/LLM doubles and
+  records the retrieval candidates and claims for report scoring.
 - Test-only subjects in `tests/evaluation/` and `tests/integration/` wire the
   shared contracts through deterministic fakes for CI.
 
@@ -171,11 +175,15 @@ overall/per-stratum/per-language quality metrics, separate security metrics,
 per-query observations, failure examples, and gate status/reasons. No target is
 claimed by the report.
 
-The committed
-[`contract-fixture-smoke-v1.json`](../../evaluation/reports/contract-fixture-smoke-v1.json)
-is generated from deterministic test doubles to prove report shape and
-repeatability. It is explicitly scoped as `contract_fixture_smoke`, is not
-release-gate eligible, and is not a production quality measurement.
+Two committed smoke reports are generated from deterministic test doubles to
+prove report shape and repeatability. Both are not release-gate eligible and
+are not production quality measurements:
+
+- [`contract-fixture-smoke-v1.json`](../../evaluation/reports/contract-fixture-smoke-v1.json)
+  is scoped as `contract_fixture_smoke` and runs the contract-level subject.
+- [`production-fixture-smoke-v1.json`](../../evaluation/reports/production-fixture-smoke-v1.json)
+  is scoped as `production_fixture_smoke` and runs the production `RagService`
+  subject with deterministic provider doubles.
 
 ## Integration Tests
 
@@ -193,18 +201,19 @@ harnesses; no cloud credentials or paid model calls are used.
 | Invalid documents | `test_invalid_documents.py` | Empty/whitespace/invalid UTF-8/malformed PDF rejection at API and worker paths; metadata, media type, size, auth, and missing-part validation; nothing queued or indexed |
 | Authorization boundaries | `test_authorization_boundaries.py` | Classification/department/role/group matrix, pre-return search filtering, defense-in-depth post-retrieval denial, hidden restricted status, rejection of `Public` classification |
 | End-to-end API workflow | `test_api_workflow.py` | Contract-faithful upload → status → processing → question flow, request IDs, error envelopes, empty-retrieval abstention |
-| Evaluation package | `tests/evaluation/` | Dataset/checksum validation, metric edge cases, runner repeatability/replay, incomplete-run handling, security exposure detection, HTTP capture join, CLI behavior |
+| Production-path workflow | `test_production_rag_workflow.py` | Production ingestion pipeline → retrieval orchestration → `RagService` → `POST /api/v1/questions`; Thai/English citations, post-retrieval authorization, empty retrieval, citation withholding, provider failures, superseded versions |
+| Evaluation package | `tests/evaluation/` | Dataset/checksum validation, metric edge cases, runner repeatability/replay, incomplete-run handling, security exposure detection, HTTP capture join, production `RagService` subject, CLI behavior |
 
 ### Harness Scope and Limitations
 
-- Production upload/status/question route handlers and evaluation-capture
-  storage do not exist yet (`Planned`). The end-to-end API tests therefore
-  exercise a contract-faithful FastAPI harness in `tests/integration/` that uses
-  the shared API schemas/error contract, production request-ID middleware,
-  synthetic bearer-token mapping, and test-only in-memory components. These
-  tests validate the workflow contracts and the runner's HTTP capture join; they
-  are not a substitute for production route tests when those handlers are
-  implemented.
+- The production question route, `RagService`, retrieval orchestration, and
+  ingestion pipeline are implemented and covered by
+  `test_production_rag_workflow.py` and `test_production_runner.py` using
+  deterministic provider doubles. Production upload/status route handlers and
+  evaluation-capture storage remain `Planned`; the contract-level API workflow
+  tests therefore still exercise a test-only FastAPI harness for upload/status
+  flows using the shared API schemas/error contract and production request-ID
+  middleware.
 - The test-only lexical search provider and reference chunker are deterministic
   fixtures, not production retrieval/chunking implementations. Their smoke
   report metrics are not quality claims.
