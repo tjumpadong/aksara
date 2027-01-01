@@ -4,10 +4,8 @@ from __future__ import annotations
 
 import os
 import resource
-import time
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any
 
 
 @dataclass(frozen=True, slots=True)
@@ -107,26 +105,6 @@ def process_resource_delta(
     }
 
 
-def self_resource_delta(
-    before: ProcessResourceSnapshot,
-    after: ProcessResourceSnapshot,
-) -> dict[str, float | int | None]:
-    """Summarize in-process resource usage without a wall-clock denominator."""
-
-    cpu_delta: float | None = None
-    if before.cpu_seconds is not None and after.cpu_seconds is not None:
-        cpu_delta = round(max(0.0, after.cpu_seconds - before.cpu_seconds), 6)
-    return {
-        "process_cpu_seconds": cpu_delta,
-        "peak_rss_kb": after.peak_rss_kb,
-        "rss_kb": after.rss_kb,
-    }
-
-
-def monotonic_seconds() -> float:
-    return time.perf_counter()
-
-
 def cpu_model() -> str:
     raw = _read_text("/proc/cpuinfo")
     if raw is None:
@@ -145,11 +123,3 @@ def total_memory_kb() -> int | None:
         if line.startswith("MemTotal:"):
             return _first_kb(line)
     return None
-
-
-def resource_snapshot_dict(snapshot: ProcessResourceSnapshot) -> dict[str, Any]:
-    return {
-        "cpu_seconds": snapshot.cpu_seconds,
-        "rss_kb": snapshot.rss_kb,
-        "peak_rss_kb": snapshot.peak_rss_kb,
-    }
