@@ -1,0 +1,459 @@
+{
+  "report_version": "1.0",
+  "before": {
+    "label": "baseline",
+    "generated_at": "2027-01-01T11:51:49.771501+00:00",
+    "git_commit": "da3125c17c2494f36de64d8fa8f830245cf27c43"
+  },
+  "after": {
+    "label": "after",
+    "generated_at": "2027-01-01T11:57:50.259090+00:00",
+    "git_commit": "8fb8773687abe3b9ba1927e450412c3dfb94b71e"
+  },
+  "scenarios": {
+    "api_health": {
+      "before": {
+        "count": 300,
+        "success_count": 300,
+        "error_count": 0,
+        "error_rate": 0.0,
+        "elapsed_seconds": 0.316333,
+        "throughput_per_second": 948.367,
+        "avg_ms": 1.054,
+        "p50_ms": 0.981,
+        "p95_ms": 1.474,
+        "p99_ms": 1.744,
+        "min_ms": 0.858,
+        "max_ms": 1.912
+      },
+      "after": {
+        "count": 300,
+        "success_count": 300,
+        "error_count": 0,
+        "error_rate": 0.0,
+        "elapsed_seconds": 0.337824,
+        "throughput_per_second": 888.035,
+        "avg_ms": 1.126,
+        "p50_ms": 1.053,
+        "p95_ms": 1.497,
+        "p99_ms": 1.629,
+        "min_ms": 0.858,
+        "max_ms": 2.15
+      },
+      "delta": {
+        "avg_ms_pct": 6.83,
+        "p50_ms_pct": 7.34,
+        "p95_ms_pct": 1.56,
+        "p99_ms_pct": -6.59,
+        "throughput_per_second_pct": -6.36
+      }
+    },
+    "concurrent_ingestion": {
+      "before": {
+        "count": 1584,
+        "success_count": 1584,
+        "error_count": 0,
+        "error_rate": 0.0,
+        "elapsed_seconds": 5.014395,
+        "throughput_per_second": 315.891,
+        "avg_ms": 12.349,
+        "p50_ms": 10.888,
+        "p95_ms": 20.045,
+        "p99_ms": 21.576,
+        "min_ms": 6.401,
+        "max_ms": 28.231
+      },
+      "after": {
+        "count": 1584,
+        "success_count": 1584,
+        "error_count": 0,
+        "error_rate": 0.0,
+        "elapsed_seconds": 5.004463,
+        "throughput_per_second": 316.517,
+        "avg_ms": 12.323,
+        "p50_ms": 10.809,
+        "p95_ms": 19.71,
+        "p99_ms": 20.744,
+        "min_ms": 6.538,
+        "max_ms": 21.423
+      },
+      "delta": {
+        "avg_ms_pct": -0.21,
+        "p50_ms_pct": -0.73,
+        "p95_ms_pct": -1.67,
+        "p99_ms_pct": -3.86,
+        "throughput_per_second_pct": 0.2
+      }
+    },
+    "document_ingestion": {
+      "before": {
+        "count": 96,
+        "success_count": 96,
+        "error_count": 0,
+        "error_rate": 0.0,
+        "elapsed_seconds": 0.323932,
+        "throughput_per_second": 296.358,
+        "avg_ms": 3.374,
+        "p50_ms": 2.235,
+        "p95_ms": 13.305,
+        "p99_ms": 14.067,
+        "min_ms": 1.429,
+        "max_ms": 14.079
+      },
+      "after": {
+        "count": 96,
+        "success_count": 96,
+        "error_count": 0,
+        "error_rate": 0.0,
+        "elapsed_seconds": 0.297358,
+        "throughput_per_second": 322.843,
+        "avg_ms": 3.097,
+        "p50_ms": 2.056,
+        "p95_ms": 12.085,
+        "p99_ms": 12.3,
+        "min_ms": 1.361,
+        "max_ms": 12.35
+      },
+      "delta": {
+        "avg_ms_pct": -8.21,
+        "p50_ms_pct": -8.01,
+        "p95_ms_pct": -9.17,
+        "p99_ms_pct": -12.56,
+        "throughput_per_second_pct": 8.94
+      }
+    },
+    "document_upload": {
+      "before": {
+        "count": 96,
+        "success_count": 96,
+        "error_count": 0,
+        "error_rate": 0.0,
+        "elapsed_seconds": 0.010532,
+        "throughput_per_second": 9115.09,
+        "avg_ms": 0.109,
+        "p50_ms": 0.095,
+        "p95_ms": 0.157,
+        "p99_ms": 0.274,
+        "min_ms": 0.085,
+        "max_ms": 0.64
+      },
+      "after": {
+        "count": 96,
+        "success_count": 96,
+        "error_count": 0,
+        "error_rate": 0.0,
+        "elapsed_seconds": 0.009319,
+        "throughput_per_second": 10301.689,
+        "avg_ms": 0.097,
+        "p50_ms": 0.089,
+        "p95_ms": 0.125,
+        "p99_ms": 0.194,
+        "min_ms": 0.08,
+        "max_ms": 0.387
+      },
+      "delta": {
+        "avg_ms_pct": -11.01,
+        "p50_ms_pct": -6.32,
+        "p95_ms_pct": -20.38,
+        "p99_ms_pct": -29.2,
+        "throughput_per_second_pct": 13.02
+      }
+    },
+    "embedding_generation": {
+      "before": {
+        "count": 96,
+        "success_count": 96,
+        "error_count": 0,
+        "error_rate": 0.0,
+        "elapsed_seconds": 0.048835,
+        "throughput_per_second": 1965.785,
+        "avg_ms": 0.5,
+        "p50_ms": 0.322,
+        "p95_ms": 2.426,
+        "p99_ms": 2.547,
+        "min_ms": 0.165,
+        "max_ms": 2.55
+      },
+      "after": {
+        "count": 96,
+        "success_count": 96,
+        "error_count": 0,
+        "error_rate": 0.0,
+        "elapsed_seconds": 0.046069,
+        "throughput_per_second": 2083.852,
+        "avg_ms": 0.472,
+        "p50_ms": 0.307,
+        "p95_ms": 2.265,
+        "p99_ms": 2.362,
+        "min_ms": 0.156,
+        "max_ms": 2.554
+      },
+      "delta": {
+        "avg_ms_pct": -5.6,
+        "p50_ms_pct": -4.66,
+        "p95_ms_pct": -6.64,
+        "p99_ms_pct": -7.26,
+        "throughput_per_second_pct": 6.01
+      }
+    },
+    "ingestion_stage_profile": {
+      "before": {
+        "count": 36,
+        "success_count": 36,
+        "error_count": 0,
+        "error_rate": 0.0,
+        "elapsed_seconds": 0.105846,
+        "throughput_per_second": 340.118,
+        "avg_ms": 2.94,
+        "p50_ms": 1.902,
+        "p95_ms": 11.796,
+        "p99_ms": 12.186,
+        "min_ms": 1.223,
+        "max_ms": 12.327
+      },
+      "after": {
+        "count": 36,
+        "success_count": 36,
+        "error_count": 0,
+        "error_rate": 0.0,
+        "elapsed_seconds": 0.108253,
+        "throughput_per_second": 332.554,
+        "avg_ms": 3.007,
+        "p50_ms": 1.926,
+        "p95_ms": 11.714,
+        "p99_ms": 12.271,
+        "min_ms": 1.247,
+        "max_ms": 12.511
+      },
+      "delta": {
+        "avg_ms_pct": 2.28,
+        "p50_ms_pct": 1.26,
+        "p95_ms_pct": -0.7,
+        "p99_ms_pct": 0.7,
+        "throughput_per_second_pct": -2.22
+      }
+    },
+    "mixed_ingestion_and_questions": {
+      "before": {
+        "count": 550,
+        "success_count": 550,
+        "error_count": 0,
+        "error_rate": 0.0,
+        "elapsed_seconds": 5.066325,
+        "throughput_per_second": 108.56,
+        "avg_ms": 73.549,
+        "p50_ms": 63.727,
+        "p95_ms": 144.953,
+        "p99_ms": 183.051,
+        "min_ms": 29.213,
+        "max_ms": 241.229
+      },
+      "after": {
+        "count": 1920,
+        "success_count": 1920,
+        "error_count": 0,
+        "error_rate": 0.0,
+        "elapsed_seconds": 5.008056,
+        "throughput_per_second": 383.382,
+        "avg_ms": 20.825,
+        "p50_ms": 18.529,
+        "p95_ms": 34.017,
+        "p99_ms": 41.467,
+        "min_ms": 8.918,
+        "max_ms": 143.275
+      },
+      "delta": {
+        "avg_ms_pct": -71.69,
+        "p50_ms_pct": -70.92,
+        "p95_ms_pct": -76.53,
+        "p99_ms_pct": -77.35,
+        "throughput_per_second_pct": 253.15
+      }
+    },
+    "qa_stage_profile": {
+      "before": {
+        "count": 96,
+        "success_count": 96,
+        "error_count": 0,
+        "error_rate": 0.0,
+        "elapsed_seconds": 0.652211,
+        "throughput_per_second": 147.192,
+        "avg_ms": 6.794,
+        "p50_ms": 6.677,
+        "p95_ms": 8.165,
+        "p99_ms": 8.463,
+        "min_ms": 5.867,
+        "max_ms": 8.57
+      },
+      "after": {
+        "count": 96,
+        "success_count": 96,
+        "error_count": 0,
+        "error_rate": 0.0,
+        "elapsed_seconds": 0.128477,
+        "throughput_per_second": 747.216,
+        "avg_ms": 1.338,
+        "p50_ms": 1.211,
+        "p95_ms": 2.239,
+        "p99_ms": 2.663,
+        "min_ms": 0.675,
+        "max_ms": 2.709
+      },
+      "delta": {
+        "avg_ms_pct": -80.31,
+        "p50_ms_pct": -81.86,
+        "p95_ms_pct": -72.58,
+        "p99_ms_pct": -68.53,
+        "throughput_per_second_pct": 407.65
+      }
+    },
+    "question_answering_concurrent": {
+      "before": {
+        "count": 556,
+        "success_count": 556,
+        "error_count": 0,
+        "error_rate": 0.0,
+        "elapsed_seconds": 5.024235,
+        "throughput_per_second": 110.664,
+        "avg_ms": 72.178,
+        "p50_ms": 63.419,
+        "p95_ms": 145.261,
+        "p99_ms": 172.422,
+        "min_ms": 28.954,
+        "max_ms": 200.091
+      },
+      "after": {
+        "count": 2040,
+        "success_count": 2040,
+        "error_count": 0,
+        "error_rate": 0.0,
+        "elapsed_seconds": 5.008445,
+        "throughput_per_second": 407.312,
+        "avg_ms": 19.596,
+        "p50_ms": 18.087,
+        "p95_ms": 32.12,
+        "p99_ms": 38.74,
+        "min_ms": 8.521,
+        "max_ms": 50.066
+      },
+      "delta": {
+        "avg_ms_pct": -72.85,
+        "p50_ms_pct": -71.48,
+        "p95_ms_pct": -77.89,
+        "p99_ms_pct": -77.53,
+        "throughput_per_second_pct": 268.06
+      }
+    },
+    "question_answering_single": {
+      "before": {
+        "count": 200,
+        "success_count": 200,
+        "error_count": 0,
+        "error_rate": 0.0,
+        "elapsed_seconds": 1.82827,
+        "throughput_per_second": 109.393,
+        "avg_ms": 9.113,
+        "p50_ms": 8.882,
+        "p95_ms": 10.862,
+        "p99_ms": 12.944,
+        "min_ms": 7.403,
+        "max_ms": 17.087
+      },
+      "after": {
+        "count": 200,
+        "success_count": 200,
+        "error_count": 0,
+        "error_rate": 0.0,
+        "elapsed_seconds": 0.641645,
+        "throughput_per_second": 311.699,
+        "avg_ms": 3.183,
+        "p50_ms": 3.069,
+        "p95_ms": 4.413,
+        "p99_ms": 4.831,
+        "min_ms": 2.109,
+        "max_ms": 5.445
+      },
+      "delta": {
+        "avg_ms_pct": -65.07,
+        "p50_ms_pct": -65.45,
+        "p95_ms_pct": -59.37,
+        "p99_ms_pct": -62.68,
+        "throughput_per_second_pct": 184.94
+      }
+    },
+    "retrieval": {
+      "before": {
+        "count": 256,
+        "success_count": 256,
+        "error_count": 0,
+        "error_rate": 0.0,
+        "elapsed_seconds": 1.59573,
+        "throughput_per_second": 160.428,
+        "avg_ms": 6.233,
+        "p50_ms": 6.043,
+        "p95_ms": 7.189,
+        "p99_ms": 7.844,
+        "min_ms": 5.573,
+        "max_ms": 8.881
+      },
+      "after": {
+        "count": 256,
+        "success_count": 256,
+        "error_count": 0,
+        "error_rate": 0.0,
+        "elapsed_seconds": 0.215,
+        "throughput_per_second": 1190.7,
+        "avg_ms": 0.839,
+        "p50_ms": 0.714,
+        "p95_ms": 1.7,
+        "p99_ms": 1.998,
+        "min_ms": 0.469,
+        "max_ms": 2.127
+      },
+      "delta": {
+        "avg_ms_pct": -86.54,
+        "p50_ms_pct": -88.18,
+        "p95_ms_pct": -76.35,
+        "p99_ms_pct": -74.53,
+        "throughput_per_second_pct": 642.2
+      }
+    },
+    "retrieval_stage_profile": {
+      "before": {
+        "count": 96,
+        "success_count": 96,
+        "error_count": 0,
+        "error_rate": 0.0,
+        "elapsed_seconds": 0.591364,
+        "throughput_per_second": 162.337,
+        "avg_ms": 6.16,
+        "p50_ms": 6.027,
+        "p95_ms": 7.038,
+        "p99_ms": 7.361,
+        "min_ms": 5.561,
+        "max_ms": 7.589
+      },
+      "after": {
+        "count": 96,
+        "success_count": 96,
+        "error_count": 0,
+        "error_rate": 0.0,
+        "elapsed_seconds": 0.080434,
+        "throughput_per_second": 1193.526,
+        "avg_ms": 0.838,
+        "p50_ms": 0.727,
+        "p95_ms": 1.693,
+        "p99_ms": 1.977,
+        "min_ms": 0.485,
+        "max_ms": 2.004
+      },
+      "delta": {
+        "avg_ms_pct": -86.4,
+        "p50_ms_pct": -87.94,
+        "p95_ms_pct": -75.94,
+        "p99_ms_pct": -73.14,
+        "throughput_per_second_pct": 635.22
+      }
+    }
+  }
+}
