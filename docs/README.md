@@ -31,7 +31,7 @@ The documentation is written to be read by engineers, security reviewers, evalua
 | [Design](design/README.md) | How ingestion, retrieval, RAG, authorization, evaluation, and observability are intended to work |
 | [Security](security/README.md) | Threats, data protection, and security verification |
 | [Evaluation](evaluation/README.md) | Evaluation layers, metric definitions, and benchmark methodology |
-| [Operations](operations/README.md) | Runbook, deployment strategy, and disaster recovery |
+| [Operations](operations/README.md) | Runbook, deployment strategy, disaster recovery, and performance baseline |
 | [Development](development/README.md) | Coding standards, Git workflow, local setup expectations, and implementation readiness |
 | [Decisions](decisions/README.md) | ADR process, template, accepted MVP decisions, and open questions |
 | [Specifications](specifications/README.md) | Implementation-ready MVP specifications for scope, ingestion, retrieval, RAG, security, evaluation, and operations |
