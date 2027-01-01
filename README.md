@@ -41,7 +41,7 @@ The accepted scope and exclusions are recorded in [ADR-0012](docs/decisions/adr-
 | Evaluation harness | `Implemented` | Dataset validation, offline metrics, replay, thresholds/regression compare, retrieval inspection; smoke-tier dataset only; release-gate corpus, production capture, and human review `Planned` |
 | Observability | `Implemented` | Structured JSON logs with redaction, OpenTelemetry traces/metrics, token/cost estimates, content-free audit log events; fail-closed audit sink and Langfuse wiring `Planned` |
 | Performance benchmark | `Implemented` (mock providers) | Reproducible scenario harness and committed before/after snapshots; real-provider and deployed benchmarks `Planned` |
-| Container and infrastructure baseline | `Implemented` (validated only) | Multi-stage Dockerfile, compose PostgreSQL/Azurite, OpenTofu formatting/validation; no environment deployed and container build not run in this verification environment |
+| Container and infrastructure baseline | `Implemented` (validated only) | Multi-stage Dockerfile, Compose stack (API, PostgreSQL, Azurite), OpenTofu formatting/validation; no environment deployed and container build not run in this verification environment |
 | Administrative console | `Planned` | Out of MVP implementation scope |
 
 ## Architecture
@@ -114,14 +114,14 @@ The HTTP upload route and the production composition root that wires `RagService
 | AI and retrieval | Azure OpenAI (embeddings and chat), Azure AI Search (hybrid BM25 + vector + semantic reranker), Azure Document Intelligence (`prebuilt-layout` PDF), PyThaiNLP (`newmm`), tiktoken (`cl100k_base`) | Adapters implemented; live Azure unverified |
 | Data and messaging | PostgreSQL 17 (psycopg), Azure Blob Storage, Azure Service Bus | PostgreSQL adapters implemented; blob and queue adapters `Planned` |
 | Identity and ops | Microsoft Entra ID JWKS / RS256 JWT, Azure Key Vault, OpenTelemetry, Azure Monitor (OTLP), Langfuse | JWT and OpenTelemetry implemented; Key Vault wiring and Langfuse wiring `Planned` |
-| Local containers | Docker, Docker Compose (PostgreSQL and Azurite only) | Baselines defined; Docker not available in the verification environment |
+| Local containers | Docker, Docker Compose (API, PostgreSQL, Azurite) | Container image and Compose stack implemented; Docker not available in the verification environment |
 | Infrastructure | OpenTofu 1.10 baseline under `infra/` | Format and validate pass; no plan/apply executed |
 
 The stack is accepted in [ADR-0011](docs/decisions/adr-0011-azure-technology-stack.md), with MVP decisions summarized in the [MVP decision summary](docs/decisions/mvp-decision-summary.md).
 
 ## Local Setup
 
-Prerequisites: Python 3.12, [uv](https://docs.astral.sh/uv/) 0.11 or later, Git, and Docker with Compose for local PostgreSQL and Azurite. OpenTofu 1.10+ and Azure CLI with a sandbox subscription are only needed for infrastructure or live Azure work.
+Prerequisites: Python 3.12, [uv](https://docs.astral.sh/uv/) 0.11 or later, Git, and Docker with Compose for the local API, PostgreSQL, and Azurite stack. OpenTofu 1.10+ and Azure CLI with a sandbox subscription are only needed for infrastructure or live Azure work.
 
 ```bash
 git clone https://github.com/tjumpadong/aksara.git
@@ -134,6 +134,8 @@ uv run python -m aksara.repositories.migrate
 uv run uvicorn aksara.main:app --reload
 ```
 
+To run the API itself in Compose instead of local Uvicorn, run `docker compose up --build -d`; see [Docker environment](docs/development/docker.md).
+
 Verify the service:
 
 ```bash
@@ -142,7 +144,7 @@ curl -i http://127.0.0.1:8000/health
 
 `GET /health` is the only anonymous endpoint. `GET /ready`, `POST /api/v1/questions`, and `GET /api/v1/documents/{document_id}` require a bearer token and configured JWT settings; protected endpoints fail closed with `401`/`503` until identity and dependencies are configured. The default application has no production RAG composition; once authentication is configured, a question request with a valid token returns `503 dependency_unavailable` unless a `RagService` is injected.
 
-Full installation, environment, Docker, migration, testing, CI, evaluation, benchmark, and troubleshooting instructions are in the [local development guide](docs/development/local-development.md).
+Full installation, environment, Docker, migration, testing, CI, evaluation, benchmark, and troubleshooting instructions are in the [local development guide](docs/development/local-development.md); the container stack is documented in [Docker environment](docs/development/docker.md) and CI checks in [CI pipeline](docs/development/ci.md).
 
 ## Configuration
 
@@ -197,7 +199,9 @@ Document status is available at `GET /api/v1/documents/{document_id}` and applie
 | [Domain models](docs/contracts/domain-models.md) | Shared schemas, enums, and validation rules |
 | [Demo walkthrough](docs/development/demo-walkthrough.md) | Reproducible six-scenario demonstration with actual outputs |
 | [MVP evidence](docs/development/mvp-evidence.md) | Verification results: tests, evaluation, benchmark, and API examples |
-| [Local development](docs/development/local-development.md) | Setup, Docker, migrations, testing, CI behavior, and troubleshooting |
+| [Local development](docs/development/local-development.md) | Setup, migrations, testing, CI behavior, evaluation, benchmark, and troubleshooting |
+| [Docker environment](docs/development/docker.md) | Local container image and Compose stack: API, PostgreSQL, Azurite, migrations, health checks, volumes, and shutdown |
+| [CI pipeline](docs/development/ci.md) | GitHub Actions quality, test, evaluation, container, and infrastructure checks |
 
 The FastAPI OpenAPI documentation routes (`/docs`, `/redoc`, `/openapi.json`) are disabled in the application (`docs_url=None`, `openapi_url=None`); use the contract and usage documents above instead. Known endpoint behavior:
 
@@ -227,7 +231,7 @@ AKSARA_TEST_DATABASE_URL='postgresql://aksara:<password>@localhost:5432/aksara_t
   uv run pytest tests/integration
 ```
 
-Latest verification on commit `917c8d2` in this repository environment: format check passed (293 files), lint passed, strict mypy passed (201 source files), `pytest` reported **746 passed, 19 skipped** (the 19 skipped tests are PostgreSQL migration/repository tests because no test database was configured). The OpenTofu baseline format and validation also passed. Docker image build, PostgreSQL integration tests, and live Azure checks were not run because Docker, PostgreSQL, and Azure access were unavailable. Details and environment are in [MVP evidence](docs/development/mvp-evidence.md).
+Verification on the merged branch (main `93969b7` plus documentation changes): format check passed (300 files), lint passed, strict mypy passed (202 source files), `pytest` reported **751 passed, 19 skipped** (the 19 skipped tests are PostgreSQL migration/repository tests because no test database was configured). The OpenTofu baseline format and validation also passed in the base verification. Docker image build, PostgreSQL integration tests, and live Azure checks were not run because Docker, PostgreSQL, and Azure access were unavailable. Details and environment are in [MVP evidence](docs/development/mvp-evidence.md).
 
 ## Evaluation Results
 
@@ -294,7 +298,7 @@ Aksara is **not production-ready**. Key limitations:
 - Evaluation is smoke-tier with deterministic doubles only: no production capture, no human review, no release-gate dataset, no NDCG or latency/cost distributions, and `run-http` cannot complete end-to-end until composition and capture exist.
 - Benchmarks use mock providers only and do not measure real provider latency, reranking quality, database round trips, or deployed scale.
 - Fail-closed append-only audit sink, per-document ACLs, malware scanning, OCR/DOCX/HTML/Markdown inputs, update/archive/delete/reindex APIs, multi-turn/streaming, and admin UI are unsupported or `Planned`.
-- CI does not provision PostgreSQL and lacks dependency/secret scanning; no deployment workflow exists.
+- CI runs PostgreSQL integration tests, deterministic evaluation checks, container build/startup, and infrastructure validation, but lacks dependency/secret/image scanning, SBOM generation, and deployment workflows.
 
 The complete list, including out-of-scope MVP exclusions and configuration wiring gaps, is in [Known limitations](docs/development/mvp-limitations.md).
 

@@ -11,6 +11,8 @@ This section defines how contributors work on Aksara: coding standards, Git work
 | [Coding standards](coding-standards.md) | Code quality, error handling, logging, testing, and documentation rules |
 | [Git workflow](git-workflow.md) | Branching, commits, reviews, and releases |
 | [Local development](local-development.md) | Installation, environment, Docker, migrations, testing, CI behavior, evaluation/benchmark commands, troubleshooting |
+| [CI pipeline](ci.md) | GitHub Actions quality, test, evaluation, container, and infrastructure checks |
+| [Docker environment](docker.md) | Container image, Compose stack, migrations, health checks, volumes, shutdown, and verification |
 | [API usage](api-usage.md) | Implemented HTTP endpoints, authentication, error envelope, request/response examples, and Python ingestion/query wiring |
 | [Demo walkthrough](demo-walkthrough.md) | Reproducible six-scenario demo using production modules with deterministic test doubles |
 | [MVP evidence](mvp-evidence.md) | Executed verification results, API examples, evaluation/benchmark summaries, and non-claims |
@@ -23,7 +25,7 @@ This section defines how contributors work on Aksara: coding standards, Git work
 
 ## Current State
 
-The repository contains a Python 3.12 FastAPI application, locked dependencies, a multi-stage Dockerfile, local compose services (PostgreSQL and Azurite), CI workflows, an OpenTofu infrastructure baseline, shared MVP contracts, and automated test suites. Implemented modules include the ingestion pipeline, retrieval engine, PostgreSQL persistence adapters with migrations, grounded generation with citations, JWT/JWKS authentication, the question API route, the document status route with read-policy enforcement, the offline evaluation harness (validation, metrics, replay, comparison/thresholds, inspection), structured logs/traces/metrics, and the mock-provider benchmark harness.
+The repository contains a Python 3.12 FastAPI application, locked dependencies, a multi-stage Dockerfile, a local Compose stack (API, PostgreSQL, and Azurite), CI workflows, an OpenTofu infrastructure baseline, shared MVP contracts, and automated test suites. Implemented modules include the ingestion pipeline, retrieval engine, PostgreSQL persistence adapters with migrations, grounded generation with citations, JWT/JWKS authentication, the question API route, the document status route with read-policy enforcement, the offline evaluation harness (validation, metrics, replay, comparison/thresholds, inspection), structured logs/traces/metrics, and the mock-provider benchmark harness.
 
 Known gaps: no HTTP upload route; no production composition root for `RagService`/providers or auth settings in the default app (question requests with a token return `503` until authentication and services are configured); no ingestion worker/queue, blob storage, idempotency store, or lifecycle sweeps; no fail-closed audit sink or production evaluation capture; live Azure, Entra ID, PostgreSQL, and Docker image verification were not performed in the documentation environment. See [Known limitations](mvp-limitations.md) and [MVP evidence](mvp-evidence.md). Concrete commands are in [local development](local-development.md); the [MVP gap analysis](mvp-gap-analysis.md) and [MVP baseline](mvp-baseline.md) remain historical snapshots at commit `bdb4eae`.
 

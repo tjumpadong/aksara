@@ -42,6 +42,8 @@ Documentation-only changes were made on the feature branch; no application code,
 
 Re-running the same checks on the documentation worktree (Ruff 0.17.7 also formats embedded Python code blocks in Markdown) reported 297 files already formatted, lint and mypy passed, and 746 passed / 19 skipped; no application code changed.
 
+After merging `main` commits `fb17127` (Docker environment) and `93969b7` (CI pipeline) into the documentation branch, the same checks reported 300 files already formatted, lint passed, mypy passed on 202 source files, and 751 passed / 19 skipped. The extra test is `tests/test_docker_entrypoint.py` from the merged main branch.
+
 The 19 skipped tests are the PostgreSQL integration tests that require `AKSARA_TEST_DATABASE_URL`:
 
 - 3 tests in `tests/integration/test_migrations.py`

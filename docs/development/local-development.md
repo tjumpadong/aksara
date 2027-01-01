@@ -10,7 +10,7 @@ This document describes how to install, run, test, evaluate, benchmark, and vali
 - JWT/JWKS bearer authentication, claim mapping, and route protection are implemented in `src/aksara/api/auth.py`. Protected endpoints fail closed with `503` when a resolver or dependency is not configured.
 - The ingestion core, retrieval engine, grounded RAG orchestration, PostgreSQL persistence adapters with versioned migrations, evaluation harness, observability, and mock-provider benchmark harness are `Implemented` against shared contracts and deterministic test doubles.
 - `create_app()` accepts injected dependencies. The default application does **not** construct a `RagService`, model/search adapters, an auth resolver, or a production composition root; a question request with a token returns `503 dependency_unavailable` until authentication settings and a `RagService` are configured. There is **no HTTP upload route** (`POST /api/v1/documents` is `Planned`).
-- PostgreSQL persistence is implemented, but the integration tests require a disposable database; `compose.yaml` defines only PostgreSQL and Azurite, and CI does not provision PostgreSQL. Azure OpenAI, Azure AI Search, Azure Document Intelligence, Service Bus, and Key Vault have no local emulators; tests use deterministic doubles.
+- PostgreSQL persistence is implemented, and integration tests run against a disposable database; `compose.yaml` defines the `api`, `postgres`, and `azurite` services, and CI provisions a disposable PostgreSQL 17 service for integration tests. See [Docker environment](docker.md) for the container workflow. Azure OpenAI, Azure AI Search, Azure Document Intelligence, Service Bus, and Key Vault have no local emulators; tests use deterministic doubles.
 - Ingestion worker/queue, source blob storage, idempotency store, lifecycle sweeps, fail-closed audit sink, evaluation capture, and live Azure verification remain `Planned`. See [Known limitations](mvp-limitations.md) and the [MVP gap analysis](mvp-gap-analysis.md).
 
 ## Prerequisites
@@ -19,7 +19,7 @@ This document describes how to install, run, test, evaluate, benchmark, and vali
 |---|---|
 | Python | 3.12 (`.python-version` pins `3.12`) |
 | Package manager | uv 0.11 or later (CI and container build pin `0.11.16`) |
-| Containers | Docker with Compose, for local PostgreSQL and Azurite |
+| Containers | Docker with Compose for the local API, PostgreSQL, and Azurite stack |
 | Cloud access | Azure CLI with a sandbox subscription, only when exercising Azure services |
 | Infrastructure | OpenTofu 1.10 or later, only for infrastructure work |
 | Git | Required |
@@ -64,7 +64,7 @@ Rules for configuration:
 
 ## Local Services and Database
 
-Local PostgreSQL 17 and Azurite are defined in [`compose.yaml`](../../compose.yaml):
+Local PostgreSQL 17, Azurite, and the API container are defined in [`compose.yaml`](../../compose.yaml); see [Docker environment](docker.md) for the full container stack. For host-process development, start only PostgreSQL and Azurite:
 
 ```bash
 docker compose up -d postgres azurite
@@ -87,6 +87,10 @@ Azurite is available on ports `10000`–`10002`, but the blob storage adapter is
 ```bash
 uv run uvicorn aksara.main:app --reload
 ```
+
+The API starts without cloud configuration. Cloud-backed features fail with a clear configuration error until their endpoints and identity are provided.
+
+To run the API itself in the container stack instead of a local Uvicorn process, follow [Docker environment](docker.md). The container path builds the image, applies migrations from the API entrypoint, and exposes `GET /health` on `127.0.0.1:8000`.
 
 Verify liveness and request correlation:
 
@@ -128,7 +132,7 @@ docker run --rm -p 8000:8000 \
   aksara:local
 ```
 
-`compose.yaml` defines only `postgres` and `azurite`; there is no API or worker service in Compose. Docker was not installed in the verification environment used for this documentation, so the image build and container run commands were not executed here; CI runs `docker build --tag aksara:ci .`.
+`compose.yaml` defines the `api`, `postgres`, and `azurite` services; there is no worker service or Service Bus emulator. Docker was not installed in the verification environment used for this documentation, so the image build and container run commands were not executed here; CI defines a container build and startup check. See [Docker environment](docker.md) for stack startup, migrations from the API entrypoint, health checks, volumes, and shutdown.
 
 ## Testing
 
@@ -144,9 +148,14 @@ docker run --rm -p 8000:8000 \
 | Evaluation tests | `uv run pytest tests/evaluation -q` |
 | Benchmark tests | `uv run pytest tests/benchmark -q` |
 | Retrieval and provider tests | `uv run pytest tests/retrieval tests/providers -q` |
+| Run the API | `uv run uvicorn aksara.main:app --reload` |
+| Build the container | `docker build -t aksara:local .` |
+| Run the container stack | `docker compose up --build -d` (see [Docker environment](docker.md)) |
 | OpenTofu format and validate | `tofu fmt -check -recursive infra && tofu -chdir=infra init -backend=false && tofu -chdir=infra validate` |
 
 The PostgreSQL integration test command needs a disposable `aksara_test` database; Compose creates only the `aksara` database. Create it once with `docker compose exec postgres createdb -U aksara aksara_test`. The tests apply and roll back migrations and delete rows in that database.
+
+The same format, lint, type, and test commands run in [CI](ci.md). In CI, a disposable PostgreSQL service sets `AKSARA_TEST_DATABASE_URL` so PostgreSQL integration tests execute; locally they are skipped automatically unless `AKSARA_TEST_DATABASE_URL` points at a disposable PostgreSQL database — never point tests at a database you cannot reset. The CI pipeline also validates the golden dataset, deterministic fixture evaluation, container build and startup, and OpenTofu formatting and validation.
 
 Test layout:
 
@@ -157,7 +166,7 @@ Test layout:
 - `tests/benchmark/` covers dataset integrity, metrics/comparison, and a quick CLI smoke run.
 - `tests/fixtures/` and `tests/fakes/` contain synthetic Thai/English documents and deterministic provider doubles. Nothing there requires network access, credentials, or a database.
 
-Recorded verification on commit `917c8d2` (this documentation task): format, lint, and strict mypy passed; `pytest` reported 746 passed and 19 skipped (the 19 skipped tests are PostgreSQL migration/repository tests). Docker, PostgreSQL integration tests, and live Azure checks were not run in that environment. See [MVP evidence](mvp-evidence.md) for commands, outputs, and environment details.
+Recorded verification on the merged branch (main `93969b7` plus documentation updates): format, lint, and strict mypy passed; `pytest` reported 751 passed and 19 skipped (the 19 skipped tests are PostgreSQL migration/repository tests). Docker, PostgreSQL integration tests, and live Azure checks were not run in this environment. See [MVP evidence](mvp-evidence.md) for commands, outputs, and environment details.
 
 ## Evaluation CLI
 
@@ -228,13 +237,7 @@ Compare runs only on the same host, dependency lock, dataset, and configuration.
 
 ## CI Behavior
 
-The workflow in [`.github/workflows/ci.yml`](../../.github/workflows/ci.yml) runs on pull requests, pushes to `main`, and manual dispatch, with read-only repository permissions and concurrency cancellation. It has three independent jobs:
-
-| Job | Steps | What it does not do |
-|---|---|---|
-| `Python quality and tests` | `uv sync --frozen`, `ruff format --check .`, `ruff check .`, `mypy`, `pytest` | No PostgreSQL service, so the 19 database integration tests skip; no secret/dependency scanning; no live Azure calls |
-| `Container build` | `docker build --tag aksara:ci .` | Does not push or deploy an image |
-| `OpenTofu validation` | `tofu fmt -check -recursive infra`, `tofu -chdir=infra init -backend=false -input=false`, `tofu -chdir=infra validate` | No plan/apply and no remote state access |
+The workflow in [`.github/workflows/ci.yml`](../../.github/workflows/ci.yml) runs on pull requests targeting `main`, pushes to `main`, and manual dispatch, with read-only repository permissions and concurrency cancellation. Mandatory jobs cover code quality, tests with a disposable PostgreSQL 17 service, deterministic RAG evaluation, container configuration/build/startup, and OpenTofu validation. Coverage reporting and the `mvp-v1` threshold comparison are informational; the pipeline does not push images, deploy, or replace human review. See [CI pipeline](ci.md) for job details, artifacts, gates, and local reproduction.
 
 CI success is not human approval and does not satisfy the pull request review requirement. Deployment is not part of CI.
 
@@ -268,6 +271,8 @@ CI success is not human approval and does not satisfy the pull request review re
 
 ## Related Documents
 
+- [Docker environment](docker.md)
+- [CI pipeline](ci.md)
 - [API usage](api-usage.md)
 - [Demo walkthrough](demo-walkthrough.md)
 - [MVP evidence](mvp-evidence.md)

@@ -2,11 +2,11 @@
 
 ## Purpose
 
-This directory will hold repository automation: validation, local setup helpers, corpus generation, benchmark orchestration, and operational utilities. Python 3.12 with uv is the selected repository toolchain (ADR-0011, coding standards); no automation scripts have been committed yet.
+This directory holds repository automation: validation, local setup helpers, corpus generation, benchmark orchestration, and operational utilities. Python 3.12 with uv is the selected repository toolchain (ADR-0011, coding standards). The container entrypoint is the first committed script; the remaining automation scripts are `Planned`.
 
 ## Current State
 
-- No standalone scripts exist in this directory yet.
+- `docker-entrypoint.sh` is the container entrypoint. It optionally applies PostgreSQL migrations when `AKSARA_RUN_MIGRATIONS=true` and then executes the container command.
 - The performance benchmark runner is implemented as the package CLI `python -m aksara.benchmark` (`src/aksara/benchmark/`); see [benchmarks/README.md](../benchmarks/README.md).
 - The application and infrastructure baseline, shared contracts, and test foundation exist.
 - Documentation validation is currently performed manually; link and diagram checks are `Planned`.
@@ -15,6 +15,7 @@ This directory will hold repository automation: validation, local setup helpers,
 
 | Script | Purpose | Status |
 |---|---|---|
+| Docker entrypoint | Apply pending migrations when enabled, then exec the container command | Implemented (`scripts/docker-entrypoint.sh`, see [Docker](../docs/development/docker.md)) |
 | Link checker | Verify relative Markdown links resolve | Planned |
 | Structure checker | Verify required documentation files exist | Planned |
 | Secret scan wrapper | Run the approved scanner and fail on findings | Planned |
@@ -41,4 +42,4 @@ Repository scripts use the selected Python 3.12 toolchain and uv where practical
 
 ## Status
 
-All scripts are `Planned`. No code has been added during repository initialization.
+The container entrypoint is `Implemented`. All other automation scripts are `Planned`.

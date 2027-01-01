@@ -39,11 +39,11 @@ Status language follows `docs/README.md`: `Implemented`, `In Progress`, `Planned
 | Limitation | Status | Impact / current behavior |
 |---|---|---|
 | Live Azure verification | Not performed | Azure OpenAI (embeddings/chat), Azure AI Search (hybrid/semantic), Azure Document Intelligence, Service Bus, and Key Vault adapters exist in code but no live call was verified in this repository environment. |
-| Live PostgreSQL verification | Not performed here | Migrations and repositories are implemented and tested only when `AKSARA_TEST_DATABASE_URL` is set; 19 integration tests skip without a disposable database, and CI does not provision PostgreSQL. |
-| Docker image build | Not verified in documentation environment | Docker is not installed in the verification environment; the Dockerfile and CI build job exist. |
-| Local compose stack | Partial | `compose.yaml` defines only PostgreSQL and Azurite; no API service, worker service, or Service Bus emulator. Azurite has no blob adapter yet. |
+| Live PostgreSQL verification | Not performed here | Migrations and repositories are implemented and tested locally only when `AKSARA_TEST_DATABASE_URL` is set; CI provisions a disposable PostgreSQL 17 service for the 19 integration tests. |
+| Docker image build | Not verified in documentation environment | The Dockerfile and Compose stack are implemented; Docker is not installed in this verification environment, and CI defines container build and startup checks. |
+| Local compose stack | Partial | `compose.yaml` defines the API, PostgreSQL, and Azurite services; no worker service or Service Bus emulator, and Azurite has no blob adapter yet. |
 | OpenTofu infrastructure | Syntax/format only | `tofu fmt -check` and `tofu validate` pass; no `plan`/`apply`, remote state, or deployed environment exists. |
-| CI pipeline | Partial | Runs format/lint/mypy/pytest, container build, and OpenTofu validation on PRs and `main`. No PostgreSQL service, no dependency/secret scanning, no live/sandbox tests, and no deployment. |
+| CI pipeline | Implemented (partial) | Runs code quality, tests with a disposable PostgreSQL 17 service, deterministic RAG evaluation, container configuration/build/startup, and OpenTofu validation on PRs and `main`. No dependency/secret/image scanning, live/sandbox tests, or deployment. |
 | Readiness/liveness in containers | Basic | Container `HEALTHCHECK` uses anonymous `GET /health`; `/ready` requires authentication and a database. |
 
 ## Retrieval and Generation
@@ -94,7 +94,7 @@ Some settings declared in `Settings` and `.env.example` are not consumed by ever
 | Committed smoke metrics | Simulated fixtures only | Generated with deterministic doubles; do not read recall/citation values as production quality. See [MVP evaluation report](../evaluation/mvp-evaluation-report.md). |
 | Human review metrics | `not_evaluated` | Two-reviewer adjudication for answer accuracy, grounding, and citation support has not run; `reviewer_sign_off` is null. |
 | Missing evaluation metrics | `Planned` | No NDCG@10, latency distributions, ingestion freshness, cost/token reporting per stage, conflict-disclosure rate, or per-family injection rates; `stage_timings_ms` is empty. |
-| CI quality gates | `Planned` | Comparison/threshold CLI exists, but no CI workflow gate is configured. |
+| CI quality gates | Implemented (partial) | CI validates the golden dataset, reproduces the fixture smoke report, checks replay determinism, and blocks regressions; the `mvp-v1` threshold comparison is advisory and coverage has no fail-under threshold. Release-gate automation and live/provider evaluation remain `Planned`. |
 | Security suite size | Smoke only | 8 cases versus 80 required for release gate; authorization cases include authorized controls. |
 
 ## Performance and Scalability

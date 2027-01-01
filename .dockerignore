@@ -1,16 +1,31 @@
+# Version control and local tooling
 .git
 .github
-.venv
+.gitignore
+.dockerignore
 .omo
+.venv
+.editorconfig
+
+# Caches and local state
 .pytest_cache
 .mypy_cache
 .ruff_cache
+*.log
+*.tmp
+
+# Secrets and local environment files
 .env
 .env.*
+
+# Non-runtime repository content
 infra
 tests
 docs
 examples
-scripts
-*.log
-*.tmp
+benchmarks
+evaluation
+
+# Repository scripts except the container entrypoint
+scripts/*
+!scripts/docker-entrypoint.sh
