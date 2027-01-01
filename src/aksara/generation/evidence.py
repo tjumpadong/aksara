@@ -118,6 +118,8 @@ class EvidenceGuard:
         current = await self._repository.get_version(chunk.version_id)
         if current is None:
             return EvidenceStatus.OUTDATED, None
+        if current.document_id != chunk.document_id or current.version != chunk.version:
+            return EvidenceStatus.OUTDATED, None
         if not self._authorizer(user_context, current.metadata):
             return EvidenceStatus.UNAUTHORIZED, current
         latest = await self._repository.get_latest_version(chunk.document_id)

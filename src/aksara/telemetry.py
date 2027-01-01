@@ -1,5 +1,6 @@
 import json
 import logging
+import re
 import sys
 from datetime import UTC, datetime
 
@@ -39,6 +40,45 @@ _EXTRA_LOG_FIELDS = (
 )
 
 LogValue = str | int | float | bool | None
+_REDACTION_PATTERNS: tuple[tuple[re.Pattern[str], str], ...] = (
+    (
+        re.compile(r"(?i)\bBearer\s+[A-Za-z0-9._~+/=-]{4,}"),
+        "Bearer [REDACTED]",
+    ),
+    (
+        re.compile(r"\beyJ[A-Za-z0-9_-]{5,}\.[A-Za-z0-9_-]{5,}\.[A-Za-z0-9_-]*"),
+        "[REDACTED_JWT]",
+    ),
+    (
+        re.compile(
+            r"(?i)\b(postgres(?:ql)?|mysql|mongodb(?:\+srv)?|redis|amqp)://"
+            r"[^/\s:@]+:[^@\s]+@"
+        ),
+        r"\1://[REDACTED]@",
+    ),
+    (
+        re.compile(
+            r"(?i)\b(password|passwd|secret|token|api[_-]?key|authorization|"
+            r"connection[_-]?string)\s*[:=]\s*(\"[^\"]*\"|'[^']*'|[^\s,;]+)"
+        ),
+        r"\1=[REDACTED]",
+    ),
+    (
+        re.compile(
+            r"-----BEGIN [A-Z ]*PRIVATE KEY-----.*?(?:-----END [A-Z ]*PRIVATE KEY-----|$)",
+            re.DOTALL,
+        ),
+        "[REDACTED_PRIVATE_KEY]",
+    ),
+)
+
+
+def redact_sensitive_text(value: str) -> str:
+    """Redact credentials, bearer tokens, and private keys from log text."""
+    redacted = value
+    for pattern, replacement in _REDACTION_PATTERNS:
+        redacted = pattern.sub(replacement, redacted)
+    return redacted
 
 
 class JsonLogFormatter(logging.Formatter):
@@ -47,15 +87,17 @@ class JsonLogFormatter(logging.Formatter):
             "timestamp": datetime.fromtimestamp(record.created, tz=UTC).isoformat(),
             "level": record.levelname,
             "logger": record.name,
-            "message": record.getMessage(),
+            "message": redact_sensitive_text(record.getMessage()),
             "request_id": request_id_context.get(),
         }
         for field in _EXTRA_LOG_FIELDS:
             value = getattr(record, field, None)
-            if value is not None and isinstance(value, str | int | float | bool):
+            if isinstance(value, str):
+                payload[field] = redact_sensitive_text(value)
+            elif value is not None and isinstance(value, int | float | bool):
                 payload[field] = value
         if record.exc_info:
-            payload["exception"] = self.formatException(record.exc_info)
+            payload["exception"] = redact_sensitive_text(self.formatException(record.exc_info))
         return json.dumps(payload, ensure_ascii=False, default=str)
 
 

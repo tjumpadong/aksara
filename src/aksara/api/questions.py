@@ -4,65 +4,45 @@ import logging
 
 from fastapi import APIRouter, HTTPException, Request
 
-from aksara.api.auth import (
-    AuthenticationError,
-    AuthorizationError,
-    UserContextResolver,
-)
+from aksara.api.auth import authenticate_request
 from aksara.api.schemas import QuestionRequest
 from aksara.domain.errors import (
     DocumentRepositoryError,
     LLMProviderError,
     SearchProviderError,
 )
-from aksara.domain.models import Answer, UserContext
+from aksara.domain.models import Answer
 from aksara.generation.authorization import has_query_role
 from aksara.generation.service import RagService
 from aksara.middleware import request_id_context
 
 _LOGGER = logging.getLogger("aksara.api")
+_AUDIT_LOGGER = logging.getLogger("aksara.audit")
 router = APIRouter(prefix="/api/v1", tags=["questions"])
-
-
-async def _resolve_user_context(request: Request) -> UserContext:
-    authorization = request.headers.get("Authorization")
-    if authorization is None or not authorization.startswith("Bearer "):
-        raise HTTPException(
-            status_code=401,
-            detail="Authentication required.",
-            headers={"WWW-Authenticate": "Bearer"},
-        )
-    token = authorization.removeprefix("Bearer ").strip()
-    if not token:
-        raise HTTPException(
-            status_code=401,
-            detail="Authentication required.",
-            headers={"WWW-Authenticate": "Bearer"},
-        )
-    resolver: UserContextResolver | None = getattr(request.app.state, "user_context_resolver", None)
-    if resolver is None:
-        raise HTTPException(
-            status_code=503,
-            detail="Authentication service is unavailable.",
-        )
-    try:
-        return await resolver(token)
-    except AuthenticationError:
-        raise HTTPException(
-            status_code=401,
-            detail="Authentication required.",
-            headers={"WWW-Authenticate": "Bearer"},
-        ) from None
-    except AuthorizationError:
-        raise HTTPException(status_code=403, detail="Access denied.") from None
 
 
 @router.post("/questions", response_model=Answer, summary="Submit a question")
 async def ask_question(payload: QuestionRequest, request: Request) -> Answer:
     """Answer a validated question from authorized evidence or abstain safely."""
-    user_context = await _resolve_user_context(request)
+    user_context = await authenticate_request(request)
     if not has_query_role(user_context):
+        _AUDIT_LOGGER.warning(
+            "audit.authorization_denied",
+            extra={
+                "event": "audit.authorization_denied",
+                "outcome": "deny",
+                "reason_code": "missing_query_role",
+            },
+        )
         raise HTTPException(status_code=403, detail="Access denied.")
+    _AUDIT_LOGGER.info(
+        "audit.authorization_allowed",
+        extra={
+            "event": "audit.authorization_allowed",
+            "outcome": "allow",
+            "reason_code": "query_role_present",
+        },
+    )
     service: RagService | None = getattr(request.app.state, "rag_service", None)
     if service is None:
         raise HTTPException(

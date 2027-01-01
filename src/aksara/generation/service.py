@@ -15,6 +15,7 @@ from aksara.generation.authorization import is_document_authorized
 from aksara.generation.config import RagConfig, today_in_timezone
 from aksara.generation.context import assemble_context
 from aksara.generation.evidence import Authorizer, EvidenceGuard
+from aksara.generation.injection import detect_prompt_injection
 from aksara.generation.interpreter import ResponseInterpreter
 from aksara.generation.language import detect_question_language
 from aksara.generation.outcomes import QueryState
@@ -26,6 +27,7 @@ from aksara.interfaces.search import SearchProvider, SearchQuery
 from aksara.middleware import request_id_context
 
 _LOGGER = logging.getLogger("aksara.generation")
+_AUDIT_LOGGER = logging.getLogger("aksara.audit")
 _TRACER = trace.get_tracer("aksara.generation")
 _MAX_RETRY_DELAY_SECONDS = 2.0
 _RANDOM = SystemRandom()
@@ -115,6 +117,25 @@ class RagService:
                 context_span.set_attribute("context.passage_count", len(context.results))
                 context_span.set_attribute("context.token_count", context.token_count)
                 context_span.set_attribute("context.truncated", context.truncated)
+                injection_signal = detect_prompt_injection(context)
+                context_span.set_attribute(
+                    "context.prompt_injection_suspected",
+                    injection_signal.suspected,
+                )
+                query_span.set_attribute(
+                    "rag.prompt_injection_suspected",
+                    injection_signal.suspected,
+                )
+                if injection_signal.suspected:
+                    _AUDIT_LOGGER.warning(
+                        "audit.prompt_injection_detected",
+                        extra={
+                            "event": "audit.prompt_injection_detected",
+                            "outcome": "security_signal",
+                            "reason_code": "prompt_injection_suspected",
+                            "passage_count": injection_signal.matched_count,
+                        },
+                    )
 
             state = QueryState(
                 request_id=resolved_request_id,

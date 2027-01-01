@@ -1,6 +1,7 @@
 """Synchronous upload validation and stored record construction for ingestion."""
 
 import hashlib
+import unicodedata
 from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import UTC, datetime
@@ -25,6 +26,16 @@ _MEDIA_TYPE_TO_FORMAT: dict[str, DocumentFormat] = {
     "application/pdf": DocumentFormat.PDF,
     "text/plain": DocumentFormat.TEXT,
 }
+_WINDOWS_RESERVED_NAMES = frozenset(
+    {
+        "CON",
+        "PRN",
+        "AUX",
+        "NUL",
+        *{f"COM{index}" for index in range(1, 10)},
+        *{f"LPT{index}" for index in range(1, 10)},
+    }
+)
 
 
 @dataclass(frozen=True, slots=True)
@@ -49,6 +60,32 @@ def _validate_metadata(metadata: DocumentMetadata | Mapping[str, Any]) -> Docume
         raise UploadValidationError("document metadata is invalid") from error
 
 
+def validate_original_filename(filename: str | None) -> str:
+    """Validate a client filename without treating it as a storage path."""
+    if filename is None:
+        raise UploadValidationError("filename is required")
+    original_filename = filename.strip()
+    if not original_filename:
+        raise UploadValidationError("filename is required")
+    if len(original_filename) > 512:
+        raise UploadValidationError("filename is too long")
+    if any(unicodedata.category(char).startswith("C") for char in original_filename):
+        raise UploadValidationError("filename contains invalid control characters")
+    if (
+        "/" in original_filename
+        or "\\" in original_filename
+        or ":" in original_filename
+        or ".." in original_filename
+        or original_filename.startswith(".")
+        or original_filename.endswith(".")
+    ):
+        raise UploadValidationError("filename contains an unsafe path or traversal sequence")
+    stem = original_filename.split(".", 1)[0].upper()
+    if stem in _WINDOWS_RESERVED_NAMES:
+        raise UploadValidationError("filename uses a reserved device name")
+    return original_filename
+
+
 def validate_submission(
     *,
     metadata: DocumentMetadata | Mapping[str, Any],
@@ -62,12 +99,7 @@ def validate_submission(
     if max_upload_bytes <= 0:
         raise IngestionConfigurationError("max_upload_bytes must be positive")
     validated_metadata = _validate_metadata(metadata)
-
-    if filename is None or not filename.strip():
-        raise UploadValidationError("filename is required")
-    original_filename = filename.strip()
-    if len(original_filename) > 512:
-        raise UploadValidationError("filename is too long")
+    original_filename = validate_original_filename(filename)
 
     base_media_type = media_type.partition(";")[0].strip().lower()
     document_format = _MEDIA_TYPE_TO_FORMAT.get(base_media_type)

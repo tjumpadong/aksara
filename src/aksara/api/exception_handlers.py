@@ -147,12 +147,7 @@ async def _handle_http_exception(request: Request, exc: Exception) -> JSONRespon
     code = _STATUS_CODE_MAP.get(status_code)
     if code is None:
         code = ErrorCode.INTERNAL_ERROR if status_code >= 500 else ErrorCode.INVALID_REQUEST
-    if status_code >= 500:
-        message = _DEFAULT_MESSAGES[code]
-    elif isinstance(exc.detail, str) and exc.detail.strip():
-        message = exc.detail
-    else:
-        message = _DEFAULT_MESSAGES[code]
+    message = _DEFAULT_MESSAGES[code]
     return _error_response(request, status_code, code, message, headers=exc.headers)
 
 

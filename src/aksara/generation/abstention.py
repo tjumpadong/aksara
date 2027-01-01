@@ -17,6 +17,7 @@ class QueryReason(StrEnum):
     UNKNOWN_CITATION = "unknown_citation"
     UNAUTHORIZED_CITATION = "unauthorized_citation"
     OUTDATED_EVIDENCE = "outdated_evidence"
+    SENSITIVE_OUTPUT_WITHHELD = "sensitive_output_withheld"
 
 
 def no_evidence_message(language: DocumentLanguage) -> str:
