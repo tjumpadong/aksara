@@ -4,7 +4,7 @@
 
 This document describes how Aksara emits, configures, and inspects diagnostic telemetry for the MVP. It covers structured logs, request tracing, core metrics, token and cost estimates, privacy rules, and local visibility using the approved OpenTelemetry and JSON logging stack. It aligns with [observability and cost design](../design/observability-and-cost.md), the [operations and configuration specification](../specifications/operations-and-configuration.md), the [security specification](../specifications/security.md), and [ADR-0015](../decisions/adr-0015-mvp-security-baseline.md).
 
-**Status:** structured logging, request tracing, core metrics, token/cost tracking, and local console export are `Implemented` for the application foundation, question path, retrieval, ingestion pipeline, and providers that exist in code. Upload/status routes, the production JWT verifier, the ingestion worker/queue, the fail-closed audit sink, evaluation capture, and Langfuse wiring remain `Planned` or `TBD` and are listed under [Known limitations](#known-limitations).
+**Status:** structured logging, request tracing, core metrics, token/cost tracking, and local console export are `Implemented` for the application foundation, question path, document status route, JWT authentication middleware, retrieval, ingestion pipeline, and providers that exist in code. The HTTP upload route, the ingestion worker/queue, the fail-closed append-only audit sink, evaluation capture, and Langfuse wiring remain `Planned` or `TBD` and are listed under [Known limitations](#known-limitations).
 
 ## Telemetry at a Glance
 
@@ -42,7 +42,7 @@ Logs are single-line JSON objects written to stdout. The schema is stable: unkno
 | Embedding generation | `embedding.completed`, `embedding.failed` (ingestion batch); `retrieval.embedding.completed`, `retrieval.embedding.degraded`, `retrieval.embedding.failed`, `retrieval.embedding.retry` (query embedding) |
 | Retrieval | `retrieval.completed`, `retrieval.failed` (RAG retrieval stage and retrieval orchestrator); `retrieval.search.completed` and `retrieval.search.retry` (search adapter) |
 | LLM generation | `llm.completed` (model, input/output tokens, finish reason, duration, cost when configured); `llm.failed`; `llm.timeout`; `llm.provider_error`; `llm.retry_scheduled`; `query.completed` (disposition, reason code, counts, tokens, cost) |
-| Audit (separate logger) | Existing `aksara.audit` warning records from post-retrieval and citation-denial checks — see [Known limitations](#known-limitations) |
+| Audit (separate logger) | Structured `aksara.audit` events for authentication success/failure, query/document-status authorization, post-retrieval denials, citation withholding, and prompt-injection signals (identifier-only fields) — fail-closed append-only sink remains `Planned`; see [Known limitations](#known-limitations) |
 
 Example `query.completed` record (synthetic values):
 
@@ -229,10 +229,10 @@ uv run mypy
 
 ## Known limitations
 
-- HTTP upload and status routes, the production JWT/JWKS verifier, and the ingestion worker/queue do not exist yet; their upload/queue spans and metrics are `Planned` with those features.
+- The HTTP upload route and ingestion worker/queue do not exist yet; their upload/queue spans and metrics are `Planned` with those features.
 - Ingestion spans/logs are emitted by `IngestionPipeline.process` and the embedding batcher; a worker process would add queue delivery/attempt telemetry when implemented.
-- `auth.resolve` spans cover the injected resolver seam; the production authentication implementation remains `Planned`.
-- Audit events are still warning logs on the `aksara.audit` logger, not a separate fail-closed audit sink. When the audit sink is implemented, it must remain separate from diagnostic telemetry.
+- `auth.resolve` spans cover JWT/JWKS verification and route authentication; live Entra ID/JWKS behavior has not been verified.
+- Audit events are structured records on the `aksara.audit` logger, not a separate fail-closed append-only audit sink. When the audit sink is implemented, it must remain separate from diagnostic telemetry.
 - Langfuse is not wired; per-stage embedding/search cost attribution and sampling configuration are deferred.
 - Metric snapshots and traces are not stored by the application itself; retention and access control belong to the configured OTLP backend.
 

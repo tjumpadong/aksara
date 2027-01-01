@@ -9,12 +9,13 @@ This directory contains automated tests for Aksara. The baseline covers configur
 - pytest 9 is configured in `pyproject.toml`.
 - Unit tests cover settings validation, health, readiness, request IDs, the JSON log format, API error envelopes, migration pairing/ordering, schema validation, document parsing, chunking, retrieval result handling, citation mapping, abstention, and typed mock-adapter failures.
 - The MVP test foundation provides synthetic Thai/English/mixed PDF and text documents, retrieval fixtures, mock adapters, reusable builders, and temporary test data helpers under `tests/support/` and `tests/fixtures/`.
-- RAG orchestration and question API tests (`tests/test_rag_service.py`, `tests/test_rag_resilience.py`, `tests/test_rag_authorization.py`, `tests/test_rag_config.py`, `tests/test_rag_context_prompt.py`, `tests/test_rag_output_citations.py`, `tests/test_rag_provider.py`, `tests/test_questions_api.py`) use injected fake search, repository, LLM, and user-context resolver dependencies. Production bearer/JWKS authentication and provider adapters remain `Planned`.
-- `tests/integration/` adds contract-level ingestion-to-retrieval, retrieval-to-answer, empty-retrieval, citation-validation, invalid-document, provider-failure, authorization-boundary, and end-to-end API workflow tests using deterministic fakes and a test-only API workflow harness. `test_production_rag_workflow.py` exercises the production ingestion pipeline, retrieval orchestration, `RagService`, and question route through the FastAPI app with injected provider doubles. Production upload/status API handlers, capture storage, and the production authorization-policy adapter remain `Planned`; the harness is not production code.
-- Integration tests in `tests/integration/` also exercise PostgreSQL migrations and the document/version/chunk repositories against a disposable database. They are skipped unless `AKSARA_TEST_DATABASE_URL` is set; see [local development](../docs/development/local-development.md).
-- `tests/evaluation/` tests the versioned smoke dataset loader, metric calculations, runner repeatability/replay, incomplete-run handling, security exposure detection, HTTP capture join, production-path `RagService` scoring, and CLI. The evaluation package lives in `src/aksara/evaluation/` with dataset artifacts under `evaluation/`.
+- RAG orchestration and question API tests (`tests/test_rag_service.py`, `tests/test_rag_resilience.py`, `tests/test_rag_authorization.py`, `tests/test_rag_config.py`, `tests/test_rag_context_prompt.py`, `tests/test_rag_output_citations.py`, `tests/test_rag_provider.py`, `tests/test_questions_api.py`) use injected fake search, repository, LLM, and user-context resolver dependencies. Production bearer/JWKS authentication is covered in `tests/security/test_authentication.py` with generated RSA keys and a fake JWKS fetcher.
+- `tests/integration/` adds contract-level ingestion-to-retrieval, retrieval-to-answer, empty-retrieval, citation-validation, invalid-document, provider-failure, authorization-boundary, and end-to-end API workflow tests using deterministic fakes and a test-only API workflow harness. `test_production_rag_workflow.py` exercises the production ingestion pipeline, retrieval orchestration, `RagService`, and question route through the FastAPI app with injected provider doubles. The production upload route, capture storage, and a unified authorization-policy adapter remain `Planned`; the API harness is not production code, although the production document status route is covered in `tests/security/test_authorization_api.py`.
+- Integration tests in `tests/integration/` also exercise PostgreSQL migrations and the document/version/chunk repositories against a disposable database. They are skipped unless `AKSARA_TEST_DATABASE_URL` is set (19 skipped in the current verification environment); see [local development](../docs/development/local-development.md).
+- `tests/evaluation/` tests the versioned smoke dataset loader, metric calculations, runner repeatability/replay, incomplete-run handling, security exposure detection, HTTP capture join, production-path `RagService` scoring, regression comparison, configurable thresholds, retrieval inspection, and CLI. The evaluation package lives in `src/aksara/evaluation/` with dataset artifacts under `evaluation/`.
+- `tests/security/` covers RS256 JWT/JWKS authentication, route protection, document status/read-matrix authorization, upload/query input validation, RAG injection and output safeguards, and secret/log leakage. `tests/benchmark/` covers benchmark dataset integrity, metrics/comparison, and a quick CLI smoke run. `tests/providers/` covers the Azure AI Search adapter with fake SDK clients; `tests/retrieval/` covers normalization, filters, ranking, mapping, configuration, and orchestration.
 - The foundation uses the shared contracts in `src/aksara/domain/` and `src/aksara/interfaces/` and follows the MVP decision ADRs. Test-only fixture container schemas live in `tests/support/models.py`; reference helpers, the reference chunker, and integration harnesses are documented provisional utilities, not production implementations. See [fixtures/README.md](fixtures/README.md).
-- Dedicated security and performance suites do not exist yet; authorization policy unit tests live in `tests/retrieval/test_authorization.py` and `tests/test_rag_authorization.py`. See [evaluation methodology](../docs/evaluation/methodology.md).
+- There is no `tests/performance/` load/soak suite yet; the benchmark harness under `src/aksara/benchmark/` is exercised by `tests/benchmark/`. Live Azure/PostgreSQL verification remains `Planned`; see [Known limitations](../docs/development/mvp-limitations.md).
 
 ## Test Foundation
 
@@ -25,18 +26,18 @@ This directory contains automated tests for Aksara. The baseline covers configur
 
 Usage details, decision alignment, and known test-double limitations are documented in [fixtures/README.md](fixtures/README.md).
 
-## Planned Test Levels
+## Test Levels and Suites
 
-| Level | Scope | Location intent |
-|---|---|---|
-| Unit | Pure logic, policy evaluation, formatting, redaction | Alongside source modules |
-| Integration | Component boundaries with fakes (ingestion, retrieval-to-answer, citations, failures, auth boundaries) | `tests/integration/` |
-| End-to-end | Contract-level upload/status/question workflow with synthetic identities; production question route with injected providers | `tests/integration/test_api_workflow.py`, `tests/integration/test_production_rag_workflow.py` (production upload/status route E2E `Planned`) |
-| Security | Authorization matrix, injection, upload handling | `tests/integration/test_authorization_boundaries.py` (production policy adapter `Planned`) |
-| Evaluation | Golden dataset, metrics, runner, replay, reports | `tests/evaluation/` |
-| Performance | Load and soak profiles | `tests/performance/` |
-
-The final layout is `tests/` for unit tests at the root, with subdirectories added for integration, end-to-end, security, evaluation, and performance suites as those capabilities exist.
+| Level / suite | Scope | Location | Status |
+|---|---|---|---|
+| Unit | Configuration, health/readiness, request IDs, logging/redaction, errors, parsing, chunking, retrieval, RAG, citations, abstention, observability | `tests/` root | Implemented |
+| Integration | Production ingestion-to-retrieval, production RAG workflow, citation validation, provider failures, authorization boundaries, test-only API workflow harness, PostgreSQL migrations/repositories | `tests/integration/` | Implemented (PostgreSQL tests require `AKSARA_TEST_DATABASE_URL`) |
+| Retrieval / providers | Normalization, policy filters, ranking, mapping, orchestration, Azure AI Search adapter with SDK doubles | `tests/retrieval/`, `tests/providers/` | Implemented |
+| Security | JWT/JWKS auth, protected routes, document status read matrix, input/file validation, RAG injection/output/citation safeguards, secret/log leakage | `tests/security/` | Implemented |
+| Evaluation | Smoke dataset, metrics, runner, replay, comparison, thresholds, inspection, production-path fixture scoring, CLI | `tests/evaluation/` | Implemented |
+| Benchmark | Dataset integrity/tamper checks, metrics/comparison, quick CLI smoke | `tests/benchmark/` | Implemented |
+| End-to-end HTTP upload flow | Multipart upload/status/question workflow with production routes | `tests/integration/test_api_workflow.py` uses test harness; production upload route `Planned` | Partially implemented |
+| Performance / load | Peak/stress/soak profiles, real-provider latency | `tests/performance/` | `Planned` |
 
 ## Test Data Rules
 
@@ -68,11 +69,18 @@ The test plan is specified in [docs/security/security-testing.md](../docs/securi
 ## Commands
 
 ```bash
-uv sync
+uv sync --frozen
 uv run pytest
+uv run pytest tests/security -q
+uv run pytest tests/evaluation -q
+uv run pytest tests/benchmark -q
+
+# PostgreSQL migration/repository tests against a disposable database only
+AKSARA_TEST_DATABASE_URL=postgresql://aksara:<password>@localhost:5432/aksara_test \
+  uv run pytest tests/integration
 ```
 
-Format, lint, and type-check commands are documented in [local development](../docs/development/local-development.md).
+Recorded verification on commit `917c8d2`: 746 passed, 19 skipped (PostgreSQL integration tests). Format, lint, and type-check commands are documented in [local development](../docs/development/local-development.md); verification details are in [MVP evidence](../docs/development/mvp-evidence.md).
 
 ## Related Documents
 

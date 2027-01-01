@@ -2,7 +2,7 @@
 
 ## Status
 
-The core MVP ingestion modules and tests are `Implemented`. The HTTP upload/status surface, persistence adapters, storage, queue delivery, and lifecycle sweep queries remain `Planned` because their shared interfaces are not yet defined (see [implementation readiness](implementation-readiness.md)). Retrieval, generation, and API schemas are out of scope for this change.
+The core MVP ingestion modules and tests are `Implemented`. PostgreSQL document/version/chunk persistence adapters and versioned migrations are also `Implemented` (`src/aksara/repositories/`, exercised when `AKSARA_TEST_DATABASE_URL` is set). The HTTP upload surface, source blob storage, queue delivery, idempotency store, lifecycle sweep queries, and ingestion worker remain `Planned` because their shared interfaces are not yet defined (see [implementation readiness](implementation-readiness.md), [Known limitations](mvp-limitations.md), and the [MVP gap analysis](mvp-gap-analysis.md)). Retrieval, generation, and API schemas are documented separately.
 
 ## Modules
 
@@ -32,8 +32,8 @@ The core MVP ingestion modules and tests are `Implemented`. The HTTP upload/stat
 - **Ingestion queue and job schema (B2).** Service Bus publication/consumption, attempt-count persistence, DLQ diagnostics, and reconciliation of stored versions older than 120 seconds require an agreed queue/job contract.
 - **Idempotency store (B2).** `Idempotency-Key` replay/conflict behavior belongs to the upload API and persistence layer.
 - **Lifecycle enumeration and expected-status transitions (B1).** Activation/expiry/supersession sweeps, deletion verification/purge, and atomic claim guards need repository query/transition extensions. Supersession and purge are also blocked by the missing search removal capability.
-- **API upload/status routes (WS-1).** Multipart parsing, request schema validation, authentication/authorization, and HTTP error mapping are not in this package.
-- **Configuration wiring (WS-7).** `IngestionSettings` and adapter constructors accept the specification defaults; adding the `AKSARA_*` settings to `Settings` and `.env.example` remains a shared-config change.
+- **API upload route (WS-1).** Multipart parsing, idempotency handling, request schema validation, and HTTP error mapping for `POST /api/v1/documents` are not implemented. The document status route exists separately and enforces the read matrix.
+- **Configuration wiring (WS-7).** `AKSARA_*` settings and `.env.example` entries exist, but `IngestionSettings` is not built automatically from `Settings`; the manual ingestion wiring must map fields as shown in the [API usage guide](api-usage.md).
 
 ## Validation
 
