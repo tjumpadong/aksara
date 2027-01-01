@@ -9,7 +9,7 @@ This document describes how to install, run, test, evaluate, benchmark, and vali
 - The FastAPI service exposes `GET /health` (anonymous), authenticated `GET /ready` (PostgreSQL readiness probe outside the MVP API contract), `POST /api/v1/questions`, and `GET /api/v1/documents/{document_id}`.
 - JWT/JWKS bearer authentication, claim mapping, and route protection are implemented in `src/aksara/api/auth.py`. Protected endpoints fail closed with `503` when a resolver or dependency is not configured.
 - The ingestion core, retrieval engine, grounded RAG orchestration, PostgreSQL persistence adapters with versioned migrations, evaluation harness, observability, and mock-provider benchmark harness are `Implemented` against shared contracts and deterministic test doubles.
-- `create_app()` accepts injected dependencies. The default application does **not** construct a `RagService`, model/search adapters, or a production composition root, so authenticated question requests return `503 dependency_unavailable`. There is **no HTTP upload route** (`POST /api/v1/documents` is `Planned`).
+- `create_app()` accepts injected dependencies. The default application does **not** construct a `RagService`, model/search adapters, an auth resolver, or a production composition root; a question request with a token returns `503 dependency_unavailable` until authentication settings and a `RagService` are configured. There is **no HTTP upload route** (`POST /api/v1/documents` is `Planned`).
 - PostgreSQL persistence is implemented, but the integration tests require a disposable database; `compose.yaml` defines only PostgreSQL and Azurite, and CI does not provision PostgreSQL. Azure OpenAI, Azure AI Search, Azure Document Intelligence, Service Bus, and Key Vault have no local emulators; tests use deterministic doubles.
 - Ingestion worker/queue, source blob storage, idempotency store, lifecycle sweeps, fail-closed audit sink, evaluation capture, and live Azure verification remain `Planned`. See [Known limitations](mvp-limitations.md) and the [MVP gap analysis](mvp-gap-analysis.md).
 
@@ -124,7 +124,7 @@ To connect a container to the compose PostgreSQL on Linux, pass a host-reachable
 ```bash
 docker run --rm -p 8000:8000 \
   --add-host=host.docker.internal:host-gateway \
-  -e DATABASE_URL=postgresql://aksara:<local-password>@host.docker.internal:5432/aksara \
+  -e 'DATABASE_URL=postgresql://aksara:<local-password>@host.docker.internal:5432/aksara' \
   aksara:local
 ```
 
@@ -139,12 +139,14 @@ docker run --rm -p 8000:8000 \
 | Lint | `uv run ruff check .` |
 | Type check | `uv run mypy` |
 | Full test suite | `uv run pytest` |
-| PostgreSQL integration tests | `AKSARA_TEST_DATABASE_URL=postgresql://aksara:<password>@localhost:5432/aksara_test uv run pytest tests/integration` |
+| PostgreSQL integration tests | `AKSARA_TEST_DATABASE_URL='postgresql://aksara:<password>@localhost:5432/aksara_test' uv run pytest tests/integration` |
 | Security tests | `uv run pytest tests/security -q` |
 | Evaluation tests | `uv run pytest tests/evaluation -q` |
 | Benchmark tests | `uv run pytest tests/benchmark -q` |
 | Retrieval and provider tests | `uv run pytest tests/retrieval tests/providers -q` |
 | OpenTofu format and validate | `tofu fmt -check -recursive infra && tofu -chdir=infra init -backend=false && tofu -chdir=infra validate` |
+
+The PostgreSQL integration test command needs a disposable `aksara_test` database; Compose creates only the `aksara` database. Create it once with `docker compose exec postgres createdb -U aksara aksara_test`. The tests apply and roll back migrations and delete rows in that database.
 
 Test layout:
 
@@ -243,16 +245,16 @@ CI success is not human approval and does not satisfy the pull request review re
 | `uv: command not found` or wrong Python selected | uv is not installed or the shell is not using Python 3.12 | Install uv 0.11+; run `uv python find 3.12` and `uv sync --frozen` |
 | `docker compose up` fails with `set POSTGRES_PASSWORD` | The local password is absent from `.env` | Set `POSTGRES_PASSWORD` in `.env` (local-only value) |
 | `docker: command not found` | Docker is not installed in the environment | Use the unit/evaluation/benchmark commands that do not require containers, or install Docker; PostgreSQL integration tests will skip without a database |
-| PostgreSQL rejects the connection | Wrong URL, container not healthy, or migration target does not exist | Check `docker compose ps`, verify `DATABASE_URL` matches `POSTGRES_PASSWORD`, and wait for the healthcheck |
+| PostgreSQL rejects the connection | Wrong URL, container not healthy, or database does not exist | Check `docker compose ps`, verify `DATABASE_URL` matches `POSTGRES_PASSWORD`, and wait for the healthcheck |
 | Migrations report `DATABASE_URL` required | The setting is missing or blank | Set `DATABASE_URL` in `.env`; never hard-code credentials |
 | `GET /ready` returns `401` with no token | Protected route requires bearer authentication | Send `Authorization: Bearer <token>`; configure `AUTH_ISSUER` and `AUTH_AUDIENCE` and reachable JWKS |
-| `GET /ready` returns `503` | Authentication resolver is unconfigured, or PostgreSQL is unreachable/unmigrated | Configure auth settings, check `DATABASE_URL`, run migrations, verify `docker compose ps`, then retry |
+| `GET /ready` returns `503` | Authentication resolver is unconfigured, or PostgreSQL is unreachable/missing | Configure auth settings, check `DATABASE_URL`, verify `docker compose ps`, then retry; `/ready` only runs `SELECT 1` and does not check migrations, so run migrations separately |
 | `GET /ready` returns `200`, `/api/v1/questions` returns `503` | Default `create_app()` has no `RagService` | Inject a `RagService` as shown in [API usage](api-usage.md#wiring-the-question-route), or use the [demo walkthrough](demo-walkthrough.md) with deterministic doubles |
 | `POST /api/v1/questions` returns `401` | Missing/malformed/expired token, wrong issuer/audience, invalid signature, or unknown signing key | Check `Authorization: Bearer ...` header; verify token claims against `AUTH_ISSUER`/`AUTH_AUDIENCE`; review content-free `aksara.audit` log events |
 | `403` on a question or status request | Token is valid but lacks a query role, or carries incomplete identity claims | Map roles/groups/department claims from the configured claim names; tokens with group overage markers are rejected by design |
 | `404` on `GET /api/v1/documents/{id}` | Document missing, unauthorized, future-effective, or expired | This non-revealing response is intentional; verify document metadata, effective dates, department, classification, and roles |
 | `422 validation_failed` on a question | Blank, control-character, oversized (>2000), or extra-field payload | Send only `{"question": "..."}` with non-whitespace text; validation errors do not echo submitted values |
-| `401` for an unknown `/api/v1/...` path without a token | Authentication middleware protects the whole `/api/v1/` prefix before routing | Authenticate first; the route will then resolve normally (or `404` when authenticated) |
+| `401` for an unknown `/api/v1/...` path without a token | Authentication middleware protects the whole `/api/v1/` prefix before routing | Authenticate first; with auth configured an unknown path returns `404`, but without a configured auth resolver any token still returns `503` |
 | Browser cannot open `/docs` or `/openapi.json` | OpenAPI HTTP routes are disabled in `create_app()` | Use [API usage](api-usage.md) and [API contracts](../contracts/api-contracts.md) |
 | Azure calls fail with authentication errors | Not signed in or missing a least-privilege role on a sandbox resource | Run `az login`; verify role assignments; remember service keys are disabled |
 | Search returns nothing | Index not created/loaded, identity mismatch, or authorization filter excludes results | Run `AzureSearchProvider.ensure_index`, check `AZURE_SEARCH_INDEX_NAME`, verify index identity and metadata/effective dates |

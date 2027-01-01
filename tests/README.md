@@ -76,7 +76,9 @@ uv run pytest tests/evaluation -q
 uv run pytest tests/benchmark -q
 
 # PostgreSQL migration/repository tests against a disposable database only
-AKSARA_TEST_DATABASE_URL=postgresql://aksara:<password>@localhost:5432/aksara_test \
+# Compose creates only `aksara`; create a disposable test database once
+docker compose exec postgres createdb -U aksara aksara_test
+AKSARA_TEST_DATABASE_URL='postgresql://aksara:<password>@localhost:5432/aksara_test' \
   uv run pytest tests/integration
 ```
 

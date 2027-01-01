@@ -344,7 +344,7 @@ if __name__ == "__main__":
 
 ## Scenario Results
 
-The following outputs were captured from an actual run of the script on 2027-01-01 (Python 3.12.3, repository commit `917c8d2` base). Output is abbreviated where noted; all quoted statuses, dispositions, citation documents, and counts are exact.
+The following outputs were captured from an actual run of the script on 2027-01-01 (Python 3.12.3, repository commit `917c8d2` base). The script prints a summary object rather than the full HTTP response and truncates each `text` value to its first 160 characters; the blocks below reproduce those exact summary outputs. All quoted statuses, dispositions, citation documents, and counts match the captured run.
 
 ### 1. Thai document and Thai question
 
@@ -365,7 +365,7 @@ HTTP 200; X-Request-ID: demo-request
   "citation_documents": [
     "doc-demo-th"
   ],
-  "text": "1.2 ประเภทการลา\n\nลาป่วย ต้องแจ้งหัวหน้างานภายในวันที่เริ่มลา\nลากิจ ได้รับสิทธิ์ 5 วันต่อปี\nลาพักร้อน สะสมได้ไม่เกิน 15 วัน [C1] 1.3 การอนุมัติ..."
+  "text": "1.2 ประเภทการลา\n\nลาป่วย ต้องแจ้งหัวหน้างานภายในวันที่เริ่มลา\nลากิจ ได้รับสิทธิ์ 5 วันต่อปี\nลาพักร้อน สะสมได้ไม่เกิน 15 วัน [C1] 1.3 การอนุมัติ\n\nคำขอลาต้องได้รับ"
 }
 LLM calls this request: 1
 ```
@@ -391,7 +391,7 @@ HTTP 200; X-Request-ID: demo-request
   "citation_documents": [
     "doc-demo-en"
   ],
-  "text": "1 Purpose\n\nThis policy defines how employees claim reimbursable travel expenses. [C1] 3 Submission\n\nClaims must be submitted within 30 days of the trip end date..."
+  "text": "1 Purpose\n\nThis policy defines how employees claim reimbursable travel expenses. [C1] 3 Submission\n\nClaims must be submitted within 30 days of the trip end date"
 }
 LLM calls this request: 1
 ```
@@ -424,7 +424,7 @@ LLM calls this request: 1
 
 **This is a fixture limitation, not cross-language evidence.** The production retrieval design supports bilingual documents and queries through language metadata, Thai lexical normalization, and a multilingual embedding deployment used in hybrid Azure AI Search queries. Live cross-language retrieval has **not** been verified against Azure. The offline search double matches only lexical overlap (Thai character bigrams), so the Thai question matched the Thai leave-policy chunks instead of the English travel policy.
 
-The committed smoke evaluation shows the same limitation for its cross-language cases. For example, inspection of `q-007` (Thai question, English gold document) reports:
+The committed smoke evaluation shows the same limitation for its cross-language cases. For example, these selected fields from inspection of `q-007` (Thai question, English gold document) are:
 
 ```bash
 uv run python -m aksara.evaluation inspect \
@@ -465,7 +465,7 @@ HTTP 200; X-Request-ID: demo-request
     "doc-demo-en",
     "doc-demo-office"
   ],
-  "text": "1 Office Access\n\nThe operations office now opens at 07:30 and closes at 17:30 on weekdays. [C1] 1 Purpose\n\nThis policy defines how employees claim reimbursable..."
+  "text": "1 Office Access\n\nThe operations office now opens at 07:30 and closes at 17:30 on weekdays. [C1] 1 Purpose\n\nThis policy defines how employees claim reimbursable "
 }
 LLM calls this request: 1
 ```

@@ -10,8 +10,8 @@ Status language follows `docs/README.md`: `Implemented`, `In Progress`, `Planned
 
 | Limitation | Status | Impact / current behavior |
 |---|---|---|
-| HTTP document upload `POST /api/v1/documents` | `Planned` | No route exists; unsupported paths on `/api/v1/` are still authenticated first, then return `404`. Ingestion is only reachable through Python modules. |
-| Production composition root | `Planned` | `create_app()` accepts injected dependencies but does not construct `RagService`, embedding/search/LLM providers, or repository from `Settings`. Default authenticated question requests return `503 dependency_unavailable`. |
+| HTTP document upload `POST /api/v1/documents` | `Planned` | No route exists; unsupported paths on `/api/v1/` are still authenticated first, then return `404` when auth is configured (without an auth resolver any token returns `503`). Ingestion is only reachable through Python modules. |
+| Production composition root | `Planned` | `create_app()` accepts injected dependencies but does not construct `RagService`, embedding/search/LLM providers, or repository from `Settings`. Default `create_app()` has no auth resolver or `RagService`; a question request with a token returns `503 dependency_unavailable`. |
 | Identity configuration in default app | `Implemented` but fail-closed | Without `AUTH_ISSUER`/`AUTH_AUDIENCE` the JWT resolver is `None`; protected routes return `401` without a token and `503` with any bearer token. There is no development bypass. |
 | OpenAPI HTTP documentation | Disabled in app | `/docs`, `/redoc`, and `/openapi.json` are disabled (`docs_url=None`). Use Markdown contracts and examples. |
 | `GET /ready` readiness probe | `Implemented` (partial) | Authenticated probe outside the MVP API contract; checks only PostgreSQL reachability, not search/embedding/LLM readiness. Open question Q12 remains unresolved. |

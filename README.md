@@ -140,7 +140,7 @@ Verify the service:
 curl -i http://127.0.0.1:8000/health
 ```
 
-`GET /health` is the only anonymous endpoint. `GET /ready`, `POST /api/v1/questions`, and `GET /api/v1/documents/{document_id}` require a bearer token and configured JWT settings; protected endpoints fail closed with `401`/`503` until identity and dependencies are configured. The default application has no production RAG composition, so an authenticated question request returns `503 dependency_unavailable` unless a `RagService` is injected.
+`GET /health` is the only anonymous endpoint. `GET /ready`, `POST /api/v1/questions`, and `GET /api/v1/documents/{document_id}` require a bearer token and configured JWT settings; protected endpoints fail closed with `401`/`503` until identity and dependencies are configured. The default application has no production RAG composition; once authentication is configured, a question request with a valid token returns `503 dependency_unavailable` unless a `RagService` is injected.
 
 Full installation, environment, Docker, migration, testing, CI, evaluation, benchmark, and troubleshooting instructions are in the [local development guide](docs/development/local-development.md).
 
@@ -184,7 +184,7 @@ curl -sS -X POST http://127.0.0.1:8000/api/v1/questions \
 
 A successful response is an `Answer` with `disposition` (`answered` or `abstained`), `text`, `citations` (source document/version/chunk provenance and section path), detected `language`, `model_id`, and `prompt_version`. Abstentions carry no citations. The request requires a token whose mapped roles include a query role (`employee`, `knowledge_admin`, `security_admin`, or `evaluator`).
 
-> The default `create_app()` does not wire a `RagService` and returns `503 dependency_unavailable` for authenticated questions. The [API usage guide](docs/development/api-usage.md#wiring-the-question-route) shows the manual provider wiring, and the [demo walkthrough](docs/development/demo-walkthrough.md) runs the production route and `RagService` with deterministic test doubles.
+> The default `create_app()` does not wire a `RagService` or auth resolver; a question request with a token returns `503 dependency_unavailable` until authentication settings and a `RagService` are configured. The [API usage guide](docs/development/api-usage.md#wiring-the-question-route) shows the manual provider wiring, and the [demo walkthrough](docs/development/demo-walkthrough.md) runs the production route and `RagService` with deterministic test doubles.
 
 Document status is available at `GET /api/v1/documents/{document_id}` and applies the read matrix plus effective-date checks; unauthorized or missing documents return the same non-revealing `404`.
 
@@ -219,10 +219,11 @@ uv run mypy
 uv run pytest
 ```
 
-Optional PostgreSQL integration tests run only against a disposable database:
+Optional PostgreSQL integration tests run only against a disposable database. Compose creates only the `aksara` database, so create the test database once after starting PostgreSQL:
 
 ```bash
-AKSARA_TEST_DATABASE_URL=postgresql://aksara:<password>@localhost:5432/aksara_test \
+docker compose exec postgres createdb -U aksara aksara_test
+AKSARA_TEST_DATABASE_URL='postgresql://aksara:<password>@localhost:5432/aksara_test' \
   uv run pytest tests/integration
 ```
 
@@ -288,7 +289,7 @@ The walkthrough clearly labels every simulated/mocked provider boundary.
 Aksara is **not production-ready**. Key limitations:
 
 - No HTTP upload endpoint, ingestion worker/queue, blob storage adapter, idempotency store, or lifecycle sweep runner; ingestion runs only through the Python pipeline.
-- Default `create_app()` does not construct `RagService` or model/search adapters; authenticated questions return `503` unless the application is assembled with injected services.
+- Default `create_app()` does not construct a `RagService`, model/search adapters, or an auth resolver; a question request with a token returns `503` until authentication settings and injected services are configured.
 - No live verification against Azure OpenAI, Azure AI Search, Azure Document Intelligence, Azure Entra ID, PostgreSQL, Service Bus, or Key Vault; Docker image build was not verified in the documentation environment.
 - Evaluation is smoke-tier with deterministic doubles only: no production capture, no human review, no release-gate dataset, no NDCG or latency/cost distributions, and `run-http` cannot complete end-to-end until composition and capture exist.
 - Benchmarks use mock providers only and do not measure real provider latency, reranking quality, database round trips, or deployed scale.

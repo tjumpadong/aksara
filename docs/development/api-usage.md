@@ -111,7 +111,7 @@ Readiness probe requiring bearer authentication and a reachable PostgreSQL datab
 
 - No/malformed token: `401 unauthorized`.
 - Valid token but no configured JWT resolver: `503 dependency_unavailable` (the resolver is absent; the HTTP middleware renders the shared error envelope).
-- Missing/unreachable/unmigrated database: `503 dependency_unavailable`.
+- Missing or unreachable database: `503 dependency_unavailable`. The probe only runs `SELECT 1`; it does not check migrations, so a reachable database without the schema still returns `200`.
 - Ready: `200 OK`:
 
 ```json
@@ -197,13 +197,13 @@ Abstention response shape: `disposition` is `abstained`, `text` is a safe absten
 
 Behavior and errors:
 
-- The default `create_app()` stores no `RagService`. An authenticated request with a configured resolver but no injected service returns `503 dependency_unavailable` (actual response below); by default without auth settings, a request without a token returns `401` and one with any token returns `503`.
+- The default `create_app()` stores no `RagService`. With a configured resolver but no injected service, an authenticated request returns `503 dependency_unavailable`; without auth settings, a request without a token returns `401` and one with any token returns `503` because no resolver is configured.
 - Missing query role returns `403 forbidden` (for example a token whose only role is `viewer`).
 - Search, repository, or LLM failures return `503 dependency_unavailable` with no provider details.
 - Citation validation failures, unauthorized evidence, or outdated evidence withhold the answer and return a safe abstention; model text is never trusted for citation provenance.
 - `X-Request-ID` is echoed; logs and metrics record outcome, counts, prompt version, model, latency, and tokens, never question or document content.
 
-Actual default-app behavior from the demo:
+Actual default-app behavior from the demo (no auth resolver and no `RagService` configured):
 
 Response: `HTTP 401`
 
@@ -218,7 +218,7 @@ Response: `HTTP 401`
 }
 ```
 
-Response: `HTTP 503` (token supplied, but no `RagService` configured)
+Response: `HTTP 503` (token supplied; the default app has no auth resolver or `RagService` configured)
 
 ```json
 {
