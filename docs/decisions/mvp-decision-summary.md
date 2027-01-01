@@ -4,7 +4,7 @@
 
 This summary lists the decisions finalized for the Aksara MVP, the alternatives considered, the reasoning, and the impact on implementation. Detailed rationale and trade-offs are in the linked ADRs; implementation-ready behavior is in [docs/specifications](../specifications/README.md).
 
-Status: decisions are `Accepted` for the MVP and bind implementation unless superseded by a new ADR. The runtime capabilities remain `Planned`.
+Status: decisions are `Accepted` for the MVP and bind implementation unless superseded by a new ADR. The MVP runtime implements much of the accepted scope; remaining gaps are recorded in [Known limitations](../development/mvp-limitations.md) and the [MVP acceptance report](../release/mvp-acceptance-report.md).
 
 ## MVP Boundaries
 

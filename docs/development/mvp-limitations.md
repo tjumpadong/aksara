@@ -39,8 +39,8 @@ Status language follows `docs/README.md`: `Implemented`, `In Progress`, `Planned
 | Limitation | Status | Impact / current behavior |
 |---|---|---|
 | Live Azure verification | Not performed | Azure OpenAI (embeddings/chat), Azure AI Search (hybrid/semantic), Azure Document Intelligence, Service Bus, and Key Vault adapters exist in code but no live call was verified in this repository environment. |
-| Live PostgreSQL verification | Not performed here | Migrations and repositories are implemented and tested locally only when `AKSARA_TEST_DATABASE_URL` is set; CI provisions a disposable PostgreSQL 17 service for the 19 integration tests. |
-| Docker image build | Not verified in documentation environment | The Dockerfile and Compose stack are implemented; Docker is not installed in this verification environment, and CI defines container build and startup checks. |
+| Managed PostgreSQL verification | Partial | Migrations and repositories are verified against a disposable local PostgreSQL 16 server in the final acceptance run and a PostgreSQL 17 service in CI; managed Azure PostgreSQL is not deployed or verified. |
+| Docker image build | Verified in CI, not locally | The Dockerfile and Compose stack are implemented; local Docker was unavailable in the acceptance environment, while CI validates Compose configuration, builds the image, and passes the container `/health` startup check. |
 | Local compose stack | Partial | `compose.yaml` defines the API, PostgreSQL, and Azurite services; no worker service or Service Bus emulator, and Azurite has no blob adapter yet. |
 | OpenTofu infrastructure | Syntax/format only | `tofu fmt -check` and `tofu validate` pass; no `plan`/`apply`, remote state, or deployed environment exists. |
 | CI pipeline | Implemented (partial) | Runs code quality, tests with a disposable PostgreSQL 17 service, deterministic RAG evaluation, container configuration/build/startup, and OpenTofu validation on PRs and `main`. No dependency/secret/image scanning, live/sandbox tests, or deployment. |
@@ -116,6 +116,7 @@ Some architecture, contract, design, roadmap, and operations documents still car
 
 ## Related Documents
 
+- [MVP acceptance report](../release/mvp-acceptance-report.md)
 - [MVP gap analysis](mvp-gap-analysis.md)
 - [MVP evidence](mvp-evidence.md)
 - [MVP evaluation report](../evaluation/mvp-evaluation-report.md)

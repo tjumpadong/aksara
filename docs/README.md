@@ -15,6 +15,7 @@ The documentation is written to be read by engineers, security reviewers, evalua
 | Architecture and design | Implemented (documentation) | Conceptual architecture and design; runtime components are partially implemented |
 | Security documentation | Implemented | Threat model, data protection, security testing, and [MVP security review](security/mvp-security-review.md); target controls outside MVP remain `Planned` |
 | Evaluation documentation | Implemented | Strategy, metrics, benchmark plan; offline harness, smoke dataset, comparison/thresholds, and inspection implemented; release-gate dataset/capture/human review `Planned` |
+| MVP release acceptance | Implemented | Final acceptance report with test, evaluation, performance, security, and operational evidence, and known limitations; see [MVP acceptance report](release/mvp-acceptance-report.md) |
 | Operations documentation | Implemented (baseline) | Runbook, deployment strategy, recovery plans, observability, and performance baseline; no environment is deployed |
 | Architecture decisions | Implemented | ADR-0011 platform stack and ADR-0003/0004/0005/0007/0008/0012–0015 MVP decisions accepted; see [MVP decision summary](decisions/mvp-decision-summary.md) |
 | MVP implementation specifications | Implemented (documentation) | Implementation-ready behavior aligned to shared contracts; implementation is partial and gaps are tracked in the [MVP gap analysis](development/mvp-gap-analysis.md) |
@@ -33,6 +34,7 @@ The documentation is written to be read by engineers, security reviewers, evalua
 | [Evaluation](evaluation/README.md) | Evaluation layers, metric definitions, and benchmark methodology |
 | [Operations](operations/README.md) | Runbook, deployment strategy, disaster recovery, and performance baseline |
 | [Development](development/README.md) | Coding standards, Git workflow, local setup, API usage, demo walkthrough, MVP evidence, known limitations, and implementation notes |
+| [Release acceptance](release/mvp-acceptance-report.md) | Final MVP acceptance report, evidence, and remaining limitations |
 | [Decisions](decisions/README.md) | ADR process, template, accepted MVP decisions, and open questions |
 | [Specifications](specifications/README.md) | Implementation-ready MVP specifications for scope, ingestion, retrieval, RAG, security, evaluation, and operations |
 | [Roadmap](roadmap/README.md) | Phased delivery plan and exit criteria |

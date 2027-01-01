@@ -4,7 +4,7 @@
 
 This directory contains implementation-ready specifications for the Aksara MVP. They define exact MVP behavior for independent implementation workstreams and are aligned with the shared contracts in [`docs/contracts`](../contracts/README.md) and the accepted decisions in [`docs/decisions`](../decisions/README.md).
 
-These specifications are `Implemented` as documentation. Runtime capabilities remain `Planned`; no application implementation is claimed.
+These specifications are `Implemented` as documentation. The MVP runtime implements the ingestion core, retrieval, RAG orchestration, authentication/authorization, PostgreSQL persistence, evaluation harness, observability, and container/CI baseline; the HTTP upload route, ingestion worker/queue, production composition root, live Azure verification, and deployment remain `Planned` as recorded in [Known limitations](../development/mvp-limitations.md).
 
 ## Documents
 

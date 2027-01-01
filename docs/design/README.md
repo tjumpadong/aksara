@@ -4,7 +4,7 @@
 
 This section explains how the major capabilities of Aksara are intended to work. Each design document follows the same structure: purpose, responsibilities, inputs and outputs, processing stages, design considerations, failure scenarios, security considerations, and future extension points.
 
-The designs are conceptual. They define behavior and constraints without committing to a programming language, framework, vendor, or deployment topology. All capabilities are `Planned`.
+The designs are conceptual. They define behavior and constraints without committing to a programming language, framework, vendor, or deployment topology. Several MVP capabilities are implemented in production modules as recorded in the [README](../../README.md) and [Known limitations](../development/mvp-limitations.md); upload/worker/queue, live provider verification, production evaluation capture, and deployment remain `Planned`.
 
 For the MVP, the shared contracts in [`docs/contracts`](../contracts/README.md) and the implementation-ready [MVP specifications](../specifications/README.md) take precedence where a target design describes excluded or deferred behavior (for example DOCX/HTML/Markdown, malware scanning, per-document ACLs, streaming, or runtime semantic entailment). See [Implementation readiness](../development/implementation-readiness.md).
 
@@ -42,4 +42,4 @@ For the MVP, the shared contracts in [`docs/contracts`](../contracts/README.md) 
 
 ## Status
 
-All designs are `Implemented` as documentation and `Planned` as capabilities.
+Design documents are `Implemented` as documentation. MVP components are implemented in code to the extent recorded in the [README](../../README.md) and [Known limitations](../development/mvp-limitations.md), with remaining target capabilities `Planned`.

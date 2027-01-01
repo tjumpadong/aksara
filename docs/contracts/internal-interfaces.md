@@ -2,7 +2,7 @@
 
 ## Purpose
 
-This document defines the provider-agnostic boundaries between orchestration code and concrete adapters. The protocols are `Implemented` in `src/aksara/interfaces/`; concrete adapters and orchestration are `Planned`. Vendor SDK types must not cross these boundaries.
+This document defines the provider-agnostic boundaries between orchestration code and concrete adapters. The protocols are `Implemented` in `src/aksara/interfaces/`; MVP adapters and orchestration are `Implemented` in `src/aksara/{ingestion,retrieval,generation,providers,repositories}/` and verified with deterministic doubles and a disposable PostgreSQL database; worker/queue, source blob storage, and production composition wiring remain `Planned`. Vendor SDK types must not cross these boundaries.
 
 ## Common Rules
 

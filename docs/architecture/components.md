@@ -4,7 +4,7 @@
 
 This document defines the major components of Aksara, their responsibilities, interfaces, and failure behavior. Components are logical boundaries, not deployment units; several may be packaged into one service if a later ADR justifies it.
 
-All components are `Planned`. Nothing in this document exists in code. This document describes the target architecture; where it differs from the [MVP scope](../specifications/mvp-scope.md) and [specifications](../specifications/README.md), the shared contracts and MVP specifications take precedence (see [Implementation readiness](../development/implementation-readiness.md)).
+Twelve logical components describe the target architecture. Several are implemented as production Python modules in the MVP with deterministic provider doubles and PostgreSQL adapters; the HTTP upload route, ingestion worker/queue, source blob storage, idempotency store, lifecycle sweeps, fail-closed audit sink, production evaluation capture, and live Azure verification remain `Planned`. Per-component status below reflects the current repository; where this target architecture differs from the [MVP scope](../specifications/mvp-scope.md) and [specifications](../specifications/README.md), the shared contracts and MVP specifications take precedence (see [Implementation readiness](../development/implementation-readiness.md)).
 
 ## Component Map
 
@@ -37,7 +37,7 @@ All components are `Planned`. Nothing in this document exists in code. This docu
 
 **Failure behavior.** A validation failure returns a structured error and stores nothing retrievable. A queue failure leaves the version in `stored` state and is retried by the reconciliation sweep. A partially stored upload is cleaned up by a reconciliation job.
 
-**Status.** Planned.
+**Status.** In Progress — Python intake validation, stored-document construction, and `IngestionPipeline.process` exist; the HTTP upload route, queue/worker, source blob adapter, idempotency store, and lifecycle sweeps are `Planned`.
 
 ## 2. Document Storage
 
@@ -53,7 +53,7 @@ All components are `Planned`. Nothing in this document exists in code. This docu
 
 **Failure behavior.** Write failures are retried with idempotent keys. A checksum mismatch marks the version `failed` with `content_hash_mismatch` and raises an operational alert; the MVP has no quarantine status.
 
-**Status.** Planned.
+**Status.** In Progress — PostgreSQL document/version/chunk repositories and migrations exist; the source blob storage adapter is `Planned`.
 
 ## 3. Processing and Chunking
 
@@ -69,7 +69,7 @@ All components are `Planned`. Nothing in this document exists in code. This docu
 
 **Failure behavior.** Unsupported formats fail with a typed error and are excluded from the index. Extraction that yields insufficient text is flagged for administrator review. Processing is idempotent per `(document_id, version, pipeline_version)`.
 
-**Status.** Planned.
+**Status.** Implemented — plain-text parser, Azure Document Intelligence PDF adapter (tested with doubles), deterministic Thai-aware chunker, and ingestion lifecycle pipeline exist.
 
 ## 4. Embedding Generation
 
@@ -85,7 +85,7 @@ All components are `Planned`. Nothing in this document exists in code. This docu
 
 **Failure behavior.** Provider failures are retried with backoff; exhausted retries leave chunks unindexed and visible as an ingestion backlog. A model version mismatch blocks query execution rather than silently mixing vector spaces.
 
-**Status.** Planned.
+**Status.** Implemented — `AzureOpenAIEmbeddingProvider` and batched ingestion/query embedding exist and are tested with doubles; live Azure remains unverified.
 
 ## 5. Retrieval Engine
 
@@ -101,7 +101,7 @@ All components are `Planned`. Nothing in this document exists in code. This docu
 
 **Failure behavior.** In the MVP, a query embedding failure degrades to lexical-only BM25 with the same filters; a semantic ranker failure falls back to RRF order; a search service failure raises a typed dependency error mapped to `503`, never an unfiltered search. Degradation is recorded internally because the current contract cannot set `RetrievedContext.degraded` from `SearchResult`.
 
-**Status.** Planned.
+**Status.** Implemented — `RetrievalOrchestrator`, authorization/effective-date filters, lexical normalization, and `AzureSearchProvider` exist; `RagService` currently calls `SearchProvider.search` directly (T-01), and live Azure is unverified.
 
 ## 6. Reranking
 
@@ -117,7 +117,7 @@ All components are `Planned`. Nothing in this document exists in code. This docu
 
 **Failure behavior.** Reranker timeout, unavailability, or partial response falls back to RRF order, applies no rerank threshold, and records internal degradation (`reranker_unavailable`); it does not drop authorization filtering.
 
-**Status.** Planned.
+**Status.** Implemented — semantic reranker configuration, cutoff, and RRF fallback live in `AzureSearchProvider`; live Azure semantic ranking is unverified.
 
 ## 7. RAG Orchestration
 
@@ -133,7 +133,7 @@ All components are `Planned`. Nothing in this document exists in code. This docu
 
 **Failure behavior.** Insufficient evidence produces an abstention with a safe explanation, not a speculative answer. Generation provider failure produces a typed error mapped to `503 dependency_unavailable`; no ungrounded fallback is allowed. Citation validation failure withholds the entire answer and returns an abstained `Answer` with no citations per [ADR-0014](../decisions/adr-0014-rag-output-and-citation-contract.md).
 
-**Status.** Planned.
+**Status.** Implemented — `RagService` provides evidence checks, context assembly, generation, abstention, citation validation, and usage accounting; the default app requires an injected service until the production composition root is `Planned`.
 
 ## 8. Answer Generation
 
@@ -149,7 +149,7 @@ All components are `Planned`. Nothing in this document exists in code. This docu
 
 **Failure behavior.** Timeouts, rate limits, and provider errors are retried within a bounded budget, then surfaced as a typed failure. The platform never substitutes an ungrounded model call to fill the gap.
 
-**Status.** Planned.
+**Status.** Implemented — the versioned `rag-v1` prompt and `AzureOpenAILLMProvider` adapter exist; live Azure model behavior is unverified.
 
 ## 9. Citation Validation
 
@@ -165,7 +165,7 @@ All components are `Planned`. Nothing in this document exists in code. This docu
 
 **Failure behavior.** Any citation validation failure withholds the entire answer as `abstained` with no citations; a citation that fails authorization or state is treated as a security/audit event, not a formatting warning.
 
-**Status.** Planned.
+**Status.** Implemented — deterministic citation existence, provenance, authorization, state, and claim-label validation with withholding/abstention exist; semantic entailment and human review are `Planned`.
 
 ## 10. Identity and Authorization
 
@@ -181,7 +181,7 @@ All components are `Planned`. Nothing in this document exists in code. This docu
 
 **Failure behavior.** If policy evaluation is unavailable, requests fail closed. If identity claims are incomplete, the request is rejected rather than treated as public.
 
-**Status.** Planned.
+**Status.** Implemented — RS256 JWT/JWKS resolver, route protection, deny-by-default read matrix, effective-date checks, and audit log events exist; live Entra ID verification and a fail-closed audit sink are `Planned`.
 
 ## 11. Evaluation
 
@@ -197,7 +197,7 @@ All components are `Planned`. Nothing in this document exists in code. This docu
 
 **Failure behavior.** A failed evaluation run is a release blocker, not a warning. Missing dataset versions invalidate comparison.
 
-**Status.** Planned.
+**Status.** In Progress — the offline harness, smoke dataset, metrics, replay, comparison, thresholds, inspection, and production-path fixture tests exist; release-gate dataset/corpus, production capture, human review, and automated release gates are `Planned`.
 
 ## 12. Observability
 
@@ -213,7 +213,7 @@ All components are `Planned`. Nothing in this document exists in code. This docu
 
 **Failure behavior.** Telemetry loss must not fail user requests; instrumentation is non-blocking and sampled. Audit loss is treated as a security incident.
 
-**Status.** Planned.
+**Status.** In Progress — structured JSON logs with redaction, OpenTelemetry traces/metrics, token/cost tracking, and content-free audit events exist; dashboards, alerting, a fail-closed audit sink, and Langfuse wiring are `Planned`.
 
 ## Related Documents
 

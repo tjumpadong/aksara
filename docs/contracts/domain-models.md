@@ -2,7 +2,7 @@
 
 ## Purpose
 
-This document defines the shared domain schemas used by API, ingestion, retrieval, generation, and storage contracts. The schemas are `Implemented` as Pydantic models in `src/aksara/domain/models.py`; behavior that uses them is `Planned`.
+This document defines the shared domain schemas used by API, ingestion, retrieval, generation, and storage contracts. The schemas are `Implemented` as Pydantic models in `src/aksara/domain/models.py`; behavior that uses them is `Implemented` across the ingestion, retrieval, generation, API, and PostgreSQL modules, with remaining gaps tracked in [Known limitations](../development/mvp-limitations.md).
 
 ## Conventions
 

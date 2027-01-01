@@ -339,7 +339,7 @@ comparison. The MVP targets (API p95 <= 8 s, retrieval p95 <= 2 s, ingestion fre
 
 All 82 Markdown files checked had valid relative links (0 broken). However, several documents
 contain stale status statements that contradict the audited tree at `bdb4eae`. They were not
-rewritten by this audit; they are recorded here for a follow-up documentation PR.
+rewritten by this audit; they are recorded here for a follow-up documentation PR. **Status update (2027-01-01 final acceptance):** the listed documents were refreshed in the acceptance PR; see the [MVP acceptance report](../release/mvp-acceptance-report.md).
 
 | Document | Stale or inaccurate statement | Current evidence |
 |---|---|---|

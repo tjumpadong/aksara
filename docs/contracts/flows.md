@@ -2,7 +2,7 @@
 
 ## Purpose
 
-These diagrams show how the MVP contracts connect during ingestion and question answering. They describe intended interactions, not deployed infrastructure; all runtime components are `Planned`.
+These diagrams show how the MVP contracts connect during ingestion and question answering. They describe intended interactions, not deployed infrastructure; the query, status, health, readiness, ingestion-core, evaluation, and repository paths are implemented in production modules with deterministic provider doubles, while HTTP upload, worker/queue, source storage, and production capture remain `Planned`.
 
 ## Ingestion Flow
 
