@@ -26,7 +26,9 @@ from jwt.exceptions import (
     MissingRequiredClaimError,
 )
 from pydantic import ValidationError
+from starlette.responses import Response
 
+from aksara.api.exception_handlers import render_http_exception
 from aksara.config import ConfigurationError, Settings
 from aksara.domain.models import UserContext
 
@@ -179,6 +181,7 @@ async def authenticate_request(request: Request) -> UserContext:
             extra={
                 "event": "audit.authorization_denied",
                 "outcome": "deny",
+                "action": "authenticate",
                 "reason_code": error.reason_code,
             },
         )
@@ -188,9 +191,41 @@ async def authenticate_request(request: Request) -> UserContext:
         extra={
             "event": "audit.authentication_succeeded",
             "outcome": "allow",
+            "action": "authenticate",
+            "principal_id": user_context.principal_id,
         },
     )
     return user_context
+
+
+def resolved_user_context(request: Request) -> UserContext:
+    """Return the identity resolved by the authentication middleware."""
+    user_context = getattr(request.state, "user_context", None)
+    if not isinstance(user_context, UserContext):
+        raise HTTPException(
+            status_code=503,
+            detail="Authentication service is unavailable.",
+        )
+    return user_context
+
+
+def _is_protected_path(path: str) -> bool:
+    return path == "/ready" or path.startswith("/api/v1/")
+
+
+async def authenticate_protected_request(
+    request: Request,
+    call_next: Callable[[Request], Awaitable[Response]],
+) -> Response:
+    """Authenticate protected routes before FastAPI validates request input."""
+    if not _is_protected_path(request.url.path):
+        return await call_next(request)
+    try:
+        user_context = await authenticate_request(request)
+    except HTTPException as exc:
+        return await render_http_exception(request, exc)
+    request.state.user_context = user_context
+    return await call_next(request)
 
 
 def _extract_bearer_token(authorization: str | None) -> str:
@@ -213,6 +248,7 @@ def _audit_authentication_failure(reason_code: str) -> None:
         extra={
             "event": "audit.authentication_failed",
             "outcome": "deny",
+            "action": "authenticate",
             "reason_code": reason_code,
         },
     )
@@ -234,7 +270,6 @@ class JwtUserContextResolver:
         jwks_url: str | None = None,
         http_fetcher: JsonFetcher | None = None,
         clock: Callable[[], float] | None = None,
-        algorithms: Sequence[str] = _ALLOWED_ALGORITHMS,
         fetch_timeout_seconds: float = _DEFAULT_FETCH_TIMEOUT_SECONDS,
     ) -> None:
         normalized_issuer = issuer.strip().rstrip("/")
@@ -245,8 +280,6 @@ class JwtUserContextResolver:
             raise ValueError("audience must be non-empty")
         if not 1 <= jwks_cache_seconds <= 300:
             raise ValueError("jwks_cache_seconds must be between 1 and 300")
-        if not algorithms or any(algorithm != "RS256" for algorithm in algorithms):
-            raise ValueError("only RS256 signing is accepted")
         for claim_name in (principal_claim, roles_claim, groups_claim, department_claim):
             if not claim_name.strip():
                 raise ValueError("claim names must be non-empty")
@@ -265,7 +298,6 @@ class JwtUserContextResolver:
         self._jwks_url = jwks_url
         self._http_fetcher = http_fetcher
         self._clock = clock or time.monotonic
-        self._algorithms = tuple(algorithms)
         self._fetch_timeout_seconds = fetch_timeout_seconds
         self._keys: tuple[_SigningKey, ...] | None = None
         self._expires_at = 0.0
@@ -323,7 +355,7 @@ class JwtUserContextResolver:
             )
 
         algorithm = header.get("alg")
-        if not isinstance(algorithm, str) or algorithm not in self._algorithms:
+        if not isinstance(algorithm, str) or algorithm not in _ALLOWED_ALGORITHMS:
             raise AuthenticationError(
                 "Bearer token algorithm is not accepted.",
                 reason_code="unsupported_algorithm",
@@ -343,7 +375,7 @@ class JwtUserContextResolver:
                 claims = jwt.decode(
                     token,
                     signing_key.key,
-                    algorithms=list(self._algorithms),
+                    algorithms=list(_ALLOWED_ALGORITHMS),
                     audience=self._audience,
                     issuer=self._issuer,
                     options={"require": ["exp"], "verify_signature": True},
@@ -414,6 +446,14 @@ class JwtUserContextResolver:
             if now - self._last_forced_refresh >= min(float(self._jwks_cache_seconds), 30.0):
                 self._last_forced_refresh = now
                 await self._refresh_keys(force=True)
+            else:
+                # A refresh may already be in flight; wait for it and re-check keys.
+                async with self._lock:
+                    cached_keys = self._keys
+                    if cached_keys is not None:
+                        matched = _match_signing_keys(cached_keys, kid)
+                        if matched:
+                            return matched
         else:
             await self._refresh_keys(force=False)
 

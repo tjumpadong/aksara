@@ -18,6 +18,8 @@ from aksara.middleware import request_id_context
 _EXTRA_LOG_FIELDS = (
     "event",
     "outcome",
+    "action",
+    "principal_id",
     "reason_code",
     "error_code",
     "error_type",
@@ -51,17 +53,21 @@ _REDACTION_PATTERNS: tuple[tuple[re.Pattern[str], str], ...] = (
     ),
     (
         re.compile(
-            r"(?i)\b(postgres(?:ql)?|mysql|mongodb(?:\+srv)?|redis|amqp)://"
+            r"(?i)\b(postgres(?:ql)?|mysql|mongodb(?:\+srv)?|redis|rediss|amqp)://"
             r"[^/\s:@]+:[^@\s]+@"
         ),
         r"\1://[REDACTED]@",
     ),
     (
         re.compile(
-            r"(?i)\b(password|passwd|secret|token|api[_-]?key|authorization|"
-            r"connection[_-]?string)\s*[:=]\s*(\"[^\"]*\"|'[^']*'|[^\s,;]+)"
+            r"(?i)(?<![A-Za-z0-9])(?P<quote>[\"']?)"
+            r"(?P<name>password|passwd|client[_-]?secret|secret(?:[_-]?key)?|token|"
+            r"api[_-]?key|authorization|connection[_-]?string|private[_-]?key|"
+            r"accountkey|sharedaccesskey|sharedaccesssignature|credential|sig)"
+            r"(?P=quote)\s*(?P<sep>[:=])\s*"
+            r"(?:\"[^\"]*\"|'[^']*'|[^\s,;]+)"
         ),
-        r"\1=[REDACTED]",
+        r"\g<quote>\g<name>\g<quote>\g<sep>[REDACTED]",
     ),
     (
         re.compile(

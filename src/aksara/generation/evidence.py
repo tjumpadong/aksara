@@ -77,7 +77,7 @@ class EvidenceGuard:
                     outdated_count += 1
                 case EvidenceStatus.UNAUTHORIZED:
                     unauthorized_count += 1
-                    self._audit_denial(result, reason="unauthorized_citation")
+                    self._audit_denial(result, user_context, reason="unauthorized_citation")
         return EvidenceSelection(
             results=tuple(survivors),
             unauthorized_count=unauthorized_count,
@@ -100,7 +100,7 @@ class EvidenceGuard:
             status, _ = await self._check_result(result, user_context, today)
             match status:
                 case EvidenceStatus.UNAUTHORIZED:
-                    self._audit_citation_withheld(label, result)
+                    self._audit_citation_withheld(label, result, user_context)
                     return EvidenceStatus.UNAUTHORIZED
                 case EvidenceStatus.OUTDATED:
                     overall = EvidenceStatus.OUTDATED
@@ -133,13 +133,20 @@ class EvidenceGuard:
         return EvidenceStatus.ALLOWED, current
 
     @staticmethod
-    def _audit_denial(result: SearchResult, *, reason: str) -> None:
+    def _audit_denial(
+        result: SearchResult,
+        user_context: UserContext,
+        *,
+        reason: str,
+    ) -> None:
         chunk = result.chunk
         _AUDIT_LOGGER.warning(
             "audit.authorization_denied",
             extra={
                 "event": "audit.authorization_denied",
                 "outcome": "deny",
+                "action": "retrieval",
+                "principal_id": user_context.principal_id,
                 "reason_code": reason,
                 "document_id": chunk.document_id,
                 "version_id": chunk.version_id,
@@ -148,13 +155,19 @@ class EvidenceGuard:
         )
 
     @staticmethod
-    def _audit_citation_withheld(label: str, result: SearchResult) -> None:
+    def _audit_citation_withheld(
+        label: str,
+        result: SearchResult,
+        user_context: UserContext,
+    ) -> None:
         chunk = result.chunk
         _AUDIT_LOGGER.warning(
             "audit.citation_withheld",
             extra={
                 "event": "audit.citation_withheld",
                 "outcome": "withheld",
+                "action": "citation_release",
+                "principal_id": user_context.principal_id,
                 "reason_code": "unauthorized_citation",
                 "citation_id": label,
                 "document_id": chunk.document_id,

@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import asyncio
+from datetime import date, timedelta
 from typing import Any
 
 from fastapi.testclient import TestClient
@@ -10,6 +11,7 @@ from aksara.config import Settings
 from aksara.domain.enums import Classification, DocumentStatus
 from aksara.domain.errors import DocumentRepositoryError
 from aksara.domain.models import UserContext
+from aksara.generation.config import today_in_timezone
 from aksara.main import create_app
 from tests.fakes.llm import MockLLMProvider
 from tests.fakes.repository import MockDocumentRepository
@@ -37,11 +39,19 @@ def _seed_document(
     classification: Classification,
     title: str,
     text: str,
+    effective_from: date | None = None,
+    effective_to: date | None = None,
 ) -> Any:
+    metadata_kwargs: dict[str, Any] = {}
+    if effective_from is not None:
+        metadata_kwargs["effective_from"] = effective_from
+    if effective_to is not None:
+        metadata_kwargs["effective_to"] = effective_to
     metadata = make_metadata(
         title=title,
         department=department,
         classification=classification,
+        **metadata_kwargs,
     )
     version = make_document_version(
         document_id=document_id,
@@ -179,6 +189,50 @@ def test_document_status_enforces_read_matrix_and_hides_restricted_existence() -
     assert internal_allowed.status_code == 200
     assert finance_allowed.status_code == 200
     assert finance_allowed.json()["metadata"]["title"] == "Confidential Finance Policy"
+
+
+def test_document_status_hides_documents_outside_effective_dates() -> None:
+    repository = MockDocumentRepository()
+    today = today_in_timezone("Asia/Bangkok")()
+    future = today + timedelta(days=30)
+    past = today - timedelta(days=30)
+    _seed_document(
+        repository,
+        document_id="doc-authz-future",
+        version_id="ver-authz-future-1",
+        department="operations",
+        classification=Classification.INTERNAL,
+        title="Future Operations Notice",
+        text="Synthetic future operations notice.",
+        effective_from=future,
+    )
+    _seed_document(
+        repository,
+        document_id="doc-authz-expired",
+        version_id="ver-authz-expired-1",
+        department="operations",
+        classification=Classification.INTERNAL,
+        title="Expired Operations Notice",
+        text="Synthetic expired operations notice.",
+        effective_from=past,
+        effective_to=past,
+    )
+    client, factory = _status_app(repository)
+    headers = {
+        "Authorization": f"Bearer {factory.token(roles=['employee'], department='operations')}"
+    }
+
+    with client:
+        future_response = client.get("/api/v1/documents/doc-authz-future", headers=headers)
+        expired_response = client.get("/api/v1/documents/doc-authz-expired", headers=headers)
+
+    for response, title in (
+        (future_response, "Future Operations Notice"),
+        (expired_response, "Expired Operations Notice"),
+    ):
+        assert response.status_code == 404
+        assert response.json()["error"]["code"] == "not_found"
+        assert title not in response.text
 
 
 def test_document_status_requires_query_role_and_repository() -> None:

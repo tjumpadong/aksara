@@ -140,7 +140,8 @@ async def _handle_request_validation_error(
     )
 
 
-async def _handle_http_exception(request: Request, exc: Exception) -> JSONResponse:
+async def render_http_exception(request: Request, exc: Exception) -> JSONResponse:
+    """Render an HTTP exception through the shared error envelope."""
     if not isinstance(exc, StarletteHTTPException):
         return _error_response(request, 500, ErrorCode.INTERNAL_ERROR, "Internal server error.")
     status_code = exc.status_code
@@ -210,7 +211,7 @@ async def _handle_unexpected_error(request: Request, exc: Exception) -> JSONResp
 
 def register_exception_handlers(app: FastAPI) -> None:
     app.add_exception_handler(RequestValidationError, _handle_request_validation_error)
-    app.add_exception_handler(StarletteHTTPException, _handle_http_exception)
+    app.add_exception_handler(StarletteHTTPException, render_http_exception)
     app.add_exception_handler(AksaraError, _handle_aksara_error)
     app.add_exception_handler(ConfigurationError, _handle_configuration_error)
     app.add_exception_handler(Exception, _handle_unexpected_error)

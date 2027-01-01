@@ -132,6 +132,8 @@ class RagService:
                         extra={
                             "event": "audit.prompt_injection_detected",
                             "outcome": "security_signal",
+                            "action": "context_assembly",
+                            "principal_id": user_context.principal_id,
                             "reason_code": "prompt_injection_suspected",
                             "passage_count": injection_signal.matched_count,
                         },

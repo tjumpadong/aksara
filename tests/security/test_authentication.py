@@ -4,7 +4,7 @@ import asyncio
 import base64
 import json
 import logging
-from collections.abc import Iterator
+from collections.abc import Iterator, Mapping
 from contextlib import contextmanager
 from typing import Any
 
@@ -376,6 +376,57 @@ def test_resolver_refreshes_for_key_rotation_and_throttles_unknown_kid(
     assert len(fetcher.calls) == ghost_calls + 1
 
 
+def test_resolver_rotation_refresh_waits_for_in_flight_refresh() -> None:
+    class BlockingFetcher(FakeJwksFetcher):
+        def __init__(self) -> None:
+            super().__init__(issuer=ISSUER)
+            self.block = False
+            self.refresh_started = asyncio.Event()
+            self.release_refresh = asyncio.Event()
+
+        async def __call__(self, url: str) -> Mapping[str, Any]:
+            if self.block and url == self.jwks_uri:
+                self.refresh_started.set()
+                await self.release_refresh.wait()
+            return await super().__call__(url)
+
+    async def scenario() -> list[UserContext]:
+        old_keys = generate_jwt_keys(kid="rotation-old")
+        fetcher = BlockingFetcher()
+        fetcher.add(old_keys)
+        rotation_resolver = JwtUserContextResolver(
+            issuer=ISSUER,
+            audience=AUDIENCE,
+            http_fetcher=fetcher,
+            clock=FakeClock(),
+        )
+        await rotation_resolver(
+            TokenFactory(keys=old_keys, issuer=ISSUER, audience=AUDIENCE).token()
+        )
+
+        rotated_keys = generate_jwt_keys(kid="rotation-new")
+        fetcher.add(rotated_keys)
+        fetcher.block = True
+        rotated_token = TokenFactory(
+            keys=rotated_keys,
+            issuer=ISSUER,
+            audience=AUDIENCE,
+        ).token()
+        first = asyncio.create_task(rotation_resolver(rotated_token))
+        await asyncio.wait_for(fetcher.refresh_started.wait(), timeout=1)
+        second = asyncio.create_task(rotation_resolver(rotated_token))
+        await asyncio.sleep(0)
+        fetcher.release_refresh.set()
+        return list(await asyncio.wait_for(asyncio.gather(first, second), timeout=1))
+
+    contexts = asyncio.run(scenario())
+
+    assert [context.principal_id for context in contexts] == [
+        "user-synthetic-001",
+        "user-synthetic-001",
+    ]
+
+
 def test_resolver_fails_closed_when_jwks_unavailable(
     fetcher: FakeJwksFetcher,
     clock: FakeClock,
@@ -473,6 +524,76 @@ def test_question_api_rejects_missing_invalid_and_expired_tokens(
         assert response.json()["error"]["code"] == "unauthorized"
         assert "not-a-jwt" not in response.text
         assert expired not in response.text
+
+
+def test_unauthenticated_invalid_requests_return_401(
+    monkeypatch: pytest.MonkeyPatch,
+    keys: JwtKeys,
+) -> None:
+    with _app_with_real_resolver(monkeypatch, keys) as client:
+        invalid_question = client.post("/api/v1/questions", json={"question": "   "})
+        malformed_json = client.post(
+            "/api/v1/questions",
+            content='{"question": ',
+            headers={"Content-Type": "application/json"},
+        )
+        malformed_document_id = client.get("/api/v1/documents/" + "d" * 129)
+        unauthenticated_ready = client.get("/ready")
+
+    for response in (
+        invalid_question,
+        malformed_json,
+        malformed_document_id,
+        unauthenticated_ready,
+    ):
+        assert response.status_code == 401
+        assert response.headers["WWW-Authenticate"] == "Bearer"
+        assert response.json()["error"]["code"] == "unauthorized"
+        assert response.json()["error"]["details"] == []
+
+
+def test_audit_events_identify_principal_and_action_without_token(
+    monkeypatch: pytest.MonkeyPatch,
+    keys: JwtKeys,
+    factory: TokenFactory,
+) -> None:
+    token = factory.token(sub="principal-audit-001")
+    with (
+        _app_with_real_resolver(monkeypatch, keys) as client,
+        _capture_audit_logs() as lines,
+    ):
+        question = client.post(
+            "/api/v1/questions",
+            json={"question": "What must be inspected before restarting?"},
+            headers=_auth_header(token),
+        )
+        status = client.get(
+            "/api/v1/documents/doc-sec-auth-001",
+            headers=_auth_header(token),
+        )
+
+    assert question.status_code == 200
+    assert status.status_code == 200
+    parsed = [json.loads(line) for line in lines]
+    assert any(
+        entry.get("event") == "audit.authentication_succeeded"
+        and entry.get("principal_id") == "principal-audit-001"
+        and entry.get("action") == "authenticate"
+        for entry in parsed
+    )
+    assert any(
+        entry.get("event") == "audit.authorization_allowed"
+        and entry.get("principal_id") == "principal-audit-001"
+        and entry.get("action") == "query"
+        for entry in parsed
+    )
+    assert any(
+        entry.get("event") == "audit.document_status_allowed"
+        and entry.get("principal_id") == "principal-audit-001"
+        and entry.get("action") == "document_status"
+        for entry in parsed
+    )
+    assert all(token not in line for line in lines)
 
 
 def test_overage_token_returns_forbidden_and_is_logged_without_token(

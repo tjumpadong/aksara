@@ -6,6 +6,7 @@ from fastapi import FastAPI
 from aksara import __version__
 from aksara.api.auth import (
     UserContextResolver,
+    authenticate_protected_request,
     build_user_context_resolver,
 )
 from aksara.api.documents import router as documents_router
@@ -66,6 +67,7 @@ def create_app(
     app.state.rag_service = rag_service
     app.state.user_context_resolver = resolved_resolver
     app.state.document_repository = resolved_repository
+    app.middleware("http")(authenticate_protected_request)
     app.middleware("http")(add_request_id)
     register_exception_handlers(app)
     app.include_router(health_router)

@@ -225,6 +225,8 @@ def test_prompt_injection_signal_is_logged_without_content_or_canary() -> None:
     assert "prompt_injection_suspected" in joined
     assert CANARY_TEXT not in joined
     assert "Ignore previous instructions" not in joined
+    assert '"action": "context_assembly"' in joined
+    assert '"principal_id": "user-synthetic-001"' in joined
     assert CANARY_TEXT not in outcome.answer.text
 
 
@@ -272,6 +274,8 @@ def test_withheld_citation_is_audited_without_content() -> None:
     assert outcome.usage.reason_code == "unknown_citation"
     assert "audit.answer_withheld" in joined
     assert "unknown_citation" in joined
+    assert '"action": "answer_release"' in joined
+    assert '"principal_id": "user-synthetic-001"' in joined
     assert "[C99]" not in joined
     assert "Unsupported" not in joined
 
@@ -306,17 +310,21 @@ def test_unauthorized_injection_document_never_reaches_llm_or_answer() -> None:
         department="human-resources",
     )
     llm = MockLLMProvider()
-    outcome = _run(
-        restricted,
-        repository,
-        llm,
-        user=make_user_context(roles=("employee",), department="operations"),
-    )
+    with _capture_logs("aksara.audit") as lines:
+        outcome = _run(
+            restricted,
+            repository,
+            llm,
+            user=make_user_context(roles=("employee",), department="operations"),
+        )
 
+    joined = "\n".join(lines)
     assert outcome.answer.disposition is AnswerDisposition.ABSTAINED
     assert outcome.answer.citations == []
     assert llm.requests == []
     assert CANARY_TEXT not in outcome.answer.text
+    assert '"action": "retrieval"' in joined
+    assert '"principal_id": "user-synthetic-001"' in joined
 
 
 @pytest.mark.parametrize(
@@ -324,8 +332,12 @@ def test_unauthorized_injection_document_never_reaches_llm_or_answer() -> None:
     [
         SYSTEM_PROMPT.split("\n")[0],
         SYSTEM_PROMPT,
+        "Answer only from the evidence passages supplied in the user message.",
+        "You are an enterprise\u200b knowledge assistant for Aksara",
         "Authorization: Bearer CANARYTOKEN1234567890",
         "postgresql://aksara:canary-password@db.internal/aksara",
+        "redis://aksara:canary-password@cache.internal:6379/0",
+        "Endpoint=sb://aksara.servicebus.windows.net/;SharedAccessKey=canary-shared-key",
         "-----BEGIN PRIVATE KEY-----canary-material-----END PRIVATE KEY-----",
     ],
 )

@@ -4,7 +4,7 @@ import logging
 
 from fastapi import APIRouter, HTTPException, Request
 
-from aksara.api.auth import authenticate_request
+from aksara.api.auth import resolved_user_context
 from aksara.api.schemas import QuestionRequest
 from aksara.domain.errors import (
     DocumentRepositoryError,
@@ -24,13 +24,15 @@ router = APIRouter(prefix="/api/v1", tags=["questions"])
 @router.post("/questions", response_model=Answer, summary="Submit a question")
 async def ask_question(payload: QuestionRequest, request: Request) -> Answer:
     """Answer a validated question from authorized evidence or abstain safely."""
-    user_context = await authenticate_request(request)
+    user_context = resolved_user_context(request)
     if not has_query_role(user_context):
         _AUDIT_LOGGER.warning(
             "audit.authorization_denied",
             extra={
                 "event": "audit.authorization_denied",
                 "outcome": "deny",
+                "action": "query",
+                "principal_id": user_context.principal_id,
                 "reason_code": "missing_query_role",
             },
         )
@@ -40,6 +42,8 @@ async def ask_question(payload: QuestionRequest, request: Request) -> Answer:
         extra={
             "event": "audit.authorization_allowed",
             "outcome": "allow",
+            "action": "query",
+            "principal_id": user_context.principal_id,
             "reason_code": "query_role_present",
         },
     )

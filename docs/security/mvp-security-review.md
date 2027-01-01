@@ -36,9 +36,9 @@ The review baseline was `main` at `2fa57f9` (tree `bdb4eae` for the audited inve
 - **Claim mapping.** `principal_id`, `roles`, `groups`, and `department` are mapped only from verified token claims using the configured claim names (`AKSARA_AUTH_*_CLAIM`). Missing `principal_id` is `401`; missing roles/groups/department map to empty values and deny rules that require them. Unknown claims are ignored. Identity is never read from request bodies, query parameters, or extra headers; the question schema rejects unknown fields.
 - **Incomplete identity claims.** Tokens carrying group overage markers (`_claim_names`, `_claim_sources`, or `hasgroups: true`) are rejected with `403 forbidden` and internal reason `incomplete_identity_claims`; no Microsoft Graph call is attempted.
 - **Fail-closed wiring and route protection.** `create_app` builds the JWT resolver from `Settings` when authentication is configured. With no resolver or missing `AUTH_ISSUER`/`AUTH_AUDIENCE`, protected endpoints fail closed with `503 dependency_unavailable`; there is no development bypass. `GET /health` remains the only anonymous route. `GET /ready` now authenticates, and the default FastAPI docs/OpenAPI HTTP routes are disabled.
-- **Authorization enforcement.** `POST /api/v1/questions` requires a query role. `GET /api/v1/documents/{document_id}` requires authentication, a query role, and the deny-by-default read matrix (`Internal`/query role, `Confidential`/department, `Restricted`/department plus `restricted_reader` role or `restricted-readers` group). Missing or unauthorized documents return the same non-revealing `404 not_found`. Retrieval filters inside the search provider, post-retrieval filtering re-checks repository state before context assembly, and citation-time re-checks withhold the whole answer on authorization failure.
+- **Authorization enforcement.** `POST /api/v1/questions` requires a query role. `GET /api/v1/documents/{document_id}` requires authentication, a query role, the deny-by-default read matrix (`Internal`/query role, `Confidential`/department, `Restricted`/department plus `restricted_reader` role or `restricted-readers` group), and current effective dates. Missing, unauthorized, future-effective, or expired documents return the same non-revealing `404 not_found`. Retrieval filters inside the search provider, post-retrieval filtering re-checks repository state before context assembly, and citation-time re-checks withhold the whole answer on authorization failure.
 - **Evidence consistency.** Post-retrieval verification now also rejects a repository version whose `document_id` or `version` does not match the retrieved chunk provenance, preventing mismatched evidence from entering context.
-- **Audit events (log sink).** Structured `aksara.audit` events record authentication success/failure reason codes, request authorization allow/deny, document status allow/deny, post-retrieval denials, citation withholding, withheld answers, and prompt-injection signals without tokens, content, or query text.
+- **Audit events (log sink).** Structured `aksara.audit` events record authentication success/failure reason codes, request authorization allow/deny, document status allow/deny, post-retrieval denials, citation withholding, withheld answers, and prompt-injection signals with actions and opaque principal IDs where identified, without tokens, content, or query text.
 
 ### Notes and decisions
 
@@ -94,11 +94,11 @@ Prompt injection is mitigated by delimiting, instructions, deterministic output/
 | File | Focus |
 |---|---|
 | `tests/security/support.py` | Generated RSA keys, signed token factory, fake JWKS fetcher/clock |
-| `tests/security/test_authentication.py` | Claim mapping, invalid/expired/wrong-audience/wrong-issuer/alg-none tokens, signatures, overage claims, custom claims, JWKS cache/TTL/rotation/failure, HTTPS URL validation, production wiring, auth failures, role checks, anonymous-route coverage, fail-closed unconfigured auth |
-| `tests/security/test_authorization_api.py` | Read-matrix status API, cross-user and spoofed-header attempts, non-revealing `404`, missing query role/repository, repository failure, unauthorized search result kept out of LLM prompt, identity fields rejected in body, mismatched retrieved version dropped |
+| `tests/security/test_authentication.py` | Claim mapping, invalid/expired/wrong-audience/wrong-issuer/alg-none tokens, signatures, overage claims, custom claims, JWKS cache/TTL/rotation/failure including concurrent rotation refresh, HTTPS URL validation, production wiring, auth failures, auth-before-validation 401 checks, role checks, anonymous-route coverage, fail-closed unconfigured auth, principal/action audit attribution |
+| `tests/security/test_authorization_api.py` | Read-matrix status API, effective-date hiding, cross-user and spoofed-header attempts, non-revealing `404`, missing query role/repository, repository failure, unauthorized search result kept out of LLM prompt, identity fields rejected in body, mismatched retrieved version dropped |
 | `tests/security/test_input_validation.py` | Malicious filenames/path traversal, media type and size boundaries, malformed/encrypted/scripted PDFs, invalid UTF-8/empty content, harness upload rejection without persistence, malformed/whitespace/control/oversized queries, non-echoing validation errors |
-| `tests/security/test_rag_security.py` | Thai/English injection corpus, untrusted delimiters, injection signal logging without content, forged/unknown citation withholding, source-record provenance, unauthorized injection document never reaching LLM, system-prompt/secret output withholding, abstention message leak, context flooding, withheld-citation audit |
-| `tests/security/test_secrets_and_leakage.py` | Secret setting redaction, auth config validation, `.env.example`/`.gitignore`/tracked-file/credential-literal checks, log/formatter redaction and allowlisting, exception redaction, workflow log canary scan, RAG span content scan, HTTPException detail sanitization |
+| `tests/security/test_rag_security.py` | Thai/English injection corpus, untrusted delimiters, injection signal logging without content, forged/unknown citation withholding, source-record provenance, unauthorized injection document never reaching LLM, system-prompt/secret output withholding including partial-prompt/zero-width variants and cloud credential forms, abstention message leak, context flooding, withheld-citation audit attribution |
+| `tests/security/test_secrets_and_leakage.py` | Secret setting redaction, auth config validation, `.env.example`/`.gitignore`/tracked-file/credential-literal checks including `DATABASE_URL`, log/formatter redaction and allowlisting including JSON-shaped and Azure secrets, exception redaction, workflow log canary scan, RAG span content scan, HTTPException detail sanitization |
 
 Existing authorization, citation, upload, and production workflow tests were retained; readiness tests were updated for authenticated `/ready`.
 
@@ -108,8 +108,8 @@ Executed on the review branch in the dedicated worktree:
 
 | Check | Result |
 |---|---|
-| `pytest -q tests/security` | 112 passed |
-| `pytest -q` | 676 passed, 19 skipped (PostgreSQL integration tests without `AKSARA_TEST_DATABASE_URL`) |
+| `pytest -q tests/security` | 122 passed |
+| `pytest -q` | 686 passed, 19 skipped (PostgreSQL integration tests without `AKSARA_TEST_DATABASE_URL`) |
 | `ruff format --check .` | Pass |
 | `ruff check .` | Pass |
 | `mypy` (strict) | Pass, 169 source files |

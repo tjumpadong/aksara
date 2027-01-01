@@ -217,6 +217,8 @@ class ResponseInterpreter:
             extra={
                 "event": "audit.answer_withheld",
                 "outcome": "withheld",
+                "action": "answer_release",
+                "principal_id": state.user_context.principal_id,
                 "reason_code": reason.value,
             },
         )

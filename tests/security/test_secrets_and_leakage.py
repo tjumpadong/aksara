@@ -41,7 +41,8 @@ from tests.support.rag import build_service
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 SECRET_NAME_PATTERN = re.compile(
-    r"(PASSWORD|SECRET|API_KEY|PRIVATE_KEY|CONNECTION_STRING|CREDENTIAL|(?:^|_)TOKEN$)",
+    r"(PASSWORD|SECRET|API_KEY|PRIVATE_KEY|CONNECTION_STRING|CREDENTIAL|DATABASE_URL|"
+    r"(?:^|_)TOKEN$)",
     re.IGNORECASE,
 )
 
@@ -149,6 +150,12 @@ def test_env_example_contains_no_secret_values() -> None:
             assert value.strip() == "", f"{name} must not contain a default secret value"
 
 
+def test_secret_env_name_pattern_covers_database_url() -> None:
+    for name in ("DATABASE_URL", "POSTGRES_PASSWORD", "LANGFUSE_SECRET_KEY", "API_TOKEN"):
+        assert SECRET_NAME_PATTERN.search(name)
+    assert SECRET_NAME_PATTERN.search("AUTH_ISSUER") is None
+
+
 def test_gitignore_covers_environment_and_key_material() -> None:
     ignore = (REPO_ROOT / ".gitignore").read_text(encoding="utf-8").splitlines()
     normalized = {line.strip() for line in ignore}
@@ -251,6 +258,27 @@ def test_http_exception_details_are_not_exposed_to_clients() -> None:
     assert response.status_code == 400
     assert response.json()["error"]["code"] == "invalid_request"
     assert "CANARY-INTERNAL-DETAIL" not in response.text
+
+
+def test_redact_sensitive_text_handles_json_and_cloud_credentials() -> None:
+    raw = (
+        'provider response {"token": "canary-json-token", '
+        '"password": "canary-json-password"} '
+        "Endpoint=sb://demo.servicebus.windows.net/;"
+        "SharedAccessKeyName=RootManageSharedAccessKey;"
+        "SharedAccessKey=canary-shared-key;AccountKey=canary-account-key"
+    )
+
+    redacted = redact_sensitive_text(raw)
+
+    for secret in (
+        "canary-json-token",
+        "canary-json-password",
+        "canary-shared-key",
+        "canary-account-key",
+    ):
+        assert secret not in redacted
+    assert "[REDACTED]" in redacted
 
 
 def test_redact_sensitive_text_handles_private_keys() -> None:
