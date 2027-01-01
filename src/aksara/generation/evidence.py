@@ -115,6 +115,15 @@ class EvidenceGuard:
         today: date,
     ) -> tuple[EvidenceStatus, DocumentVersion | None]:
         chunk = result.chunk
+        latest = await self._repository.get_latest_version(chunk.document_id)
+        if latest is not None and latest.version_id == chunk.version_id:
+            if not self._authorizer(user_context, latest.metadata):
+                return EvidenceStatus.UNAUTHORIZED, latest
+            if latest.status is not DocumentStatus.ACTIVE or not is_effective(
+                latest.metadata, today
+            ):
+                return EvidenceStatus.OUTDATED, latest
+            return EvidenceStatus.ALLOWED, latest
         current = await self._repository.get_version(chunk.version_id)
         if current is None:
             return EvidenceStatus.OUTDATED, None
@@ -122,15 +131,7 @@ class EvidenceGuard:
             return EvidenceStatus.OUTDATED, None
         if not self._authorizer(user_context, current.metadata):
             return EvidenceStatus.UNAUTHORIZED, current
-        latest = await self._repository.get_latest_version(chunk.document_id)
-        if (
-            latest is None
-            or latest.version_id != chunk.version_id
-            or current.status is not DocumentStatus.ACTIVE
-            or not is_effective(current.metadata, today)
-        ):
-            return EvidenceStatus.OUTDATED, current
-        return EvidenceStatus.ALLOWED, current
+        return EvidenceStatus.OUTDATED, current
 
     @staticmethod
     def _audit_denial(

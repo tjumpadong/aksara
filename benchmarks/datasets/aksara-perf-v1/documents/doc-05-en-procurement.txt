@@ -1,0 +1,13 @@
+# Vendor Procurement Approval Standard
+
+## 1. Approval Thresholds
+Purchase requests below 50,000 THB require approval from the department manager. Requests between 50,000 THB and 500,000 THB require approval from the procurement committee. Requests above 500,000 THB require approval from the finance director and a competitive tender with at least three qualified vendors.
+
+## 2. Vendor Evaluation
+Procurement officers must evaluate vendors on technical capability, safety record, delivery reliability, and total cost of ownership. Vendors handling hazardous materials must provide a valid safety certification before contract award.
+
+## 3. Conflict of Interest
+Any employee with a personal or financial relationship with a bidding vendor must declare the conflict in writing and withdraw from the evaluation process. All declarations are recorded in the procurement register.
+
+## 4. Contract Records
+The procurement team must retain signed contracts, evaluation scorecards, and approval evidence for seven years in the document management system.

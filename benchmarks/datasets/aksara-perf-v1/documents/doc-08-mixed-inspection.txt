@@ -1,0 +1,13 @@
+# Pump Pressure Inspection Checklist / รายการตรวจสอบแรงดันปั๊ม
+
+## 1. Preparation / การเตรียมพร้อม
+Wear safety gloves and verify that the pump is isolated before starting the inspection. / สวมถุงมือนิรภัยและตรวจสอบว่าปั๊มถูกตัดการทำงานก่อนเริ่มการตรวจสอบ
+
+## 2. Pressure Reading / การอ่านค่าแรงดัน
+Check the pressure gauge at the discharge port and record the reading in form PM-PUMP-011. The normal operating pressure is between 4.0 and 4.5 bar. / ตรวจสอบมาตรวัดแรงดันที่ด้านจ่ายและบันทึกค่าในแบบฟอร์ม PM-PUMP-011 ค่าปกติอยู่ระหว่าง 4.0 ถึง 4.5 บาร์
+
+## 3. Abnormal Conditions / สภาวะผิดปกติ
+If the pressure fluctuates by more than 0.5 bar, stop the pump and inspect the inlet strainer and pressure relief valve. / หากแรงดันเปลี่ยนแปลงเกิน 0.5 บาร์ ให้หยุดปั๊มและตรวจสอบตะแกรงด้านดูดและวาล์วระบายแรงดัน
+
+## 4. Sign-off / การลงนามยืนยัน
+The shift supervisor signs the checklist at the end of each shift. / หัวหน้ากะลงนามในรายการตรวจสอบเมื่อสิ้นสุดกะ

@@ -41,6 +41,7 @@ from tests.support.builders import (
     make_metadata,
     make_user_context,
 )
+from tests.support.vectors import deterministic_vector
 
 FIXED_NOW = datetime(2026, 6, 1, 12, 0, tzinfo=UTC)
 TOKENIZER = ThaiLexicalProcessor(engine="newmm")
@@ -303,6 +304,23 @@ def test_search_runs_authorized_hybrid_semantic_query_and_maps_results() -> None
     assert len(vector_queries) == 1
     assert vector_queries[0].k_nearest_neighbors == 5
     assert vector_queries[0].fields == "content_vector"
+
+
+def test_search_vector_query_preserves_query_embedding_values() -> None:
+    embedding = MockEmbeddingProvider(dimension=8)
+    provider, fake_search, _ = _provider(
+        embedding_provider=embedding,
+        search_handler=lambda _kwargs: [],
+    )
+
+    asyncio.run(provider.search(_query()))
+
+    vector_query = fake_search.search_calls[0]["vector_queries"][0]
+    assert vector_query.fields == "content_vector"
+    assert vector_query.k_nearest_neighbors == 5
+    assert len(vector_query.vector) == 8
+    assert vector_query.as_dict()["vector"] == vector_query.vector
+    assert vector_query.vector == list(deterministic_vector("ลาป่วย ต้องแจ้งหัวหน้างาน", dimension=8))
 
 
 def test_search_degrades_to_lexical_only_when_query_embedding_fails() -> None:

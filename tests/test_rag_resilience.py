@@ -69,12 +69,17 @@ class _NonStopLLMProvider:
 class _FailingCitationRepository(MockDocumentRepository):
     def __init__(self) -> None:
         super().__init__()
-        self.fail_get_version = False
+        self.fail_lookups = False
 
     async def get_version(self, version_id: str) -> DocumentVersion | None:
-        if self.fail_get_version:
+        if self.fail_lookups:
             raise DocumentRepositoryError("synthetic citation-time repository outage")
         return await super().get_version(version_id)
+
+    async def get_latest_version(self, document_id: str) -> DocumentVersion | None:
+        if self.fail_lookups:
+            raise DocumentRepositoryError("synthetic citation-time repository outage")
+        return await super().get_latest_version(document_id)
 
 
 class _ArmingLLMProvider:
@@ -82,7 +87,7 @@ class _ArmingLLMProvider:
         self._repository = repository
 
     async def generate(self, request: LLMRequest) -> LLMResponse:
-        self._repository.fail_get_version = True
+        self._repository.fail_lookups = True
         return _grounded_response()
 
 

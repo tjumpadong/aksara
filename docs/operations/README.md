@@ -11,6 +11,7 @@ This section defines how Aksara will be operated: health checks, incident respon
 | [Runbook](RUNBOOK.md) | Health checks and incident procedures |
 | [Deployment strategy](deployment-strategy.md) | Environments, promotion, rollout, and rollback |
 | [Disaster recovery](disaster-recovery.md) | Recovery objectives, scenarios, and drills |
+| [Performance baseline](performance-baseline.md) | Reproducible MVP performance measurements, bottlenecks, and before/after results |
 
 ## Operating Principles
 
@@ -35,4 +36,4 @@ Owners are placeholders until the team is formed.
 
 ## Status
 
-All procedures are `Planned`. CI, packaging, and the infrastructure baseline exist, but no environment is deployed, so implementation-specific commands, dashboards, and thresholds remain `TBD`.
+Operational procedures remain `Planned`. The MVP performance baseline is `Implemented` as a reproducible mock-provider measurement; production-scale and real-provider benchmarks remain `Planned`. CI, packaging, and the infrastructure baseline exist, but no environment is deployed, so implementation-specific commands, dashboards, and thresholds remain `TBD`.

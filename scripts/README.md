@@ -6,7 +6,8 @@ This directory will hold repository automation: validation, local setup helpers,
 
 ## Current State
 
-- No scripts exist yet.
+- No standalone scripts exist in this directory yet.
+- The performance benchmark runner is implemented as the package CLI `python -m aksara.benchmark` (`src/aksara/benchmark/`); see [benchmarks/README.md](../benchmarks/README.md).
 - The application and infrastructure baseline, shared contracts, and test foundation exist.
 - Documentation validation is currently performed manually; link and diagram checks are `Planned`.
 
@@ -19,7 +20,7 @@ This directory will hold repository automation: validation, local setup helpers,
 | Secret scan wrapper | Run the approved scanner and fail on findings | Planned |
 | Mermaid validator | Parse Mermaid blocks for syntax errors | Planned |
 | Corpus generator | Produce the synthetic benchmark corpus deterministically | Planned |
-| Benchmark runner | Execute evaluation runs and store results | Planned |
+| Benchmark runner | Execute performance runs and store results | Implemented (`python -m aksara.benchmark`, see [benchmarks](../benchmarks/README.md)) |
 | Index rebuild | Rebuild an index version with progress reporting | Planned |
 | Deletion verifier | Confirm no residual content after a purge | Planned |
 
