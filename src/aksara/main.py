@@ -17,9 +17,11 @@ from aksara.config import ConfigurationError, Settings, get_settings
 from aksara.generation.service import RagService
 from aksara.interfaces.repository import DocumentRepository
 from aksara.middleware import add_request_id
+from aksara.observability.logging import configure_logging
+from aksara.observability.metrics import configure_metrics
+from aksara.observability.tracing import configure_tracing, instrument_app
 from aksara.readiness import ReadinessCheck, build_readiness_check
 from aksara.repositories.postgres import create_document_repository
-from aksara.telemetry import configure_logging, configure_tracing, instrument_app
 
 
 @asynccontextmanager
@@ -37,8 +39,13 @@ def create_app(
 ) -> FastAPI:
     """Build the ASGI application with configuration, logging, and telemetry."""
     app_settings = settings or get_settings()
-    configure_logging(app_settings.log_level)
+    configure_logging(
+        app_settings.log_level,
+        service_name=app_settings.app_name,
+        environment=app_settings.app_env,
+    )
     configure_tracing(app_settings)
+    configure_metrics(app_settings)
 
     resolved_resolver = user_context_resolver
     if resolved_resolver is None:

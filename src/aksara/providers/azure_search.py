@@ -2,6 +2,7 @@
 
 import asyncio
 import json
+import logging
 import math
 import time
 from collections.abc import Callable, Mapping, Sequence
@@ -28,6 +29,7 @@ from azure.search.documents.indexes.models import (
     VectorSearchProfile,
 )
 from azure.search.documents.models import VectorizedQuery
+from opentelemetry import trace
 
 from aksara.config import Settings
 from aksara.domain.errors import EmbeddingProviderError, SearchProviderError
@@ -36,6 +38,8 @@ from aksara.ingestion.errors import EmbeddingModelMismatchError
 from aksara.interfaces.embeddings import EmbeddingProvider, EmbeddingResult
 from aksara.interfaces.search import IndexedChunk, SearchQuery
 from aksara.middleware import request_id_context
+from aksara.observability.fields import error_code_for
+from aksara.observability.metrics import record_embedding, record_retry
 from aksara.retrieval.authorization import AuthorizationPolicy, is_effective
 from aksara.retrieval.config import RetrievalConfig
 from aksara.retrieval.diagnostics import (
@@ -73,6 +77,8 @@ LEXICAL_ANALYZER_NAME = "standard.lucene"
 INDEX_UPLOAD_BATCH_SIZE = 100
 _RETRY_BASE_SECONDS = 0.05
 _RETRY_MAX_SECONDS = 0.5
+_LOGGER = logging.getLogger("aksara.retrieval")
+_TRACER = trace.get_tracer("aksara.retrieval")
 
 
 @dataclass(frozen=True)
@@ -484,22 +490,63 @@ class AzureSearchProvider:
         stage_timings["index_identity"] = _elapsed_ms(identity_start)
 
         embed_start = time.perf_counter()
-        query_vector, embedding_failed = await self._embed_query(analysis, identity)
-        stage_timings["embedding"] = _elapsed_ms(embed_start)
+        with _TRACER.start_as_current_span(
+            "retrieval.embedding", record_exception=False, set_status_on_exception=False
+        ) as embed_span:
+            query_vector, embedding_failed = await self._embed_query(analysis, identity)
+            embed_duration_ms = _elapsed_ms(embed_start)
+            embed_outcome = "degraded" if embedding_failed else "success"
+            embed_span.set_attribute("embedding.model_id", identity.embedding_model_id)
+            embed_span.set_attribute("embedding.outcome", embed_outcome)
+        stage_timings["embedding"] = embed_duration_ms
+        record_embedding(
+            duration_ms=embed_duration_ms,
+            model_id=identity.embedding_model_id,
+            outcome=embed_outcome,
+        )
         if embedding_failed:
             degraded.add(DENSE_UNAVAILABLE)
+            _LOGGER.warning(
+                "retrieval.embedding.degraded",
+                extra={
+                    "event": "retrieval.embedding.degraded",
+                    "outcome": "degraded",
+                    "stage": "embedding",
+                    "reason_code": DENSE_UNAVAILABLE,
+                    "model_id": identity.embedding_model_id,
+                    "duration_ms": embed_duration_ms,
+                },
+            )
+        else:
+            _LOGGER.info(
+                "retrieval.embedding.completed",
+                extra={
+                    "event": "retrieval.embedding.completed",
+                    "outcome": "success",
+                    "stage": "embedding",
+                    "model_id": identity.embedding_model_id,
+                    "duration_ms": embed_duration_ms,
+                },
+            )
 
         search_start = time.perf_counter()
-        hits, dense_enabled, reranker_failed = await self._execute_search(
-            analysis=analysis,
-            compiled_filter=compiled_filter,
-            query_vector=query_vector,
-        )
+        with _TRACER.start_as_current_span(
+            "retrieval.search", record_exception=False, set_status_on_exception=False
+        ) as search_span:
+            hits, dense_enabled, reranker_failed = await self._execute_search(
+                analysis=analysis,
+                compiled_filter=compiled_filter,
+                query_vector=query_vector,
+            )
+            search_duration_ms = _elapsed_ms(search_start)
+            search_span.set_attribute("retrieval.dense_enabled", dense_enabled)
+            search_span.set_attribute("retrieval.reranker_failed", reranker_failed)
+            search_span.set_attribute("retrieval.candidate_count", len(hits))
         if not dense_enabled:
             degraded.add(DENSE_UNAVAILABLE)
         if reranker_failed:
             degraded.add(RERANKER_UNAVAILABLE)
-        stage_timings["search"] = _elapsed_ms(search_start)
+        stage_timings["search"] = search_duration_ms
 
         rank_start = time.perf_counter()
         candidates: list[RankingCandidate] = []
@@ -537,6 +584,20 @@ class AzureSearchProvider:
         stage_timings["ranking"] = _elapsed_ms(rank_start)
         results = list(ranking.results)
         outcome = "degraded" if degraded else ("ok" if results else "empty")
+        log_extra: dict[str, str | int | float | bool | None] = {
+            "event": "retrieval.search.completed",
+            "outcome": outcome,
+            "stage": "search",
+            "candidate_count": len(hits),
+            "result_count": len(results),
+            "duration_ms": search_duration_ms,
+            "degraded": bool(degraded),
+        }
+        if degraded:
+            log_extra["reason_code"] = ",".join(sorted(degraded))
+            _LOGGER.warning("retrieval.search.completed", extra=log_extra)
+        else:
+            _LOGGER.info("retrieval.search.completed", extra=log_extra)
         emit_diagnostics(
             self._diagnostics_sink,
             SearchDiagnostics(
@@ -583,8 +644,34 @@ class AzureSearchProvider:
                     "differ from index identity"
                 ) from exc
             except Exception as exc:
+                code = error_code_for(exc)
                 if not _is_embedding_transient(exc) or attempt + 1 >= attempts:
+                    _LOGGER.warning(
+                        "retrieval.embedding.failed",
+                        extra={
+                            "event": "retrieval.embedding.failed",
+                            "outcome": "degraded",
+                            "stage": "embedding",
+                            "error_code": code,
+                            "error_type": type(exc).__name__,
+                            "attempt": attempt + 1,
+                            "model_id": identity.embedding_model_id,
+                        },
+                    )
                     return None, True
+                _LOGGER.warning(
+                    "retrieval.embedding.retry",
+                    extra={
+                        "event": "retrieval.embedding.retry",
+                        "outcome": "retrying",
+                        "stage": "embedding",
+                        "error_code": code,
+                        "error_type": type(exc).__name__,
+                        "attempt": attempt + 1,
+                        "model_id": identity.embedding_model_id,
+                    },
+                )
+                record_retry(stage="retrieval", error_code=code)
                 await asyncio.sleep(min(_RETRY_BASE_SECONDS * (2**attempt), _RETRY_MAX_SECONDS))
         if result is None:
             return None, True
@@ -713,6 +800,19 @@ class AzureSearchProvider:
             except Exception as exc:
                 if not _is_transient(exc) or attempt + 1 >= attempts:
                     raise
+                code = error_code_for(exc)
+                _LOGGER.warning(
+                    "retrieval.search.retry",
+                    extra={
+                        "event": "retrieval.search.retry",
+                        "outcome": "retrying",
+                        "stage": "search",
+                        "error_code": code,
+                        "error_type": type(exc).__name__,
+                        "attempt": attempt + 1,
+                    },
+                )
+                record_retry(stage="retrieval", error_code=code)
                 await asyncio.sleep(min(_RETRY_BASE_SECONDS * (2**attempt), _RETRY_MAX_SECONDS))
         raise SearchProviderError("search provider request failed")
 

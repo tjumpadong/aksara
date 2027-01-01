@@ -25,6 +25,7 @@ from jwt.exceptions import (
     InvalidTokenError,
     MissingRequiredClaimError,
 )
+from opentelemetry import trace
 from pydantic import ValidationError
 from starlette.responses import Response
 
@@ -33,6 +34,7 @@ from aksara.config import ConfigurationError, Settings
 from aksara.domain.models import UserContext
 
 _AUDIT_LOGGER = logging.getLogger("aksara.audit")
+_TRACER = trace.get_tracer("aksara.api")
 _MAX_TOKEN_LENGTH = 16_384
 _MAX_JWKS_BYTES = 1_048_576
 _DEFAULT_FETCH_TIMEOUT_SECONDS = 5.0
@@ -220,10 +222,20 @@ async def authenticate_protected_request(
     """Authenticate protected routes before FastAPI validates request input."""
     if not _is_protected_path(request.url.path):
         return await call_next(request)
-    try:
-        user_context = await authenticate_request(request)
-    except HTTPException as exc:
-        return await render_http_exception(request, exc)
+    with _TRACER.start_as_current_span(
+        "auth.resolve", record_exception=False, set_status_on_exception=False
+    ) as span:
+        try:
+            user_context = await authenticate_request(request)
+        except HTTPException as exc:
+            outcome = {
+                401: "unauthenticated",
+                403: "forbidden",
+                503: "unavailable",
+            }.get(exc.status_code, "error")
+            span.set_attribute("auth.outcome", outcome)
+            return await render_http_exception(request, exc)
+        span.set_attribute("auth.outcome", "authorized")
     request.state.user_context = user_context
     return await call_next(request)
 

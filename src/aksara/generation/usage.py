@@ -22,6 +22,7 @@ class QueryUsage:
     truncated: bool
     degraded: bool
     duration_ms: float
+    estimated_cost_usd: float | None = None
 
 
 @dataclass(frozen=True, slots=True)

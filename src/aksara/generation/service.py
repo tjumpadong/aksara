@@ -24,7 +24,14 @@ from aksara.generation.usage import RagOutcome
 from aksara.interfaces.llm import LLMProvider, LLMRequest, LLMResponse
 from aksara.interfaces.repository import DocumentRepository
 from aksara.interfaces.search import SearchProvider, SearchQuery
-from aksara.middleware import request_id_context
+from aksara.middleware import correlation_context, resolve_correlation_id
+from aksara.observability.fields import error_code_for
+from aksara.observability.metrics import (
+    record_error,
+    record_llm_duration,
+    record_retrieval,
+    record_retry,
+)
 
 _LOGGER = logging.getLogger("aksara.generation")
 _AUDIT_LOGGER = logging.getLogger("aksara.audit")
@@ -71,25 +78,67 @@ class RagService:
         """Answer a validated question with citations or a safe abstention."""
         started = time.perf_counter()
         language = detect_question_language(question)
-        resolved_request_id = request_id or request_id_context.get()
+        resolved_request_id = resolve_correlation_id(request_id)
 
-        with _TRACER.start_as_current_span(
-            "rag.query", record_exception=False, set_status_on_exception=False
-        ) as query_span:
+        with (
+            correlation_context(resolved_request_id),
+            _TRACER.start_as_current_span(
+                "rag.query", record_exception=False, set_status_on_exception=False
+            ) as query_span,
+        ):
+            query_span.set_attribute("request.id", resolved_request_id)
             query_span.set_attribute("rag.prompt_version", self._config.prompt_version)
             query_span.set_attribute("rag.language", language.value)
 
+            retrieval_started = time.perf_counter()
             with _TRACER.start_as_current_span(
                 "rag.retrieval", record_exception=False, set_status_on_exception=False
             ) as retrieval_span:
-                candidates = await self._search_provider.search(
-                    SearchQuery(
-                        query=question,
-                        user_context=user_context,
-                        limit=self._config.retrieval_result_limit,
+                try:
+                    candidates = await self._search_provider.search(
+                        SearchQuery(
+                            query=question,
+                            user_context=user_context,
+                            limit=self._config.retrieval_result_limit,
+                        )
                     )
+                except Exception as error:
+                    duration_ms = round((time.perf_counter() - retrieval_started) * 1000.0, 3)
+                    code = error_code_for(error)
+                    retrieval_span.set_attribute("retrieval.outcome", "error")
+                    retrieval_span.set_attribute("retrieval.error_code", code)
+                    _LOGGER.error(
+                        "retrieval.failed",
+                        extra={
+                            "event": "retrieval.failed",
+                            "outcome": "error",
+                            "error_code": code,
+                            "error_type": type(error).__name__,
+                            "duration_ms": duration_ms,
+                        },
+                    )
+                    record_retrieval(duration_ms=duration_ms, result_count=0, outcome="error")
+                    record_error(stage="retrieval", error_code=code)
+                    raise
+                duration_ms = round((time.perf_counter() - retrieval_started) * 1000.0, 3)
+                result_count = len(candidates)
+                retrieval_outcome = "ok" if result_count else "empty"
+                retrieval_span.set_attribute("retrieval.candidate_count", result_count)
+                retrieval_span.set_attribute("retrieval.outcome", retrieval_outcome)
+                _LOGGER.info(
+                    "retrieval.completed",
+                    extra={
+                        "event": "retrieval.completed",
+                        "outcome": retrieval_outcome,
+                        "result_count": result_count,
+                        "duration_ms": duration_ms,
+                    },
                 )
-                retrieval_span.set_attribute("retrieval.candidate_count", len(candidates))
+                record_retrieval(
+                    duration_ms=duration_ms,
+                    result_count=result_count,
+                    outcome=retrieval_outcome,
+                )
 
             with _TRACER.start_as_current_span(
                 "rag.post_retrieval_check",
@@ -145,20 +194,77 @@ class RagService:
                 started=started,
                 context=context,
                 user_context=user_context,
+                pricing=self._config.llm_pricing,
             )
             if not context.results:
-                return self._interpreter.no_evidence(state)
+                outcome = self._interpreter.no_evidence(state)
+                query_span.set_attribute("rag.disposition", outcome.answer.disposition.value)
+                return outcome
 
             request = build_llm_request(context, max_output_tokens=self._config.max_answer_tokens)
+            generation_started = time.perf_counter()
             with _TRACER.start_as_current_span(
                 "rag.generation", record_exception=False, set_status_on_exception=False
             ) as generation_span:
-                response = await self._generate_with_retries(request)
+                try:
+                    response = await self._generate_with_retries(request)
+                except LLMProviderError as error:
+                    duration_ms = round((time.perf_counter() - generation_started) * 1000.0, 3)
+                    generation_span.set_attribute("generation.outcome", "error")
+                    generation_span.set_attribute("generation.error_code", error.code)
+                    _LOGGER.error(
+                        "llm.failed",
+                        extra={
+                            "event": "llm.failed",
+                            "outcome": "error",
+                            "error_code": error.code,
+                            "error_type": type(error).__name__,
+                            "model_id": self._config.fallback_model_id,
+                            "duration_ms": duration_ms,
+                        },
+                    )
+                    record_llm_duration(
+                        duration_ms=duration_ms,
+                        model_id=self._config.fallback_model_id,
+                        outcome="error",
+                    )
+                    record_error(stage="llm", error_code=error.code)
+                    raise
+                duration_ms = round((time.perf_counter() - generation_started) * 1000.0, 3)
+                estimated_cost_usd = self._config.llm_pricing.estimate_usd(
+                    input_tokens=response.input_tokens,
+                    output_tokens=response.output_tokens,
+                )
                 generation_span.set_attribute("generation.model_id", response.model_id)
                 generation_span.set_attribute("generation.input_tokens", response.input_tokens)
                 generation_span.set_attribute("generation.output_tokens", response.output_tokens)
+                generation_span.set_attribute("generation.outcome", "success")
+                generation_span.set_attribute(
+                    "generation.finish_reason", response.finish_reason.value
+                )
+                log_extra: dict[str, str | int | float | bool | None] = {
+                    "event": "llm.completed",
+                    "outcome": "success",
+                    "model_id": response.model_id,
+                    "input_tokens": response.input_tokens,
+                    "output_tokens": response.output_tokens,
+                    "finish_reason": response.finish_reason.value,
+                    "duration_ms": duration_ms,
+                }
+                if estimated_cost_usd is not None:
+                    log_extra["estimated_cost_usd"] = estimated_cost_usd
+                _LOGGER.info("llm.completed", extra=log_extra)
+                record_llm_duration(
+                    duration_ms=duration_ms,
+                    model_id=response.model_id,
+                    outcome="success",
+                )
 
-            return await self._interpreter.interpret(response, state)
+            outcome = await self._interpreter.interpret(response, state)
+            query_span.set_attribute("rag.disposition", outcome.answer.disposition.value)
+            if outcome.usage.reason_code is not None:
+                query_span.set_attribute("rag.reason_code", outcome.usage.reason_code)
+            return outcome
 
     async def _generate_with_retries(self, request: LLMRequest) -> LLMResponse:
         attempts = self._config.llm_max_retries + 1
@@ -169,13 +275,15 @@ class RagService:
                     self._llm_provider.generate(request),
                     timeout=self._config.llm_timeout_seconds,
                 )
-            except TimeoutError:
+            except TimeoutError as error:
                 last_error = LLMProviderError("LLM provider request timed out.")
                 _LOGGER.warning(
                     "llm.timeout",
                     extra={
                         "event": "llm.timeout",
+                        "outcome": "retrying" if attempt < attempts - 1 else "failed",
                         "error_code": last_error.code,
+                        "error_type": type(error).__name__,
                         "attempt": attempt + 1,
                     },
                 )
@@ -185,11 +293,23 @@ class RagService:
                     "llm.provider_error",
                     extra={
                         "event": "llm.provider_error",
+                        "outcome": "retrying" if attempt < attempts - 1 else "failed",
                         "error_code": error.code,
+                        "error_type": type(error).__name__,
                         "attempt": attempt + 1,
                     },
                 )
-            if attempt < attempts - 1:
+            if attempt < attempts - 1 and last_error is not None:
+                _LOGGER.info(
+                    "llm.retry_scheduled",
+                    extra={
+                        "event": "llm.retry_scheduled",
+                        "outcome": "retrying",
+                        "error_code": last_error.code,
+                        "attempt": attempt + 1,
+                    },
+                )
+                record_retry(stage="llm", error_code=last_error.code)
                 await self._sleep_before_retry(attempt)
         if last_error is None:
             raise LLMProviderError("LLM provider failed to produce a response.")

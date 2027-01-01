@@ -7,6 +7,7 @@ from zoneinfo import ZoneInfo
 
 from aksara.config import Settings
 from aksara.generation.prompts import PROMPT_VERSION
+from aksara.observability.cost import LlmPricing
 
 
 def today_in_timezone(timezone_name: str) -> Callable[[], date]:
@@ -38,6 +39,8 @@ class RagConfig:
     llm_retry_base_seconds: float = 0.25
     business_timezone: str = "Asia/Bangkok"
     fallback_model_id: str = "azure-openai/chat"
+    llm_input_cost_per_million_usd: float = 0.0
+    llm_output_cost_per_million_usd: float = 0.0
 
     def __post_init__(self) -> None:
         _require_positive("max_evidence_passages", self.max_evidence_passages)
@@ -55,6 +58,18 @@ class RagConfig:
         ZoneInfo(self.business_timezone)
         if not self.fallback_model_id.strip():
             raise ValueError("fallback_model_id must be non-empty")
+        if self.llm_input_cost_per_million_usd < 0:
+            raise ValueError("llm_input_cost_per_million_usd must be 0 or greater")
+        if self.llm_output_cost_per_million_usd < 0:
+            raise ValueError("llm_output_cost_per_million_usd must be 0 or greater")
+
+    @property
+    def llm_pricing(self) -> LlmPricing:
+        """Return configured token pricing used for cost estimates."""
+        return LlmPricing(
+            input_cost_per_million_usd=self.llm_input_cost_per_million_usd,
+            output_cost_per_million_usd=self.llm_output_cost_per_million_usd,
+        )
 
     @classmethod
     def from_settings(cls, settings: Settings) -> "RagConfig":
@@ -69,4 +84,6 @@ class RagConfig:
             llm_max_retries=settings.llm_max_retries,
             business_timezone=settings.business_timezone,
             fallback_model_id=f"azure-openai/{settings.azure_openai_chat_deployment}",
+            llm_input_cost_per_million_usd=settings.llm_input_cost_per_million_usd,
+            llm_output_cost_per_million_usd=settings.llm_output_cost_per_million_usd,
         )
