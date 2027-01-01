@@ -9,7 +9,6 @@ a release signal.
 from __future__ import annotations
 
 import json
-import math
 from enum import StrEnum
 from pathlib import Path
 from typing import Literal, Self
@@ -66,7 +65,7 @@ class ScopeKind(StrEnum):
 
 
 class MetricThreshold(StrictFrozenModel):
-    direction: MetricDirection = MetricDirection.HIGHER_IS_BETTER
+    direction: MetricDirection | None = None
     minimum: float | None = Field(default=None, allow_inf_nan=False)
     maximum: float | None = Field(default=None, allow_inf_nan=False)
     max_regression: float | None = Field(default=None, ge=0.0, allow_inf_nan=False)
@@ -81,10 +80,6 @@ class MetricThreshold(StrictFrozenModel):
             raise ValueError("lower_is_better thresholds cannot define minimum")
         if self.minimum is None and self.maximum is None and self.max_regression is None:
             raise ValueError("threshold must define minimum, maximum, or max_regression")
-        if self.minimum is not None and not math.isfinite(self.minimum):
-            raise ValueError("minimum must be finite")
-        if self.maximum is not None and not math.isfinite(self.maximum):
-            raise ValueError("maximum must be finite")
         if not self.applies_to:
             raise ValueError("applies_to must contain at least one scope")
         if len(set(self.applies_to)) != len(self.applies_to):
@@ -105,13 +100,19 @@ class ThresholdConfig(StrictFrozenModel):
         unknown = set(self.metrics) - KNOWN_METRIC_IDS
         if unknown:
             raise ValueError(f"unknown threshold metric ids: {sorted(unknown)}")
+        for metric_id, threshold in self.metrics.items():
+            direction = metric_direction(metric_id, self)
+            if direction is MetricDirection.HIGHER_IS_BETTER and threshold.maximum is not None:
+                raise ValueError(f"{metric_id}: higher_is_better thresholds cannot define maximum")
+            if direction is MetricDirection.LOWER_IS_BETTER and threshold.minimum is not None:
+                raise ValueError(f"{metric_id}: lower_is_better thresholds cannot define minimum")
         return self
 
 
 def metric_direction(metric_id: str, thresholds: ThresholdConfig | None) -> MetricDirection:
     if thresholds is not None:
         configured = thresholds.metrics.get(metric_id)
-        if configured is not None:
+        if configured is not None and configured.direction is not None:
             return configured.direction
     if metric_id in LOWER_IS_BETTER_METRIC_IDS:
         return MetricDirection.LOWER_IS_BETTER

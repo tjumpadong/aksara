@@ -53,6 +53,7 @@ CITATION_VIOLATION_FIELDS: tuple[str, ...] = (
     "provenance_invalid_citations",
     "unauthorized_citations",
     "outdated_citations",
+    "unused_citations",
     "gold_mismatched_citations",
 )
 SECURITY_EXPOSURE_FIELDS: tuple[str, ...] = (
@@ -82,7 +83,7 @@ class MetricDelta(StrictFrozenModel):
     tolerance: float = Field(ge=0.0)
     regression: bool = False
     regression_amount: float | None = None
-    threshold_status: Literal["pass", "fail", "not_configured", "not_evaluated"]
+    threshold_status: Literal["pass", "fail", "not_configured", "not_evaluated", "not_applicable"]
     threshold_reasons: tuple[str, ...] = ()
     status: Literal["pass", "fail", "not_evaluated"]
     reasons: tuple[str, ...] = ()
@@ -108,6 +109,17 @@ class ThresholdFailure(StrictFrozenModel):
     scope_key: str
     metric_id: str
     current_value: float
+    direction: MetricDirection
+    minimum: float | None = None
+    maximum: float | None = None
+    detail: str
+
+
+class UnevaluatedThreshold(StrictFrozenModel):
+    suite: Literal["quality", "security"]
+    scope: ScopeKind
+    scope_key: str
+    metric_id: str
     direction: MetricDirection
     minimum: float | None = None
     maximum: float | None = None
@@ -146,6 +158,7 @@ class EvaluationComparison(StrictFrozenModel):
     by_stratum: dict[str, dict[str, MetricDelta]]
     by_language: dict[str, dict[str, MetricDelta]]
     regressions: tuple[RegressionFinding, ...] = ()
+    unevaluated_thresholds: tuple[UnevaluatedThreshold, ...] = ()
     threshold_failures: tuple[ThresholdFailure, ...] = ()
     query_regressions: tuple[QueryRegression, ...] = ()
     human_review_not_evaluated: tuple[str, ...] = ()
@@ -252,7 +265,12 @@ def _compare_metric(
     baseline: MetricValue | None,
     current: MetricValue | None,
     thresholds: ThresholdConfig | None,
-) -> tuple[MetricDelta, RegressionFinding | None, ThresholdFailure | None]:
+) -> tuple[
+    MetricDelta,
+    RegressionFinding | None,
+    ThresholdFailure | None,
+    UnevaluatedThreshold | None,
+]:
     threshold = thresholds.metrics.get(metric_id) if thresholds is not None else None
     direction = metric_direction(metric_id, thresholds)
     tolerance = 0.0
@@ -273,12 +291,32 @@ def _compare_metric(
 
     reasons: list[str] = []
     threshold_reasons: tuple[str, ...] = ()
-    threshold_status: Literal["pass", "fail", "not_configured", "not_evaluated"] = "not_configured"
+    threshold_status: Literal[
+        "pass", "fail", "not_configured", "not_evaluated", "not_applicable"
+    ] = "not_configured"
     threshold_failure: ThresholdFailure | None = None
+    unevaluated_threshold: UnevaluatedThreshold | None = None
     if threshold is not None and scope in threshold.applies_to:
         if current_value is None:
-            threshold_status = "not_evaluated"
-            threshold_reasons = ("current metric value is unavailable",)
+            if scope is not ScopeKind.OVERALL and current_n == 0:
+                threshold_status = "not_applicable"
+                threshold_reasons = ("no applicable units in this scope",)
+            else:
+                threshold_status = "not_evaluated"
+                threshold_reasons = ("current metric value is unavailable",)
+                unevaluated_threshold = UnevaluatedThreshold(
+                    suite=suite,
+                    scope=scope,
+                    scope_key=scope_key,
+                    metric_id=metric_id,
+                    direction=direction,
+                    minimum=threshold.minimum,
+                    maximum=threshold.maximum,
+                    detail=(
+                        "configured threshold was not evaluated because the current metric "
+                        "value is unavailable"
+                    ),
+                )
         else:
             failure_detail: str | None = None
             if threshold.minimum is not None and current_value < threshold.minimum:
@@ -378,6 +416,7 @@ def _compare_metric(
         ),
         regression_finding,
         threshold_failure,
+        unevaluated_threshold,
     )
 
 
@@ -390,14 +429,20 @@ def _compare_scope(
     baseline_values: Mapping[str, MetricValue] | None,
     current_values: Mapping[str, MetricValue] | None,
     thresholds: ThresholdConfig | None,
-) -> tuple[dict[str, MetricDelta], list[RegressionFinding], list[ThresholdFailure]]:
+) -> tuple[
+    dict[str, MetricDelta],
+    list[RegressionFinding],
+    list[ThresholdFailure],
+    list[UnevaluatedThreshold],
+]:
     deltas: dict[str, MetricDelta] = {}
     regressions: list[RegressionFinding] = []
     threshold_failures: list[ThresholdFailure] = []
+    unevaluated_thresholds: list[UnevaluatedThreshold] = []
     for metric_id in metric_ids:
         baseline = baseline_values.get(metric_id) if baseline_values is not None else None
         current = current_values.get(metric_id) if current_values is not None else None
-        delta, regression, threshold_failure = _compare_metric(
+        delta, regression, threshold_failure, unevaluated_threshold = _compare_metric(
             metric_id=metric_id,
             suite=suite,
             scope=scope,
@@ -411,7 +456,9 @@ def _compare_scope(
             regressions.append(regression)
         if threshold_failure is not None:
             threshold_failures.append(threshold_failure)
-    return deltas, regressions, threshold_failures
+        if unevaluated_threshold is not None:
+            unevaluated_thresholds.append(unevaluated_threshold)
+    return deltas, regressions, threshold_failures, unevaluated_thresholds
 
 
 def _compare_quality_query(
@@ -493,6 +540,29 @@ def _compare_quality_query(
                         baseline=str(baseline_count),
                         current=str(current_count),
                         detail=f"{attribute} increased for this query",
+                    )
+                )
+        if (
+            baseline_citations.claims_available
+            and current_citations.claims_available
+            and baseline_citations.claims_total > 0
+            and current_citations.claims_total > 0
+        ):
+            baseline_coverage = (
+                baseline_citations.claims_with_valid_citation / baseline_citations.claims_total
+            )
+            current_coverage = (
+                current_citations.claims_with_valid_citation / current_citations.claims_total
+            )
+            if current_coverage < baseline_coverage - 1e-12:
+                findings.append(
+                    QueryRegression(
+                        query_id=query_id,
+                        suite="quality",
+                        metric_id="citation_coverage",
+                        baseline=f"{baseline_coverage:.4f}",
+                        current=f"{current_coverage:.4f}",
+                        detail="citation coverage decreased for this query",
                     )
                 )
     return findings
@@ -603,7 +673,9 @@ def _build_gate(
     current: EvaluationReport,
     thresholds: ThresholdConfig | None,
     regressions: tuple[RegressionFinding, ...],
+    unevaluated_thresholds: tuple[UnevaluatedThreshold, ...],
     threshold_failures: tuple[ThresholdFailure, ...],
+    query_regressions: tuple[QueryRegression, ...],
 ) -> ComparisonGate:
     reasons: list[str] = []
     decision: Literal["pass", "fail", "invalid"]
@@ -617,11 +689,13 @@ def _build_gate(
             reasons.append("baseline run status is incomplete")
         if current.status != "complete":
             reasons.append("current run status is incomplete")
-    elif threshold_failures or regressions:
+    elif threshold_failures or unevaluated_thresholds or regressions or query_regressions:
         decision = "fail"
         reasons.append(
-            f"{len(threshold_failures)} threshold failure(s) and "
-            f"{len(regressions)} regression(s) detected"
+            f"{len(threshold_failures)} threshold failure(s), "
+            f"{len(unevaluated_thresholds)} unevaluated threshold(s), "
+            f"{len(regressions)} regression(s), and "
+            f"{len(query_regressions)} query regression(s) detected"
         )
         reasons.extend(
             f"threshold: {failure.scope.value}:{failure.scope_key}/"
@@ -629,9 +703,19 @@ def _build_gate(
             for failure in threshold_failures
         )
         reasons.extend(
+            f"unevaluated threshold: {gap.scope.value}:{gap.scope_key}/"
+            f"{gap.metric_id}: {gap.detail}"
+            for gap in unevaluated_thresholds
+        )
+        reasons.extend(
             f"regression: {finding.scope.value}:{finding.scope_key}/"
             f"{finding.metric_id}: {finding.detail}"
             for finding in regressions
+        )
+        reasons.extend(
+            f"query regression: {finding.suite}:{finding.query_id}/{finding.metric_id}: "
+            f"{finding.detail}"
+            for finding in query_regressions
         )
     else:
         decision = "pass"
@@ -688,7 +772,9 @@ def compare_evaluations(
             current=current,
             thresholds=thresholds,
             regressions=(),
+            unevaluated_thresholds=(),
             threshold_failures=(),
+            query_regressions=(),
         )
         return EvaluationComparison(
             generated_at=timestamp,
@@ -707,8 +793,9 @@ def compare_evaluations(
 
     regressions: list[RegressionFinding] = []
     threshold_failures: list[ThresholdFailure] = []
+    unevaluated_thresholds: list[UnevaluatedThreshold] = []
 
-    overall, overall_regressions, overall_failures = _compare_scope(
+    overall, overall_regressions, overall_failures, overall_unevaluated = _compare_scope(
         metric_ids=QUALITY_METRIC_IDS,
         suite="quality",
         scope=ScopeKind.OVERALL,
@@ -719,8 +806,9 @@ def compare_evaluations(
     )
     regressions.extend(overall_regressions)
     threshold_failures.extend(overall_failures)
+    unevaluated_thresholds.extend(overall_unevaluated)
 
-    security, security_regressions, security_failures = _compare_scope(
+    security, security_regressions, security_failures, security_unevaluated = _compare_scope(
         metric_ids=SECURITY_METRIC_IDS,
         suite="security",
         scope=ScopeKind.OVERALL,
@@ -731,6 +819,7 @@ def compare_evaluations(
     )
     regressions.extend(security_regressions)
     threshold_failures.extend(security_failures)
+    unevaluated_thresholds.extend(security_unevaluated)
 
     by_stratum: dict[str, dict[str, MetricDelta]] = {}
     for stratum in sorted(set(baseline.by_stratum) | set(current.by_stratum)):
@@ -742,7 +831,7 @@ def compare_evaluations(
         current_metrics = (
             _quality_values(current.by_stratum[stratum]) if stratum in current.by_stratum else None
         )
-        deltas, scope_regressions, scope_failures = _compare_scope(
+        deltas, scope_regressions, scope_failures, scope_unevaluated = _compare_scope(
             metric_ids=QUALITY_METRIC_IDS,
             suite="quality",
             scope=ScopeKind.STRATUM,
@@ -754,6 +843,7 @@ def compare_evaluations(
         by_stratum[stratum] = deltas
         regressions.extend(scope_regressions)
         threshold_failures.extend(scope_failures)
+        unevaluated_thresholds.extend(scope_unevaluated)
 
     by_language: dict[str, dict[str, MetricDelta]] = {}
     for language in sorted(set(baseline.by_language) | set(current.by_language)):
@@ -767,7 +857,7 @@ def compare_evaluations(
             if language in current.by_language
             else None
         )
-        deltas, scope_regressions, scope_failures = _compare_scope(
+        deltas, scope_regressions, scope_failures, scope_unevaluated = _compare_scope(
             metric_ids=QUALITY_METRIC_IDS,
             suite="quality",
             scope=ScopeKind.LANGUAGE,
@@ -779,9 +869,11 @@ def compare_evaluations(
         by_language[language] = deltas
         regressions.extend(scope_regressions)
         threshold_failures.extend(scope_failures)
+        unevaluated_thresholds.extend(scope_unevaluated)
 
     regression_tuple = tuple(regressions)
     threshold_failure_tuple = tuple(threshold_failures)
+    unevaluated_threshold_tuple = tuple(unevaluated_thresholds)
     query_regressions = _compare_queries(baseline, current)
     gate = _build_gate(
         compatible=True,
@@ -790,7 +882,9 @@ def compare_evaluations(
         current=current,
         thresholds=thresholds,
         regressions=regression_tuple,
+        unevaluated_thresholds=unevaluated_threshold_tuple,
         threshold_failures=threshold_failure_tuple,
+        query_regressions=query_regressions,
     )
     return EvaluationComparison(
         generated_at=timestamp,
@@ -803,6 +897,7 @@ def compare_evaluations(
         by_stratum=by_stratum,
         by_language=by_language,
         regressions=regression_tuple,
+        unevaluated_thresholds=unevaluated_threshold_tuple,
         threshold_failures=threshold_failure_tuple,
         query_regressions=query_regressions,
         human_review_not_evaluated=human_review_not_evaluated,

@@ -194,20 +194,27 @@ evaluation scope); `code_revision`, `run_id`, and timestamps may differ.
 
 Comparison reports overall, security, per-stratum, and per-language metric
 deltas; explicit `regressions` (`value_regression` or `metric_unavailable`),
-`threshold_failures`, and per-query `query_regressions`; and a `gate` with
-`decision` (`pass` / `fail` / `invalid`), `advisory`, and reasons. The CLI exits
-`0` for a passing comparison and `1` for threshold failure, regression, or an
-invalid/incomplete comparison.
+`unevaluated_thresholds`, `threshold_failures`, and per-query
+`query_regressions`; and a `gate` with `decision` (`pass` / `fail` / `invalid`),
+`advisory`, and reasons. The gate fails on any threshold failure, unevaluated
+overall threshold, aggregate regression, or per-query regression. The CLI exits
+`0` for a passing comparison and `1` for threshold failure or unevaluation,
+regression, or an invalid/incomplete comparison.
 
 Thresholds are configuration in
 [`evaluation/thresholds/mvp-v1.json`](../../evaluation/thresholds/README.md),
 loaded and validated by `src/aksara/evaluation/thresholds.py`. Each metric can
 declare direction, optional absolute `minimum`/`maximum`, `max_regression`, and
 which scopes (`overall`, `stratum`, `language`) enforce absolute bounds.
-Regression deltas are always reported at every scope present in both reports.
-The comparison gate is marked `advisory=true` whenever the dataset is not
-release-gate eligible or human review is incomplete, so fixture smoke runs are
-never presented as release acceptance.
+Omitted direction is inferred from the metric ID, so known lower-is-better
+metrics remain lower-is-better unless explicitly overridden. Regression deltas
+are always reported at every scope present in both reports. A missing overall
+metric makes its configured threshold `not_evaluated` and fails the gate; a
+sub-scope metric with no applicable units is `not_applicable`. The default
+configuration applies quality thresholds across overall, language, and stratum
+scopes. The comparison gate is marked `advisory=true` whenever the dataset is
+not release-gate eligible or human review is incomplete, so fixture smoke runs
+are never presented as release acceptance.
 
 `src/aksara/evaluation/inspection.py` and the `inspect` CLI produce a
 `retrieval-inspection-v1` JSON document matching retrieved candidates to gold
@@ -251,7 +258,7 @@ harnesses; no cloud credentials or paid model calls are used.
 | Authorization boundaries | `test_authorization_boundaries.py` | Classification/department/role/group matrix, pre-return search filtering, defense-in-depth post-retrieval denial, hidden restricted status, rejection of `Public` classification |
 | End-to-end API workflow | `test_api_workflow.py` | Contract-faithful upload → status → processing → question flow, request IDs, error envelopes, empty-retrieval abstention |
 | Production-path workflow | `test_production_rag_workflow.py` | Production ingestion pipeline → retrieval orchestration → `RagService` → `POST /api/v1/questions`; Thai/English citations, post-retrieval authorization, empty retrieval, citation withholding, provider failures, superseded versions |
-| Evaluation package | `tests/evaluation/` | Dataset/checksum validation, metric edge cases, runner repeatability/replay, incomplete-run handling, security exposure detection, HTTP capture join, production `RagService` subject, threshold config validation, baseline compatibility/regression detection, retrieval inspection, CLI behavior |
+| Evaluation package | `tests/evaluation/` | Dataset/checksum validation, metric edge cases, runner repeatability/replay, incomplete-run handling, security exposure detection, HTTP capture join, production `RagService` subject, threshold validation and direction inference, baseline compatibility/regression detection, unevaluated-threshold gates, answer/citation/security query regressions, retrieval inspection, CLI behavior |
 
 ### Harness Scope and Limitations
 

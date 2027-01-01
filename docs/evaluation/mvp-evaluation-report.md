@@ -212,9 +212,9 @@ uv run python -m aksara.evaluation run-http \
 ```
 
 The `compare` command writes machine-readable JSON to stdout or `--output` and
-returns `0` when the comparison gate passes and `1` when thresholds or
-regressions fail or the comparison is invalid. `inspect` requires the same
-pinned dataset checksum as the report.
+returns `0` when the comparison gate passes and `1` when thresholds fail or are
+unevaluated, aggregate or per-query regressions are detected, or the comparison
+is invalid. `inspect` requires the same pinned dataset checksum as the report.
 
 ## Regression Comparison and Configurable Thresholds
 
@@ -241,7 +241,8 @@ with schema documentation in
 
 Each configured metric declares:
 
-- `direction`: `higher_is_better` or `lower_is_better`.
+- `direction`: `higher_is_better` or `lower_is_better`; inferred from the
+  metric ID when omitted, with an explicit value overriding the default.
 - `minimum` (for higher-is-better metrics) or `maximum` (for lower-is-better
   metrics), optional absolute quality bounds.
 - `max_regression`: allowed absolute degradation against the baseline; falls
@@ -250,12 +251,18 @@ Each configured metric declares:
   `language`). Regression deltas are computed for every scope present in both
   reports regardless of `applies_to`.
 
+A configured threshold that cannot be evaluated at `overall` scope is recorded
+in `unevaluated_thresholds` and fails the gate. At `stratum` or `language`
+scope, a metric with no applicable units is marked `not_applicable` rather than
+failing the gate.
+
 Default thresholds encode the initial targets from
 [the evaluation specification](../specifications/evaluation.md): Recall@5
 ≥ 0.90, MRR@10 ≥ 0.80, answer rate ≥ 0.85, correct abstention ≥ 0.90, citation
 coverage ≥ 0.95, false abstention ≤ 0.15, and zero unauthorized/canary growth.
-The smoke fixture report honestly fails the Recall@5 and MRR@10 thresholds
-(0.7692 each) because it is a fixture check, not a production release candidate.
+Quality thresholds apply across overall, language, and stratum scopes. The
+smoke fixture report honestly fails the Recall@5 and MRR@10 thresholds (0.7692
+each) because it is a fixture check, not a production release candidate.
 
 ### Comparison report fields
 
@@ -266,19 +273,23 @@ The comparison JSON report contains:
 - `overall`, `security`, `by_stratum`, and `by_language` metric deltas with
   baseline/current values, sample sizes, configured tolerance, direction,
   threshold status, regression flag, and reasons.
-- `regressions`: explicit regression findings (`value_regression` or
+- `regressions`: explicit aggregate regression findings (`value_regression` or
   `metric_unavailable`) with scope, metric, values, delta, tolerance, and
   detail.
+- `unevaluated_thresholds`: configured thresholds that could not be evaluated
+  with scope, metric, bounds, and detail.
 - `threshold_failures`: every failed absolute quality/security threshold with
   scope, metric, and detail.
-- `query_regressions`: per-query retrieval, answer, disposition, citation, and
-  security degradation findings to aid root-cause attribution.
+- `query_regressions`: per-query retrieval, answer, disposition, citation
+  (including unused citations and claim coverage), and security degradation
+  findings to aid root-cause attribution; any finding fails the gate.
 - `human_review_not_evaluated`: required human-review metric IDs.
 - `gate`: `decision` (`pass` / `fail` / `invalid`), `advisory`,
-  `thresholds_configured`, release-gate/human-review flags, and reasons.
-  `advisory` is `true` whenever the dataset is not release-gate eligible or
-  human review is incomplete, so a passing smoke comparison is never a release
-  claim.
+  `thresholds_configured`, release-gate/human-review flags, and reasons. The
+  gate fails on threshold failures, unevaluated overall thresholds, aggregate
+  regressions, or per-query regressions. `advisory` is `true` whenever the
+  dataset is not release-gate eligible or human review is incomplete, so a
+  passing smoke comparison is never a release claim.
 
 ## Retrieval Result Inspection
 

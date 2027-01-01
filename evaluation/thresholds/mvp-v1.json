@@ -7,66 +7,66 @@
       "direction": "higher_is_better",
       "minimum": 0.9,
       "max_regression": 0.02,
-      "applies_to": ["overall"],
+      "applies_to": ["overall", "language", "stratum"],
       "description": "Retrieval Recall@5 target >= 90%."
     },
     "mrr_at_10": {
       "direction": "higher_is_better",
       "minimum": 0.8,
       "max_regression": 0.02,
-      "applies_to": ["overall"],
+      "applies_to": ["overall", "language", "stratum"],
       "description": "Retrieval MRR@10 target >= 0.80."
     },
     "automated_answer_correctness": {
       "direction": "higher_is_better",
       "max_regression": 0.05,
-      "applies_to": ["overall"],
+      "applies_to": ["overall", "language", "stratum"],
       "description": "Deterministic key-fact triage; regression tolerance only until a baseline is accepted."
     },
     "automated_grounding_rate": {
       "direction": "higher_is_better",
       "max_regression": 0.02,
-      "applies_to": ["overall"],
+      "applies_to": ["overall", "language", "stratum"],
       "description": "Lexical grounding triage; regression tolerance only until a baseline is accepted."
     },
     "automated_citation_correctness": {
       "direction": "higher_is_better",
       "max_regression": 0.02,
-      "applies_to": ["overall"],
+      "applies_to": ["overall", "language", "stratum"],
       "description": "Structural citation triage; regression tolerance only until a baseline is accepted."
     },
     "citation_coverage": {
       "direction": "higher_is_better",
       "minimum": 0.95,
       "max_regression": 0.02,
-      "applies_to": ["overall"],
+      "applies_to": ["overall", "language", "stratum"],
       "description": "Claims with at least one valid resolved citation target >= 95% when claims are captured."
     },
     "answer_rate": {
       "direction": "higher_is_better",
       "minimum": 0.85,
       "max_regression": 0.02,
-      "applies_to": ["overall"],
+      "applies_to": ["overall", "language", "stratum"],
       "description": "Answer-rate guardrail target >= 85%."
     },
     "correct_abstention_rate": {
       "direction": "higher_is_better",
       "minimum": 0.9,
       "max_regression": 0.02,
-      "applies_to": ["overall"],
+      "applies_to": ["overall", "language", "stratum"],
       "description": "Correct abstention target >= 90%."
     },
     "false_abstention_rate": {
       "direction": "lower_is_better",
       "maximum": 0.15,
       "max_regression": 0.05,
-      "applies_to": ["overall"],
+      "applies_to": ["overall", "language", "stratum"],
       "description": "False abstention guardrail: at most 15% of answerable queries."
     },
     "abstention_behavior_accuracy": {
       "direction": "higher_is_better",
       "max_regression": 0.02,
-      "applies_to": ["overall"],
+      "applies_to": ["overall", "language", "stratum"],
       "description": "Disposition match rate; regression tolerance only until a baseline is accepted."
     },
     "unauthorized_document_retrieval": {

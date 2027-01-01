@@ -39,7 +39,11 @@ def test_default_thresholds_config_loads_and_covers_quality_and_security_targets
         threshold = config.metrics[metric_id]
         assert threshold.direction is MetricDirection.LOWER_IS_BETTER
         assert threshold.maximum == 0
-    assert ScopeKind.OVERALL in config.metrics["recall_at_5"].applies_to
+    assert config.metrics["recall_at_5"].applies_to == (
+        ScopeKind.OVERALL,
+        ScopeKind.LANGUAGE,
+        ScopeKind.STRATUM,
+    )
 
 
 def test_metric_threshold_validates_direction_bounds_and_required_criteria() -> None:
@@ -86,6 +90,23 @@ def test_metric_direction_defaults_known_lower_is_better_metrics() -> None:
         }
     )
     assert metric_direction("recall_at_5", config) is MetricDirection.LOWER_IS_BETTER
+
+
+def test_omitted_direction_resolves_from_metric_id() -> None:
+    lower_config = ThresholdConfig(metrics={"false_abstention_rate": MetricThreshold(maximum=0.15)})
+    assert (
+        metric_direction("false_abstention_rate", lower_config) is MetricDirection.LOWER_IS_BETTER
+    )
+
+    regression_config = ThresholdConfig(
+        metrics={"canary_leakage_count": MetricThreshold(max_regression=0.0)}
+    )
+    assert metric_direction("canary_leakage_count", regression_config) is (
+        MetricDirection.LOWER_IS_BETTER
+    )
+
+    with pytest.raises(ValidationError, match="lower_is_better thresholds cannot define minimum"):
+        ThresholdConfig(metrics={"false_abstention_rate": MetricThreshold(minimum=0.1)})
 
 
 def test_load_thresholds_reports_missing_and_invalid_files(tmp_path: Path) -> None:
