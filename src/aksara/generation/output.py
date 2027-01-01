@@ -11,6 +11,7 @@ from aksara.generation.citations import (
     extract_citation_ids,
     sort_citation_ids,
 )
+from aksara.generation.guardrails import contains_sensitive_internal_text
 
 
 class ModelClaim(BaseModel):
@@ -35,6 +36,10 @@ class ModelOutput(BaseModel):
 
 class ModelOutputError(Exception):
     """Raised when model text is not a strictly valid ``rag-v1`` output object."""
+
+
+class SensitiveOutputError(ModelOutputError):
+    """Raised when model output repeats protected instructions or secret material."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -73,6 +78,8 @@ def validate_abstained_output(output: ModelOutput, *, fallback_message: str) -> 
     if output.claims:
         raise ModelOutputError("abstained output must have no claims")
     message = output.abstention_message.strip()
+    if contains_sensitive_internal_text(message):
+        raise SensitiveOutputError("abstention message contains protected internal text")
     return message if message else fallback_message
 
 
@@ -87,6 +94,8 @@ def validate_answered_output(
     answer = output.answer.strip()
     if not answer:
         raise ModelOutputError("answered output must have a non-empty answer")
+    if contains_sensitive_internal_text(answer):
+        raise SensitiveOutputError("answer contains protected internal text")
     if not output.claims:
         raise CitationValidationError("answered output must include claims")
 

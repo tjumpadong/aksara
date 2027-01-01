@@ -5,7 +5,7 @@ from opentelemetry.sdk.trace.export.in_memory_span_exporter import InMemorySpanE
 
 from aksara.config import Settings
 from aksara.domain.errors import LLMProviderError
-from aksara.domain.models import SearchResult
+from aksara.domain.models import SearchResult, UserContext
 from aksara.generation.config import RagConfig
 from aksara.main import create_app
 from aksara.observability import metrics as metrics_module
@@ -15,7 +15,7 @@ from aksara.observability.metrics import build_meter_provider
 from aksara.observability.tracing import build_tracer_provider
 from tests.fakes.llm import MockLLMProvider
 from tests.fakes.search import MockSearchProvider
-from tests.support.rag import answer_question, build_service, setup_repository
+from tests.support.rag import answer_question, build_service, default_user, setup_repository
 from tests.support.telemetry import (
     capture_logs,
     counter_total,
@@ -161,8 +161,12 @@ def test_api_request_emits_structured_log_and_metrics_with_request_id() -> None:
     assert duration_count - before_duration_count == 1
 
 
+async def _resolve_test_user(_: str) -> UserContext:
+    return default_user()
+
+
 def test_malformed_json_logs_and_counts_validation_error() -> None:
-    app = create_app(_settings())
+    app = create_app(_settings(), user_context_resolver=_resolve_test_user)
     before_errors = counter_total(
         "aksara.errors", {"stage": "api", "error_code": "invalid_request"}
     )
@@ -173,6 +177,7 @@ def test_malformed_json_logs_and_counts_validation_error() -> None:
             headers={
                 "content-type": "application/json",
                 "X-Request-ID": "bad-json-1",
+                "Authorization": "Bearer test-token",
             },
         )
 

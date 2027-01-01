@@ -781,13 +781,14 @@ class AzureSearchProvider:
             kwargs["semantic_query"] = analysis.normalized_text
             kwargs["semantic_error_mode"] = "partial"
         if query_vector is not None:
-            kwargs["vector_queries"] = [
-                VectorizedQuery(
-                    vector=query_vector,
-                    k_nearest_neighbors=self._config.search_candidate_limit,
-                    fields=VECTOR_FIELD_NAME,
-                )
-            ]
+            vector_query = VectorizedQuery(
+                vector=[],
+                k_nearest_neighbors=self._config.search_candidate_limit,
+                fields=VECTOR_FIELD_NAME,
+            )
+            # Mapping assignment avoids per-float model serialization in the SDK constructor.
+            vector_query["vector"] = query_vector
+            kwargs["vector_queries"] = [vector_query]
             kwargs["vector_filter_mode"] = "preFilter"
         return kwargs
 

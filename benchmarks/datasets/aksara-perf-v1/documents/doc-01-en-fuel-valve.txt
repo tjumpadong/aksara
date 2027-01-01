@@ -1,0 +1,18 @@
+# Fuel Valve Inspection Procedure
+
+## 1. Purpose and Scope
+This procedure defines the mandatory checks before restarting a fuel supply line at a Varnethara Group depot. It applies to operations technicians, shift supervisors, and maintenance contractors who work on fuel distribution equipment.
+
+## 2. Pre-Restart Inspection
+Before restarting the fuel line, inspect the valve body and inlet seal for cracks, corrosion, or fuel residue. Confirm that the manual shutoff lever moves freely through its full travel and returns to the closed position without binding. Verify that the pressure gauge reads zero before opening any service port.
+
+Record the valve identifier, inspection time, and inspector role in form OPS-FUEL-014. If the inlet seal shows any deformation, tag the line as out of service and notify the shift supervisor immediately.
+
+## 3. Restart Sequence
+1. Confirm that all maintenance permits have been closed.
+2. Open the bypass valve slowly and observe the pressure gauge for ten seconds.
+3. Open the main fuel valve and check for leaks at the inlet seal and flange joints.
+4. Record the restart pressure and confirm that the reading stays within the approved operating range.
+
+## 4. Escalation
+If a leak is detected during restart, close the main valve, stop the transfer pump, and follow the emergency response procedure. Do not attempt to tighten fittings while the line is pressurized.

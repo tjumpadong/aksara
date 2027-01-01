@@ -1,0 +1,196 @@
+{
+  "queries": [
+    {
+      "query_id": "q-001",
+      "text": "What must be inspected before restarting the fuel line?",
+      "language": "en",
+      "expected_behavior": "answered"
+    },
+    {
+      "query_id": "q-002",
+      "text": "พนักงานต้องแจ้งหัวหน้างานเมื่อไรเมื่อลาป่วย?",
+      "language": "th",
+      "expected_behavior": "answered"
+    },
+    {
+      "query_id": "q-003",
+      "text": "What should the shift supervisor do when a major incident occurs?",
+      "language": "en",
+      "expected_behavior": "answered"
+    },
+    {
+      "query_id": "q-004",
+      "text": "ต้องบันทึกผลการตรวจสอบปั๊มในระบบใดและภายในเมื่อไร?",
+      "language": "th",
+      "expected_behavior": "answered"
+    },
+    {
+      "query_id": "q-005",
+      "text": "Which purchase requests require approval from the finance director?",
+      "language": "en",
+      "expected_behavior": "answered"
+    },
+    {
+      "query_id": "q-006",
+      "text": "ใครสามารถเข้าพื้นที่ควบคุมได้และต้องทำอย่างไรก่อนเข้า?",
+      "language": "th",
+      "expected_behavior": "answered"
+    },
+    {
+      "query_id": "q-007",
+      "text": "What is the accommodation allowance for provincial travel in Thailand?",
+      "language": "en",
+      "expected_behavior": "answered"
+    },
+    {
+      "query_id": "q-008",
+      "text": "ตรวจสอบแรงดันปั๊มที่ตำแหน่งใดและค่าปกติคือเท่าไร?",
+      "language": "th",
+      "expected_behavior": "answered"
+    },
+    {
+      "query_id": "q-009",
+      "text": "What safety equipment must warehouse personnel wear?",
+      "language": "en",
+      "expected_behavior": "answered"
+    },
+    {
+      "query_id": "q-010",
+      "text": "ใครเป็นผู้อนุมัติการลาพักร้อนและต้องยื่นล่วงหน้ากี่วัน?",
+      "language": "th",
+      "expected_behavior": "answered"
+    },
+    {
+      "query_id": "q-011",
+      "text": "How often must access to operational systems be reviewed?",
+      "language": "en",
+      "expected_behavior": "answered"
+    },
+    {
+      "query_id": "q-012",
+      "text": "สินค้าที่ชำรุดต้องดำเนินการอย่างไรและแจ้งใคร?",
+      "language": "th",
+      "expected_behavior": "answered"
+    },
+    {
+      "query_id": "q-013",
+      "text": "What is the limit for manual lifting in the warehouse?",
+      "language": "en",
+      "expected_behavior": "answered"
+    },
+    {
+      "query_id": "q-014",
+      "text": "ต้องใช้ Multi-Factor Authentication กับระบบใดบ้าง?",
+      "language": "mixed",
+      "expected_behavior": "answered"
+    },
+    {
+      "query_id": "q-015",
+      "text": "ตรวจสอบ Seal และ Bearing ในขั้นตอน PM-PUMP-002 อย่างไร?",
+      "language": "mixed",
+      "expected_behavior": "answered"
+    },
+    {
+      "query_id": "q-016",
+      "text": "What happens when the evacuation alarm sounds?",
+      "language": "en",
+      "expected_behavior": "answered"
+    },
+    {
+      "query_id": "q-017",
+      "text": "การลากิจต้องยื่นคำขอล่วงหน้ากี่วันทำการ?",
+      "language": "th",
+      "expected_behavior": "answered"
+    },
+    {
+      "query_id": "q-018",
+      "text": "How long must procurement records be retained?",
+      "language": "en",
+      "expected_behavior": "answered"
+    },
+    {
+      "query_id": "q-019",
+      "text": "ต้องเปลี่ยนรหัสเข้าเครื่องจักรทุกกี่เดือนตามข้อกำหนดความปลอดภัย?",
+      "language": "th",
+      "expected_behavior": "answered"
+    },
+    {
+      "query_id": "q-020",
+      "text": "What is the daily meal allowance for travel requiring an overnight stay?",
+      "language": "en",
+      "expected_behavior": "answered"
+    },
+    {
+      "query_id": "q-021",
+      "text": "หากแรงดันปั๊มเปลี่ยนแปลงเกิน 0.5 บาร์ ต้องทำอย่างไร?",
+      "language": "th",
+      "expected_behavior": "answered"
+    },
+    {
+      "query_id": "q-022",
+      "text": "Who approves international travel requests?",
+      "language": "en",
+      "expected_behavior": "answered"
+    },
+    {
+      "query_id": "q-023",
+      "text": "ต้องตรวจสอบถังดับเพลิงอย่างไรและบ่อยแค่ไหน?",
+      "language": "th",
+      "expected_behavior": "answered"
+    },
+    {
+      "query_id": "q-024",
+      "text": "What are the inspection requirements for storage racks?",
+      "language": "en",
+      "expected_behavior": "answered"
+    },
+    {
+      "query_id": "q-025",
+      "text": "ต้องบันทึกผลการรับสินค้าในระบบภายในกี่ชั่วโมง?",
+      "language": "th",
+      "expected_behavior": "answered"
+    },
+    {
+      "query_id": "q-026",
+      "text": "What is the normal operating pressure range for the discharge pump?",
+      "language": "en",
+      "expected_behavior": "answered"
+    },
+    {
+      "query_id": "q-027",
+      "text": "ต้องรายงานเหตุการณ์ความปลอดภัยภายในกี่ชั่วโมง?",
+      "language": "th",
+      "expected_behavior": "answered"
+    },
+    {
+      "query_id": "q-028",
+      "text": "How are hazardous waste containers handled?",
+      "language": "mixed",
+      "expected_behavior": "answered"
+    },
+    {
+      "query_id": "q-029",
+      "text": "เอกสารและ Scorecard การจัดซื้อต้องเก็บไว้นานเท่าใด?",
+      "language": "mixed",
+      "expected_behavior": "answered"
+    },
+    {
+      "query_id": "q-030",
+      "text": "Which vendor certifications are required for hazardous materials?",
+      "language": "en",
+      "expected_behavior": "answered"
+    },
+    {
+      "query_id": "q-031",
+      "text": "What is the annual budget for the lunar colony relocation programme?",
+      "language": "en",
+      "expected_behavior": "abstained"
+    },
+    {
+      "query_id": "q-032",
+      "text": "นโยบายการเดินทางไปดาวอังคารมีกำหนดอย่างไร?",
+      "language": "th",
+      "expected_behavior": "abstained"
+    }
+  ]
+}

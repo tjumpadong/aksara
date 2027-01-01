@@ -224,6 +224,27 @@ class Settings(BaseSettings):
         validation_alias=_aksara_alias("llm_max_retries"),
     )
 
+    @field_validator("auth_issuer")
+    @classmethod
+    def _validate_auth_issuer(cls, value: HttpUrl | None) -> HttpUrl | None:
+        if value is None:
+            return None
+        if value.scheme != "https" and value.host not in {"localhost", "127.0.0.1"}:
+            raise ValueError(
+                "AUTH_ISSUER must use https; http is allowed only for loopback development issuers"
+            )
+        return value
+
+    @field_validator("auth_audience")
+    @classmethod
+    def _validate_auth_audience(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+        trimmed = value.strip()
+        if not trimmed:
+            raise ValueError("AUTH_AUDIENCE must not be empty")
+        return trimmed
+
     @field_validator("business_timezone")
     @classmethod
     def _validate_business_timezone(cls, value: str) -> str:
@@ -245,12 +266,18 @@ class Settings(BaseSettings):
         "ingest_retry_base_seconds",
         "ingest_retry_max_seconds",
         "activation_sweep_seconds",
-        "auth_jwks_cache_seconds",
     )
     @classmethod
     def _validate_positive_integer(cls, value: int, info: ValidationInfo) -> int:
         if value < 1:
             raise ValueError(f"{_setting_name(info)} must be greater than 0")
+        return value
+
+    @field_validator("auth_jwks_cache_seconds")
+    @classmethod
+    def _validate_auth_jwks_cache_seconds(cls, value: int) -> int:
+        if not 1 <= value <= 300:
+            raise ValueError("AKSARA_AUTH_JWKS_CACHE_SECONDS must be between 1 and 300")
         return value
 
     @field_validator("search_candidate_limit")

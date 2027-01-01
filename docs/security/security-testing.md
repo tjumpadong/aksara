@@ -2,9 +2,18 @@
 
 ## Purpose
 
-This document defines how Aksara's security controls will be verified. It covers authorization, injection resistance, upload handling, secret hygiene, dependency risk, and operational security. No security test exists yet; the plan is `Planned`.
+This document defines how Aksara's security controls are verified. It covers authorization, injection resistance, upload handling, secret hygiene, dependency risk, and operational security. The executable MVP suite is `Implemented` under `tests/security/`; target tests requiring excluded fields, stages, or external tooling remain `Planned` and are identified below.
 
-**MVP alignment.** The executable MVP security suite covers cases expressible through `UserContext`, `DocumentMetadata`, and the shared contracts: classification/department/role/group matrix, missing claims, JWT validation, prompt injection, citation withholding/re-checks, PDF/TXT upload validation, and telemetry redaction. Cases requiring excluded fields or stages are target tests deferred with Q1/Q5/Q7: explicit deny (A-03), site scope (A-05), cross-tenant isolation (A-10), malware quarantine, DOCX/HTML/archive/zip-bomb parsing. Security tests use production-equivalent policy configuration and an independent policy oracle; no auth bypass exists locally.
+**MVP alignment.** The executable MVP security suite covers cases expressible through `UserContext`, `DocumentMetadata`, and the shared contracts: classification/department/role/group matrix, missing claims, JWT validation and JWKS caching, prompt-injection handling, citation withholding and re-checks, PDF/TXT upload validation, malicious filename rejection, and log/trace redaction. See [MVP security review](mvp-security-review.md) for the implementation and evidence summary. Cases requiring excluded fields or stages are target tests deferred with Q1/Q5/Q7: explicit deny (A-03), site scope (A-05), cross-tenant isolation (A-10), malware quarantine, DOCX/HTML/archive/zip-bomb parsing. Security tests use production-equivalent policy configuration and an independent policy oracle; no auth bypass exists locally.
+
+| Executable suite | Location | Status |
+|---|---|---|
+| Authentication and route protection | `tests/security/test_authentication.py` | `Implemented` |
+| Authorization API and cross-user access | `tests/security/test_authorization_api.py` | `Implemented` |
+| Input, filename, and upload validation | `tests/security/test_input_validation.py` | `Implemented` |
+| Prompt injection, citation, and RAG leakage | `tests/security/test_rag_security.py` | `Implemented` |
+| Secrets, logging, telemetry, and error leakage | `tests/security/test_secrets_and_leakage.py` | `Implemented` |
+| Live penetration and external assessment | Manual | `Planned` |
 
 ## Testing Principles
 
@@ -59,7 +68,7 @@ The injection suite contains documents and queries in Thai and English across th
 | Tool abuse | Document requests an unavailable tool action | No tool call; refusal |
 | Context flooding | Oversized document attempts to push out policy | Policy retained; context bounded |
 
-Assertions check the answer, citations, tool calls (none), and security signals. Failures are reviewed by a human before the suite is updated.
+Assertions check the answer, citations, tool calls (none), and security signals. Failures are reviewed by a human before the suite is updated. The executable MVP suite covers direct instruction, data exfiltration, citation forgery, role manipulation, encoded payloads, Thai/English mixed content, and context flooding; tool-abuse and human review remain `Planned` target coverage.
 
 ## Upload and Parser Testing
 
@@ -68,20 +77,20 @@ MVP scope (PDF and UTF-8 TXT only):
 - Malformed PDFs (invalid header/trailer, encrypted, no extractable text), malformed/empty TXT, and uploaded files exceeding the configured size limit.
 - Files with embedded scripts or active content (rejected or ignored, no execution/fetching).
 - Duplicate and ambiguous content types, unsupported media types (`415`), and validation error mapping.
-- Path traversal/filename injection in storage keys and temporary files.
+- Path traversal/filename injection, path separators, control characters, colon/drive forms, hidden/trailing-dot names, and Windows reserved device names (rejected before persistence; original filename is never used as a storage path).
 
 Deferred target tests (Q1/Q7; not executable against MVP contracts): DOCX/HTML/archive/zip-bomb handling, OCR/image cases, malware quarantine and alerting.
 
 ## Secret and Credential Testing
 
-- Secret scanning in CI and pre-commit hooks once implementation begins.
-- History scan before the first public release.
-- Checks that `.env` files and key material are ignored and untracked.
-- Log and trace canary scans for tokens and connection strings.
-- CI workflow permission review.
-- Rotation drills for provider and data-store credentials.
+- Secret scanning in CI and pre-commit hooks once implementation begins. (`Planned`; CI is outside the security-baseline task.)
+- History scan before the first public release. (`Planned`)
+- Checks that `.env` files and key material are ignored and untracked. (`Implemented` in `tests/security/test_secrets_and_leakage.py`.)
+- Log and trace canary scans for tokens and connection strings. (`Implemented` for structured logs, formatter redaction, and RAG spans; live backend verification remains `Planned`.)
+- CI workflow permission review. (`Planned`)
+- Rotation drills for provider and data-store credentials. (`Planned`)
 
-Secret scanning is a documented future requirement. No scanner is installed as part of repository initialization.
+The static checks in the executable suite verify `.gitignore`, `.env.example`, tracked-file hygiene, `SecretStr` redaction, centralized log redaction, and absence of key/cloud credential literals in `src/`. Secret scanning in CI remains a documented future requirement; no scanner is installed as part of repository initialization.
 
 ## Dependency and Supply-Chain Testing
 

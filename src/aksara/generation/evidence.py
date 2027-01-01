@@ -77,7 +77,7 @@ class EvidenceGuard:
                     outdated_count += 1
                 case EvidenceStatus.UNAUTHORIZED:
                     unauthorized_count += 1
-                    self._audit_denial(result, reason="unauthorized_citation")
+                    self._audit_denial(result, user_context, reason="unauthorized_citation")
         return EvidenceSelection(
             results=tuple(survivors),
             unauthorized_count=unauthorized_count,
@@ -100,7 +100,7 @@ class EvidenceGuard:
             status, _ = await self._check_result(result, user_context, today)
             match status:
                 case EvidenceStatus.UNAUTHORIZED:
-                    self._audit_citation_withheld(label, result)
+                    self._audit_citation_withheld(label, result, user_context)
                     return EvidenceStatus.UNAUTHORIZED
                 case EvidenceStatus.OUTDATED:
                     overall = EvidenceStatus.OUTDATED
@@ -115,29 +115,39 @@ class EvidenceGuard:
         today: date,
     ) -> tuple[EvidenceStatus, DocumentVersion | None]:
         chunk = result.chunk
+        latest = await self._repository.get_latest_version(chunk.document_id)
+        if latest is not None and latest.version_id == chunk.version_id:
+            if not self._authorizer(user_context, latest.metadata):
+                return EvidenceStatus.UNAUTHORIZED, latest
+            if latest.status is not DocumentStatus.ACTIVE or not is_effective(
+                latest.metadata, today
+            ):
+                return EvidenceStatus.OUTDATED, latest
+            return EvidenceStatus.ALLOWED, latest
         current = await self._repository.get_version(chunk.version_id)
         if current is None:
             return EvidenceStatus.OUTDATED, None
+        if current.document_id != chunk.document_id or current.version != chunk.version:
+            return EvidenceStatus.OUTDATED, None
         if not self._authorizer(user_context, current.metadata):
             return EvidenceStatus.UNAUTHORIZED, current
-        latest = await self._repository.get_latest_version(chunk.document_id)
-        if (
-            latest is None
-            or latest.version_id != chunk.version_id
-            or current.status is not DocumentStatus.ACTIVE
-            or not is_effective(current.metadata, today)
-        ):
-            return EvidenceStatus.OUTDATED, current
-        return EvidenceStatus.ALLOWED, current
+        return EvidenceStatus.OUTDATED, current
 
     @staticmethod
-    def _audit_denial(result: SearchResult, *, reason: str) -> None:
+    def _audit_denial(
+        result: SearchResult,
+        user_context: UserContext,
+        *,
+        reason: str,
+    ) -> None:
         chunk = result.chunk
         _AUDIT_LOGGER.warning(
             "audit.authorization_denied",
             extra={
                 "event": "audit.authorization_denied",
                 "outcome": "deny",
+                "action": "retrieval",
+                "principal_id": user_context.principal_id,
                 "reason_code": reason,
                 "document_id": chunk.document_id,
                 "version_id": chunk.version_id,
@@ -146,13 +156,19 @@ class EvidenceGuard:
         )
 
     @staticmethod
-    def _audit_citation_withheld(label: str, result: SearchResult) -> None:
+    def _audit_citation_withheld(
+        label: str,
+        result: SearchResult,
+        user_context: UserContext,
+    ) -> None:
         chunk = result.chunk
         _AUDIT_LOGGER.warning(
             "audit.citation_withheld",
             extra={
                 "event": "audit.citation_withheld",
                 "outcome": "withheld",
+                "action": "citation_release",
+                "principal_id": user_context.principal_id,
                 "reason_code": "unauthorized_citation",
                 "citation_id": label,
                 "document_id": chunk.document_id,

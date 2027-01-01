@@ -18,6 +18,8 @@ LogValue = str | int | float | bool | None
 LOG_EXTRA_FIELDS: tuple[str, ...] = (
     "event",
     "outcome",
+    "action",
+    "principal_id",
     "reason_code",
     "error_code",
     "error_type",
@@ -52,18 +54,39 @@ LOG_EXTRA_FIELDS: tuple[str, ...] = (
 )
 
 _SENSITIVE_PATTERNS: tuple[tuple[re.Pattern[str], str], ...] = (
-    (re.compile(r"(?i)\bBearer\s+[A-Za-z0-9._~+/=-]+"), "Bearer [REDACTED]"),
     (
-        re.compile(r"\beyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\b"),
-        "[REDACTED]",
+        re.compile(r"(?i)\bBearer\s+[A-Za-z0-9._~+/=-]{4,}"),
+        "Bearer [REDACTED]",
+    ),
+    (
+        re.compile(r"\beyJ[A-Za-z0-9_-]{5,}\.[A-Za-z0-9_-]{5,}\.[A-Za-z0-9_-]*"),
+        "[REDACTED_JWT]",
     ),
     (
         re.compile(
-            r"(?i)\b(password|passwd|secret|access_token|refresh_token|token|"
-            r"api[_-]?key|authorization)\b\s*[=:]\s*"
-            r"(?:(?:bearer|basic)\s+)?(?:'[^']*'|\"[^\"]*\"|[^\s,;]+)"
+            r"(?i)\b(postgres(?:ql)?|mysql|mongodb(?:\+srv)?|redis|rediss|amqp)://"
+            r"[^/\s:@]+:[^@\s]+@"
         ),
-        r"\1=[REDACTED]",
+        r"\1://[REDACTED]@",
+    ),
+    (
+        re.compile(
+            r"(?i)(?<![A-Za-z0-9])(?P<quote>[\"']?)"
+            r"(?P<name>password|passwd|client[_-]?secret|secret(?:[_-]?key)?|token|"
+            r"api[_-]?key|authorization|connection[_-]?string|private[_-]?key|"
+            r"accountkey|sharedaccesskey|sharedaccesssignature|credential|sig)"
+            r"(?P=quote)\s*(?P<sep>[:=])\s*"
+            r"(?:(?:bearer|basic)\s+)?"
+            r"(?:\"[^\"]*\"|'[^']*'|[^\s,;]+)"
+        ),
+        r"\g<quote>\g<name>\g<quote>\g<sep>[REDACTED]",
+    ),
+    (
+        re.compile(
+            r"-----BEGIN [A-Z ]*PRIVATE KEY-----.*?(?:-----END [A-Z ]*PRIVATE KEY-----|$)",
+            re.DOTALL,
+        ),
+        "[REDACTED_PRIVATE_KEY]",
     ),
 )
 
@@ -71,12 +94,15 @@ _service_name = "aksara"
 _environment = "-"
 
 
-def redact_text(value: str) -> str:
-    """Mask credential-shaped substrings before they reach a log sink."""
+def redact_sensitive_text(value: str) -> str:
+    """Redact credentials, connection strings, and private keys from log text."""
     redacted = value
     for pattern, replacement in _SENSITIVE_PATTERNS:
         redacted = pattern.sub(replacement, redacted)
     return redacted
+
+
+redact_text = redact_sensitive_text
 
 
 def current_trace_ids() -> tuple[str, str]:
@@ -108,7 +134,7 @@ class JsonLogFormatter(logging.Formatter):
             "logger": record.name,
             "service": self._service_name,
             "environment": self._environment,
-            "message": redact_text(record.getMessage()),
+            "message": redact_sensitive_text(record.getMessage()),
             "request_id": request_id_context.get(),
             "trace_id": trace_id,
             "span_id": span_id,
@@ -117,9 +143,9 @@ class JsonLogFormatter(logging.Formatter):
             value = getattr(record, field, None)
             if value is None or not isinstance(value, str | int | float | bool):
                 continue
-            payload[field] = redact_text(value) if isinstance(value, str) else value
+            payload[field] = redact_sensitive_text(value) if isinstance(value, str) else value
         if record.exc_info:
-            payload["exception"] = redact_text(self.formatException(record.exc_info))
+            payload["exception"] = redact_sensitive_text(self.formatException(record.exc_info))
         return json.dumps(payload, ensure_ascii=False, default=str)
 
 

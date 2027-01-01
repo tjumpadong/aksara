@@ -1,5 +1,6 @@
 """Model response interpretation, citation validation, and abstention withholding."""
 
+import logging
 from typing import assert_never
 
 from opentelemetry import trace
@@ -20,6 +21,7 @@ from aksara.generation.outcomes import QueryState, abstained_answer, finish_outc
 from aksara.generation.output import (
     ModelOutput,
     ModelOutputError,
+    SensitiveOutputError,
     parse_model_output,
     validate_abstained_output,
     validate_answered_output,
@@ -27,6 +29,7 @@ from aksara.generation.output import (
 from aksara.generation.usage import RagOutcome
 from aksara.interfaces.llm import FinishReason, LLMResponse
 
+_AUDIT_LOGGER = logging.getLogger("aksara.audit")
 _TRACER = trace.get_tracer("aksara.generation")
 
 
@@ -82,6 +85,13 @@ class ResponseInterpreter:
                         output,
                         fallback_message=insufficient_evidence_message(state.language),
                     )
+                except SensitiveOutputError:
+                    return self._withheld(
+                        state,
+                        reason=QueryReason.SENSITIVE_OUTPUT_WITHHELD,
+                        model_id=response.model_id,
+                        response=response,
+                    )
                 except ModelOutputError:
                     return self._withheld(
                         state,
@@ -135,6 +145,13 @@ class ResponseInterpreter:
             return self._withheld(
                 state,
                 reason=QueryReason.UNKNOWN_CITATION,
+                model_id=response.model_id,
+                response=response,
+            )
+        except SensitiveOutputError:
+            return self._withheld(
+                state,
+                reason=QueryReason.SENSITIVE_OUTPUT_WITHHELD,
                 model_id=response.model_id,
                 response=response,
             )
@@ -195,6 +212,16 @@ class ResponseInterpreter:
         model_id: str,
         response: LLMResponse,
     ) -> RagOutcome:
+        _AUDIT_LOGGER.warning(
+            "audit.answer_withheld",
+            extra={
+                "event": "audit.answer_withheld",
+                "outcome": "withheld",
+                "action": "answer_release",
+                "principal_id": state.user_context.principal_id,
+                "reason_code": reason.value,
+            },
+        )
         return finish_outcome(
             answer=self._abstained(
                 verification_failed_message(state.language),

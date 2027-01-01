@@ -4,6 +4,7 @@ from fastapi import APIRouter, Request
 from pydantic import BaseModel
 
 from aksara import __version__
+from aksara.api.auth import resolved_user_context
 from aksara.config import Settings
 from aksara.readiness import ReadinessCheck
 
@@ -36,6 +37,7 @@ async def health(request: Request) -> HealthResponse:
 
 @router.get("/ready", response_model=ReadinessResponse, summary="Readiness check")
 async def ready(request: Request) -> ReadinessResponse:
+    resolved_user_context(request)
     settings: Settings = request.app.state.settings
     readiness_check: ReadinessCheck = request.app.state.readiness_check
     await readiness_check()

@@ -1,0 +1,736 @@
+{
+  "report_version": "1.0",
+  "generated_at": "2027-01-01T11:57:50.259090+00:00",
+  "label": "after",
+  "environment": {
+    "platform": "Linux-6.18.58.1-microsoft-standard-WSL2-x86_64-with-glibc2.39",
+    "python": "3.12.3",
+    "cpu_model": "AMD Ryzen 3 3100 4-Core Processor",
+    "cpu_count": 8,
+    "total_memory_kb": 8107680,
+    "git_commit": "8fb8773687abe3b9ba1927e450412c3dfb94b71e",
+    "git_branch": "test/mvp-performance-baseline",
+    "git_dirty": false,
+    "dataset": {
+      "dataset_id": "aksara-perf",
+      "dataset_version": "v1",
+      "tier": "performance-smoke",
+      "checksum": "580289f6c9246b2280a5f35cfe5bd59f0257119e8f6e40a64d00796583dcf548",
+      "counts": {
+        "documents": 12,
+        "queries": 32,
+        "languages": {
+          "en": 6,
+          "mixed": 2,
+          "th": 4
+        }
+      },
+      "total_document_bytes": 38961,
+      "queries_sha256": "298cebf0f5375da00153ccce5a498b88c9804bccd148a69ce4e57b69cb0accb3",
+      "seeded_documents": 12,
+      "seeded_chunks": 36,
+      "seed_duration_seconds": 0.740303
+    },
+    "configuration": {
+      "health_requests": 300,
+      "question_requests": 200,
+      "question_concurrency": 8,
+      "ingestion_concurrency": 4,
+      "load_seconds": 5.0,
+      "component_cycles": 8,
+      "stage_cycles": 3,
+      "embedding_dimensions": 3072
+    },
+    "http_server": {
+      "execution": "separate uvicorn subprocess",
+      "base_url": "http://127.0.0.1:<ephemeral-port>",
+      "startup_seconds": 1.500024
+    }
+  },
+  "provider_mode": {
+    "classification": "mock",
+    "summary": "All external provider boundaries are deterministic in-repo doubles or in-memory state. No Azure OpenAI, Azure AI Search, Azure Document Intelligence, PostgreSQL, Service Bus, or Entra ID network call is made.",
+    "mock_components": {
+      "embedding": "BenchmarkEmbeddingProvider: deterministic vectors, no network latency",
+      "generation": "BenchmarkLLMProvider: deterministic rag-v1 JSON, no network latency",
+      "search": "AzureSearchProvider production adapter over MockSearchClient: deterministic lexical overlap scoring, ignores vector similarity and OData filter semantics",
+      "repository": "BenchmarkDocumentRepository: in-memory pydantic copies, no database",
+      "parser": "PlainTextDocumentParser production TXT parser",
+      "chunker": "DeterministicTextChunker production chunker with tiktoken and PyThaiNLP"
+    },
+    "not_measured": [
+      "Azure OpenAI embedding provider latency and rate limits",
+      "Azure OpenAI chat completion latency and token generation",
+      "Azure AI Search network latency, vector search, and semantic reranker",
+      "Azure Document Intelligence PDF extraction",
+      "PostgreSQL round-trip latency, connection setup, and transaction overhead",
+      "Entra ID JWT/JWKS authentication and claim mapping",
+      "Production HTTP document upload route (not implemented in the application)"
+    ]
+  },
+  "scenarios": {
+    "api_health": {
+      "category": "http_load",
+      "description": "Production GET /health liveness endpoint over loopback HTTP.",
+      "workload": {
+        "endpoint": "GET /health",
+        "requests": 300,
+        "concurrency": 1
+      },
+      "metrics": {
+        "count": 300,
+        "min_ms": 0.858,
+        "max_ms": 2.15,
+        "avg_ms": 1.126,
+        "p50_ms": 1.053,
+        "p95_ms": 1.497,
+        "p99_ms": 1.629,
+        "success_count": 300,
+        "error_count": 0,
+        "error_rate": 0.0,
+        "elapsed_seconds": 0.337824,
+        "throughput_per_second": 888.035
+      },
+      "resources": {
+        "cpu_seconds": 0.16,
+        "cpu_percent": 47.36,
+        "rss_kb": 197048,
+        "peak_rss_kb": 197048,
+        "elapsed_seconds": 0.337824
+      },
+      "extra": {
+        "error_types": {}
+      }
+    },
+    "question_answering_single": {
+      "category": "http_load",
+      "description": "Production POST /api/v1/questions single-user sequential flow with production RagService and search adapter over deterministic mock providers.",
+      "workload": {
+        "endpoint": "POST /api/v1/questions",
+        "requests": 200,
+        "concurrency": 1,
+        "queries": 32
+      },
+      "metrics": {
+        "count": 200,
+        "min_ms": 2.109,
+        "max_ms": 5.445,
+        "avg_ms": 3.183,
+        "p50_ms": 3.069,
+        "p95_ms": 4.413,
+        "p99_ms": 4.831,
+        "success_count": 200,
+        "error_count": 0,
+        "error_rate": 0.0,
+        "elapsed_seconds": 0.641645,
+        "throughput_per_second": 311.699
+      },
+      "resources": {
+        "cpu_seconds": 0.49,
+        "cpu_percent": 76.37,
+        "rss_kb": 197420,
+        "peak_rss_kb": 197420,
+        "elapsed_seconds": 0.641645
+      },
+      "extra": {
+        "dispositions": {
+          "answered": 188,
+          "abstained": 12
+        },
+        "avg_citations": 0.94,
+        "error_types": {}
+      }
+    },
+    "question_answering_concurrent": {
+      "category": "http_load",
+      "description": "Concurrent POST /api/v1/questions load over loopback HTTP with production RagService/search adapter and deterministic mock providers.",
+      "workload": {
+        "endpoint": "POST /api/v1/questions",
+        "duration_seconds": 5.0,
+        "concurrency": 8,
+        "queries": 32
+      },
+      "metrics": {
+        "count": 2040,
+        "min_ms": 8.521,
+        "max_ms": 50.066,
+        "avg_ms": 19.596,
+        "p50_ms": 18.087,
+        "p95_ms": 32.12,
+        "p99_ms": 38.74,
+        "success_count": 2040,
+        "error_count": 0,
+        "error_rate": 0.0,
+        "elapsed_seconds": 5.008445,
+        "throughput_per_second": 407.312
+      },
+      "resources": {
+        "cpu_seconds": 4.93,
+        "cpu_percent": 98.43,
+        "rss_kb": 198368,
+        "peak_rss_kb": 198368,
+        "elapsed_seconds": 5.008445
+      },
+      "extra": {
+        "dispositions": {
+          "answered": 1914,
+          "abstained": 126
+        },
+        "avg_citations": 0.938,
+        "error_types": {},
+        "attempts": 2040
+      }
+    },
+    "mixed_ingestion_and_questions": {
+      "category": "http_load",
+      "description": "Concurrent POST /api/v1/questions while a separate Python worker process ingests documents continuously; all providers are deterministic mocks.",
+      "workload": {
+        "endpoint": "POST /api/v1/questions",
+        "duration_seconds": 5.0,
+        "concurrency": 8,
+        "queries": 32,
+        "question_concurrency": 8,
+        "ingestion_concurrency": 4,
+        "ingestion_mode": "separate worker subprocess"
+      },
+      "metrics": {
+        "count": 1920,
+        "min_ms": 8.918,
+        "max_ms": 143.275,
+        "avg_ms": 20.825,
+        "p50_ms": 18.529,
+        "p95_ms": 34.017,
+        "p99_ms": 41.467,
+        "success_count": 1920,
+        "error_count": 0,
+        "error_rate": 0.0,
+        "elapsed_seconds": 5.008056,
+        "throughput_per_second": 383.382
+      },
+      "resources": {
+        "cpu_seconds": 5.02,
+        "cpu_percent": 100.22,
+        "rss_kb": 198400,
+        "peak_rss_kb": 198400,
+        "elapsed_seconds": 5.008858
+      },
+      "extra": {
+        "dispositions": {
+          "answered": 1800,
+          "abstained": 120
+        },
+        "avg_citations": 0.938,
+        "error_types": {},
+        "attempts": 1920,
+        "ingestion": {
+          "metrics": {
+            "count": 1440,
+            "min_ms": 6.793,
+            "max_ms": 32.398,
+            "avg_ms": 13.554,
+            "p50_ms": 11.442,
+            "p95_ms": 22.451,
+            "p99_ms": 31.034,
+            "success_count": 1440,
+            "error_count": 0,
+            "error_rate": 0.0,
+            "elapsed_seconds": 5.004018,
+            "throughput_per_second": 287.769
+          },
+          "resources": {
+            "process_cpu_seconds": 5.011985,
+            "cpu_percent": 100.16,
+            "peak_rss_kb": 173736
+          },
+          "extra": {
+            "chunks_indexed_total": 4320,
+            "chunks_per_second": 863.306,
+            "error_types": {}
+          },
+          "workload": {
+            "duration_seconds": 5.0,
+            "concurrency": 4,
+            "embedding_dimensions": 3072,
+            "documents": 12,
+            "job_latency_scope": "IngestionPipeline.process only; stored-version preparation is excluded from per-job latency but included in wall-clock throughput."
+          }
+        }
+      }
+    },
+    "concurrent_ingestion": {
+      "category": "load",
+      "description": "Concurrent document ingestion in a separate worker subprocess using the production IngestionPipeline with deterministic mock providers.",
+      "workload": {
+        "duration_seconds": 5.0,
+        "concurrency": 4,
+        "embedding_dimensions": 3072,
+        "documents": 12,
+        "job_latency_scope": "IngestionPipeline.process only; stored-version preparation is excluded from per-job latency but included in wall-clock throughput."
+      },
+      "metrics": {
+        "count": 1584,
+        "min_ms": 6.538,
+        "max_ms": 21.423,
+        "avg_ms": 12.323,
+        "p50_ms": 10.809,
+        "p95_ms": 19.71,
+        "p99_ms": 20.744,
+        "success_count": 1584,
+        "error_count": 0,
+        "error_rate": 0.0,
+        "elapsed_seconds": 5.004463,
+        "throughput_per_second": 316.517
+      },
+      "resources": {
+        "process_cpu_seconds": 5.009716,
+        "cpu_percent": 100.1,
+        "peak_rss_kb": 174268
+      },
+      "extra": {
+        "chunks_indexed_total": 4752,
+        "chunks_per_second": 949.552,
+        "error_types": {},
+        "execution": "separate worker subprocess"
+      }
+    },
+    "document_upload": {
+      "category": "component",
+      "description": "Production upload intake path: validate_submission, build_stored_document, and in-memory repository create. No production HTTP upload route exists.",
+      "workload": {
+        "documents": 12,
+        "cycles": 8,
+        "iterations": 96,
+        "warmup_cycles": 1
+      },
+      "metrics": {
+        "count": 96,
+        "min_ms": 0.08,
+        "max_ms": 0.387,
+        "avg_ms": 0.097,
+        "p50_ms": 0.089,
+        "p95_ms": 0.125,
+        "p99_ms": 0.194,
+        "success_count": 96,
+        "error_count": 0,
+        "error_rate": 0.0,
+        "elapsed_seconds": 0.009319,
+        "throughput_per_second": 10301.689
+      },
+      "resources": {
+        "process_cpu_seconds": 0.00956,
+        "rss_kb": 171968,
+        "peak_rss_kb": 171968
+      },
+      "extra": {
+        "total_upload_bytes": 311688,
+        "avg_document_bytes": 3246.8,
+        "error_types": {}
+      }
+    },
+    "embedding_generation": {
+      "category": "component",
+      "description": "Production EmbeddingBatcher batching and validation over synthetic document chunks with a deterministic mock embedding provider (no network call).",
+      "workload": {
+        "documents": 12,
+        "cycles": 8,
+        "iterations": 96,
+        "warmup_cycles": 1,
+        "chunks_per_document_pass": 36,
+        "embedding_dimensions": 3072,
+        "batch_size": 32
+      },
+      "metrics": {
+        "count": 96,
+        "min_ms": 0.156,
+        "max_ms": 2.554,
+        "avg_ms": 0.472,
+        "p50_ms": 0.307,
+        "p95_ms": 2.265,
+        "p99_ms": 2.362,
+        "success_count": 96,
+        "error_count": 0,
+        "error_rate": 0.0,
+        "elapsed_seconds": 0.046069,
+        "throughput_per_second": 2083.852
+      },
+      "resources": {
+        "process_cpu_seconds": 0.046334,
+        "rss_kb": 172012,
+        "peak_rss_kb": 172012
+      },
+      "extra": {
+        "mock_provider_avg_ms": 0.03,
+        "batcher_overhead_avg_ms": 0.442,
+        "mock_provider_calls": 96,
+        "total_chunks_embedded": 288,
+        "chunks_per_second": 6251.556,
+        "error_types": {}
+      }
+    },
+    "document_ingestion": {
+      "category": "component",
+      "description": "Production IngestionPipeline.process from a stored version through parse, chunk, mock embedding, search index mapping, and lifecycle status updates.",
+      "workload": {
+        "documents": 12,
+        "cycles": 8,
+        "iterations": 96,
+        "warmup_cycles": 1,
+        "embedding_dimensions": 3072,
+        "chunk_max_tokens": 500,
+        "embedding_batch_size": 32
+      },
+      "metrics": {
+        "count": 96,
+        "min_ms": 1.361,
+        "max_ms": 12.35,
+        "avg_ms": 3.097,
+        "p50_ms": 2.056,
+        "p95_ms": 12.085,
+        "p99_ms": 12.3,
+        "success_count": 96,
+        "error_count": 0,
+        "error_rate": 0.0,
+        "elapsed_seconds": 0.297358,
+        "throughput_per_second": 322.843
+      },
+      "resources": {
+        "process_cpu_seconds": 0.298355,
+        "rss_kb": 172252,
+        "peak_rss_kb": 172252
+      },
+      "extra": {
+        "chunks_indexed_total": 288,
+        "avg_chunks_per_document": 3.0,
+        "chunks_per_second": 968.528,
+        "error_types": {}
+      }
+    },
+    "retrieval": {
+      "category": "component",
+      "description": "Production RetrievalOrchestrator and AzureSearchProvider adapter with mock search SDK client, mock query embedding, and in-memory repository.",
+      "workload": {
+        "queries": 32,
+        "cycles": 8,
+        "iterations": 256,
+        "warmup_cycles": 1,
+        "candidate_limit": 50,
+        "result_limit": 20
+      },
+      "metrics": {
+        "count": 256,
+        "min_ms": 0.469,
+        "max_ms": 2.127,
+        "avg_ms": 0.839,
+        "p50_ms": 0.714,
+        "p95_ms": 1.7,
+        "p99_ms": 1.998,
+        "success_count": 256,
+        "error_count": 0,
+        "error_rate": 0.0,
+        "elapsed_seconds": 0.215,
+        "throughput_per_second": 1190.7
+      },
+      "resources": {
+        "process_cpu_seconds": 0.216332,
+        "rss_kb": 172268,
+        "peak_rss_kb": 172268
+      },
+      "extra": {
+        "avg_result_count": 4.125,
+        "empty_result_rate": 0.0625,
+        "indexed_chunks": 36,
+        "error_types": {}
+      }
+    },
+    "ingestion_stage_profile": {
+      "category": "stage_profile",
+      "description": "Sequential ingestion stage breakdown using timing wrappers around production components and mock providers.",
+      "workload": {
+        "documents": 12,
+        "cycles": 3,
+        "iterations": 36,
+        "embedding_dimensions": 3072
+      },
+      "metrics": {
+        "count": 36,
+        "min_ms": 1.247,
+        "max_ms": 12.511,
+        "avg_ms": 3.007,
+        "p50_ms": 1.926,
+        "p95_ms": 11.714,
+        "p99_ms": 12.271,
+        "success_count": 36,
+        "error_count": 0,
+        "error_rate": 0.0,
+        "elapsed_seconds": 0.108253,
+        "throughput_per_second": 332.554
+      },
+      "stages": {
+        "repository": {
+          "count": 36,
+          "min_ms": 0.09,
+          "max_ms": 0.197,
+          "avg_ms": 0.105,
+          "p50_ms": 0.095,
+          "p95_ms": 0.164,
+          "p99_ms": 0.193
+        },
+        "parse": {
+          "count": 36,
+          "min_ms": 0.013,
+          "max_ms": 0.072,
+          "avg_ms": 0.024,
+          "p50_ms": 0.017,
+          "p95_ms": 0.06,
+          "p99_ms": 0.068
+        },
+        "chunk": {
+          "count": 36,
+          "min_ms": 0.455,
+          "max_ms": 6.284,
+          "avg_ms": 1.461,
+          "p50_ms": 0.867,
+          "p95_ms": 6.216,
+          "p99_ms": 6.266
+        },
+        "embedding_provider": {
+          "count": 36,
+          "min_ms": 0.063,
+          "max_ms": 0.821,
+          "avg_ms": 0.171,
+          "p50_ms": 0.112,
+          "p95_ms": 0.768,
+          "p99_ms": 0.803
+        },
+        "search_index": {
+          "count": 36,
+          "min_ms": 0.428,
+          "max_ms": 2.974,
+          "avg_ms": 0.747,
+          "p50_ms": 0.493,
+          "p95_ms": 2.26,
+          "p99_ms": 2.737
+        },
+        "other": {
+          "count": 36,
+          "min_ms": 0.181,
+          "max_ms": 2.309,
+          "avg_ms": 0.5,
+          "p50_ms": 0.334,
+          "p95_ms": 2.292,
+          "p99_ms": 2.304
+        }
+      },
+      "extra": {
+        "chunks_indexed_total": 108,
+        "repository_operations_total": {
+          "get_version": 36,
+          "update_version_status": 108
+        },
+        "repository_operations_per_job": {
+          "get_version": 1.0,
+          "update_version_status": 3.0
+        },
+        "index_identity_calls_total": 36,
+        "index_identity_calls_per_job": 1.0,
+        "error_types": {}
+      }
+    },
+    "retrieval_stage_profile": {
+      "category": "stage_profile",
+      "description": "Retrieval stage breakdown from production diagnostics plus repository re-verification timing. Mock search SDK and mock query embedding.",
+      "workload": {
+        "queries": 32,
+        "cycles": 3,
+        "iterations": 96
+      },
+      "metrics": {
+        "count": 96,
+        "min_ms": 0.485,
+        "max_ms": 2.004,
+        "avg_ms": 0.838,
+        "p50_ms": 0.727,
+        "p95_ms": 1.693,
+        "p99_ms": 1.977,
+        "success_count": 96,
+        "error_count": 0,
+        "error_rate": 0.0,
+        "elapsed_seconds": 0.080434,
+        "throughput_per_second": 1193.526
+      },
+      "stages": {
+        "normalize": {
+          "count": 96,
+          "min_ms": 0.009,
+          "max_ms": 0.038,
+          "avg_ms": 0.013,
+          "p50_ms": 0.012,
+          "p95_ms": 0.018,
+          "p99_ms": 0.036
+        },
+        "index_identity": {
+          "count": 96,
+          "min_ms": 0.188,
+          "max_ms": 0.34,
+          "avg_ms": 0.201,
+          "p50_ms": 0.197,
+          "p95_ms": 0.231,
+          "p99_ms": 0.255
+        },
+        "embedding": {
+          "count": 96,
+          "min_ms": 0.163,
+          "max_ms": 0.248,
+          "avg_ms": 0.173,
+          "p50_ms": 0.169,
+          "p95_ms": 0.205,
+          "p99_ms": 0.238
+        },
+        "search": {
+          "count": 96,
+          "min_ms": 0.059,
+          "max_ms": 0.24,
+          "avg_ms": 0.103,
+          "p50_ms": 0.088,
+          "p95_ms": 0.195,
+          "p99_ms": 0.23
+        },
+        "ranking": {
+          "count": 96,
+          "min_ms": 0.005,
+          "max_ms": 0.35,
+          "avg_ms": 0.078,
+          "p50_ms": 0.05,
+          "p95_ms": 0.255,
+          "p99_ms": 0.344
+        },
+        "repository": {
+          "count": 96,
+          "min_ms": 0.0,
+          "max_ms": 0.822,
+          "avg_ms": 0.178,
+          "p50_ms": 0.105,
+          "p95_ms": 0.671,
+          "p99_ms": 0.814
+        },
+        "other": {
+          "count": 96,
+          "min_ms": 0.045,
+          "max_ms": 0.246,
+          "avg_ms": 0.092,
+          "p50_ms": 0.08,
+          "p95_ms": 0.2,
+          "p99_ms": 0.236
+        }
+      },
+      "extra": {
+        "avg_counts_per_query": {
+          "embedding_requests": 1.0,
+          "index_identity_calls": 1.0,
+          "repository_get_version": 4.125,
+          "search_calls": 1.0
+        },
+        "avg_result_count": 4.125,
+        "error_types": {}
+      }
+    },
+    "qa_stage_profile": {
+      "category": "stage_profile",
+      "description": "In-process RagService.answer_question breakdown from OpenTelemetry spans with mock search, embedding, repository, and LLM providers.",
+      "workload": {
+        "queries": 32,
+        "cycles": 3,
+        "iterations": 96,
+        "warmup_cycles": 1
+      },
+      "metrics": {
+        "count": 96,
+        "min_ms": 0.675,
+        "max_ms": 2.709,
+        "avg_ms": 1.338,
+        "p50_ms": 1.211,
+        "p95_ms": 2.239,
+        "p99_ms": 2.663,
+        "success_count": 96,
+        "error_count": 0,
+        "error_rate": 0.0,
+        "elapsed_seconds": 0.128477,
+        "throughput_per_second": 747.216
+      },
+      "stages": {
+        "rag.retrieval": {
+          "count": 96,
+          "min_ms": 0.504,
+          "max_ms": 1.159,
+          "avg_ms": 0.669,
+          "p50_ms": 0.617,
+          "p95_ms": 0.987,
+          "p99_ms": 1.147
+        },
+        "rag.post_retrieval_check": {
+          "count": 96,
+          "min_ms": 0.012,
+          "max_ms": 1.068,
+          "avg_ms": 0.231,
+          "p50_ms": 0.132,
+          "p95_ms": 0.802,
+          "p99_ms": 1.028
+        },
+        "rag.context_assembly": {
+          "count": 96,
+          "min_ms": 0.014,
+          "max_ms": 0.028,
+          "avg_ms": 0.019,
+          "p50_ms": 0.018,
+          "p95_ms": 0.024,
+          "p99_ms": 0.026
+        },
+        "rag.generation": {
+          "count": 90,
+          "min_ms": 0.047,
+          "max_ms": 0.167,
+          "avg_ms": 0.072,
+          "p50_ms": 0.062,
+          "p95_ms": 0.128,
+          "p99_ms": 0.147
+        },
+        "rag.citation_validation": {
+          "count": 90,
+          "min_ms": 0.064,
+          "max_ms": 0.146,
+          "avg_ms": 0.071,
+          "p50_ms": 0.067,
+          "p95_ms": 0.089,
+          "p99_ms": 0.12
+        },
+        "other": {
+          "count": 96,
+          "min_ms": 0.142,
+          "max_ms": 0.615,
+          "avg_ms": 0.285,
+          "p50_ms": 0.275,
+          "p95_ms": 0.354,
+          "p99_ms": 0.456
+        }
+      },
+      "extra": {
+        "avg_counts_per_query": {
+          "embedding_requests": 1.0,
+          "index_identity_calls": 1.0,
+          "llm_requests": 0.938,
+          "repository_get_latest_version": 5.062,
+          "repository_get_version": 0.0,
+          "repository_operations_total": 5.062,
+          "search_calls": 1.0
+        },
+        "dispositions": {
+          "answered": 90,
+          "abstained": 6
+        },
+        "avg_citations": 0.938,
+        "avg_passages": 3.219,
+        "error_types": {}
+      }
+    }
+  }
+}
