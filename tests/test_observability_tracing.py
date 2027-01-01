@@ -19,6 +19,7 @@ from aksara.ingestion.pipeline import IngestionPipeline, IngestionSettings
 from aksara.interfaces.embeddings import EmbeddingProvider, EmbeddingResult
 from aksara.interfaces.search import SearchQuery
 from aksara.main import create_app
+from aksara.middleware import request_id_context
 from aksara.providers.azure_search import AzureSearchProvider, IndexIdentity, build_index_schema
 from aksara.retrieval.config import RetrievalConfig
 from aksara.retrieval.mapping import map_indexed_chunk
@@ -421,6 +422,94 @@ def test_api_question_trace_correlates_auth_retrieval_and_generation(
     assert query_log["outcome"] == "answered"
 
 
+def test_server_spans_sanitize_exception_text_and_query_strings() -> None:
+    app = create_app(Settings(_env_file=None, app_env="test"))
+
+    @app.get("/trace-probe")
+    async def trace_probe() -> dict[str, bool]:
+        raise RuntimeError("CANARY-TRACE-EXCEPTION")
+
+    reset_spans()
+    with TestClient(app, raise_server_exceptions=False) as client:
+        response = client.get(
+            "/trace-probe?q=CANARY-QUERY-TEXT",
+            headers={"X-Request-ID": "trace-sanitize-1"},
+        )
+
+    assert response.status_code == 500
+    spans = finished_spans()
+    assert spans
+    serialized = repr(
+        [
+            (
+                span.name,
+                dict(span.attributes or {}),
+                span.status.description,
+                [(event.name, dict(event.attributes or {})) for event in span.events],
+            )
+            for span in spans
+        ]
+    )
+    assert "CANARY" not in serialized
+    for span in spans:
+        attributes = dict(span.attributes or {})
+        for key, value in attributes.items():
+            assert not key.lower().endswith(".query")
+            if key.lower() in {"http.url", "url.full"}:
+                assert "?" not in str(value)
+
+
+def test_unhandled_error_log_keeps_request_id() -> None:
+    app = create_app(Settings(_env_file=None, app_env="test"))
+
+    @app.get("/boom-log")
+    async def boom_log() -> dict[str, bool]:
+        raise RuntimeError("boom")
+
+    with (
+        TestClient(app, raise_server_exceptions=False) as client,
+        capture_logs() as records,
+    ):
+        response = client.get("/boom-log", headers={"X-Request-ID": "boom-log-1"})
+
+    assert response.status_code == 500
+    assert response.headers["X-Request-ID"] == "boom-log-1"
+    assert response.json()["error"]["request_id"] == "boom-log-1"
+    entries = json_logs(records)
+    unhandled = next(item for item in entries if item["message"] == "unhandled_error")
+    assert unhandled["request_id"] == "boom-log-1"
+    assert unhandled["event"] == "unhandled_error"
+    assert unhandled["error_code"] == "internal_error"
+    assert unhandled["status_code"] == 500
+
+
+def test_direct_rag_call_generates_correlation_id(
+    sample_results: tuple[SearchResult, ...],
+) -> None:
+    service = build_service(
+        search_provider=MockSearchProvider(sample_results),
+        repository=setup_repository(sample_results),
+        llm_provider=MockLLMProvider(),
+    )
+    token = request_id_context.set("-")
+    try:
+        with capture_logs() as records:
+            outcome = asyncio.run(
+                service.answer_question("What should be inspected?", default_user())
+            )
+    finally:
+        request_id_context.reset(token)
+
+    entries = json_logs(records)
+    generated = {item["request_id"] for item in entries if item["logger"] == "aksara.generation"}
+    assert generated
+    assert "-" not in generated
+    assert len(generated) == 1
+    assert outcome.usage.request_id == next(iter(generated))
+    messages = {item["message"] for item in entries if item["logger"] == "aksara.generation"}
+    assert {"retrieval.completed", "llm.completed", "query.completed"} <= messages
+
+
 def test_retrieval_orchestrator_emits_metrics_logs_and_span(
     sample_results: tuple[SearchResult, ...],
 ) -> None:
@@ -457,9 +546,11 @@ def test_retrieval_orchestrator_emits_metrics_logs_and_span(
     assert completed["result_count"] == len(results)
     assert completed["outcome"] == "ok"
     assert completed["duration_ms"] >= 0
+    assert completed["request_id"] != "-"
     spans = finished_spans()
     retrieval_span = _span_by_name(spans, "retrieval.query")
     assert retrieval_span.attributes["retrieval.result_count"] == len(results)
+    assert retrieval_span.attributes["request.id"] == completed["request_id"]
     _assert_no_canary_in_spans(spans)
     duration_count, _ = histogram_totals("aksara.retrieval.duration", {"outcome": "ok"})
     results_count, _ = histogram_totals("aksara.retrieval.results", {"outcome": "ok"})

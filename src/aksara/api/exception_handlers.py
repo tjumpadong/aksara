@@ -20,7 +20,12 @@ from aksara.domain.errors import (
     SearchProviderError,
     UnsupportedDocumentFormatError,
 )
-from aksara.middleware import REQUEST_ID_HEADER, REQUEST_ID_PATTERN, request_id_context
+from aksara.middleware import (
+    REQUEST_ID_HEADER,
+    REQUEST_ID_PATTERN,
+    correlation_context,
+    request_id_context,
+)
 from aksara.observability.metrics import record_error
 
 logger = logging.getLogger(__name__)
@@ -106,6 +111,19 @@ def _field_error_code(error_type: str) -> str:
     return "invalid_value"
 
 
+def _log_validation_failure(error_code: ErrorCode, status_code: int) -> None:
+    logger.warning(
+        "request_validation_failed",
+        extra={
+            "event": "request_validation_failed",
+            "outcome": "error",
+            "error_code": error_code.value,
+            "status_code": status_code,
+        },
+    )
+    record_error(stage="api", error_code=error_code.value)
+
+
 async def _handle_request_validation_error(
     request: Request,
     exc: Exception,
@@ -114,6 +132,7 @@ async def _handle_request_validation_error(
         return _error_response(request, 500, ErrorCode.INTERNAL_ERROR, "Internal server error.")
     errors = exc.errors()
     if any(error.get("type") == "json_invalid" for error in errors):
+        _log_validation_failure(ErrorCode.INVALID_REQUEST, 400)
         return _error_response(
             request,
             400,
@@ -128,16 +147,7 @@ async def _handle_request_validation_error(
         )
         for error in errors
     ]
-    logger.warning(
-        "request_validation_failed",
-        extra={
-            "event": "request_validation_failed",
-            "outcome": "error",
-            "error_code": ErrorCode.VALIDATION_FAILED.value,
-            "status_code": 422,
-        },
-    )
-    record_error(stage="api", error_code=ErrorCode.VALIDATION_FAILED.value)
+    _log_validation_failure(ErrorCode.VALIDATION_FAILED, 422)
     return _error_response(
         request,
         422,
@@ -231,16 +241,17 @@ async def _handle_configuration_error(request: Request, exc: Exception) -> JSONR
 
 
 async def _handle_unexpected_error(request: Request, exc: Exception) -> JSONResponse:
-    logger.error(
-        "unhandled_error",
-        extra={
-            "event": "unhandled_error",
-            "outcome": "error",
-            "error_code": ErrorCode.INTERNAL_ERROR.value,
-            "status_code": 500,
-            "error_type": type(exc).__name__,
-        },
-    )
+    with correlation_context(_resolve_request_id(request)):
+        logger.error(
+            "unhandled_error",
+            extra={
+                "event": "unhandled_error",
+                "outcome": "error",
+                "error_code": ErrorCode.INTERNAL_ERROR.value,
+                "status_code": 500,
+                "error_type": type(exc).__name__,
+            },
+        )
     record_error(stage="api", error_code=ErrorCode.INTERNAL_ERROR.value)
     return _error_response(request, 500, ErrorCode.INTERNAL_ERROR, "Internal server error.")
 

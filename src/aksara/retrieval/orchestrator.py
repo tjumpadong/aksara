@@ -11,6 +11,7 @@ from aksara.domain.enums import DocumentStatus
 from aksara.domain.models import SearchResult, UserContext
 from aksara.interfaces.repository import DocumentRepository
 from aksara.interfaces.search import SearchProvider, SearchQuery
+from aksara.middleware import correlation_context, resolve_correlation_id
 from aksara.observability.fields import error_code_for
 from aksara.observability.metrics import record_error, record_retrieval
 from aksara.retrieval.authorization import AuthorizationPolicy, is_effective
@@ -56,9 +57,14 @@ class RetrievalOrchestrator:
     ) -> list[SearchResult]:
         """Return authorized, ranked results for a normalized query."""
         started = time.perf_counter()
-        with _TRACER.start_as_current_span(
-            "retrieval.query", record_exception=False, set_status_on_exception=False
-        ) as span:
+        resolved_request_id = resolve_correlation_id()
+        with (
+            correlation_context(resolved_request_id),
+            _TRACER.start_as_current_span(
+                "retrieval.query", record_exception=False, set_status_on_exception=False
+            ) as span,
+        ):
+            span.set_attribute("request.id", resolved_request_id)
             try:
                 results = await self._search(query, user_context, limit=limit)
             except Exception as error:

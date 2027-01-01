@@ -8,6 +8,8 @@ from aksara.domain.errors import LLMProviderError
 from aksara.domain.models import SearchResult
 from aksara.generation.config import RagConfig
 from aksara.main import create_app
+from aksara.observability import metrics as metrics_module
+from aksara.observability import tracing as tracing_module
 from aksara.observability.cost import LlmPricing
 from aksara.observability.metrics import build_meter_provider
 from aksara.observability.tracing import build_tracer_provider
@@ -57,6 +59,17 @@ def test_llm_pricing_estimates_cost_and_handles_unconfigured_rates() -> None:
         pricing.estimate_usd(input_tokens=-1, output_tokens=0)
 
 
+def test_otlp_endpoint_helpers_normalize_signal_suffixes() -> None:
+    base = "https://collector.example:4318"
+
+    assert metrics_module._metrics_endpoint(f"{base}/v1/traces") == f"{base}/v1/metrics"
+    assert metrics_module._metrics_endpoint(f"{base}/v1/metrics") == f"{base}/v1/metrics"
+    assert metrics_module._metrics_endpoint(f"{base}/") == f"{base}/v1/metrics"
+    assert tracing_module._trace_endpoint(f"{base}/v1/metrics") == f"{base}/v1/traces"
+    assert tracing_module._trace_endpoint(f"{base}/v1/traces") == f"{base}/v1/traces"
+    assert tracing_module._trace_endpoint(base) == f"{base}/v1/traces"
+
+
 def test_provider_builders_require_an_exporter_and_set_resource_identity() -> None:
     disabled = _settings(otel_service_name="aksara-test")
     assert build_tracer_provider(disabled) is None
@@ -65,12 +78,17 @@ def test_provider_builders_require_an_exporter_and_set_resource_identity() -> No
     span_exporter = InMemorySpanExporter()
     tracer_provider = build_tracer_provider(disabled, extra_exporters=[span_exporter])
     assert tracer_provider is not None
-    with tracer_provider.get_tracer("aksara.test").start_as_current_span("builder.span"):
-        pass
+    with tracer_provider.get_tracer("aksara.test").start_as_current_span("builder.span") as span:
+        span.set_attribute("http.url", "http://example.test/search?q=CANARY-QUERY")
+        span.record_exception(RuntimeError("CANARY-EXCEPTION"))
     spans = span_exporter.get_finished_spans()
     assert len(spans) == 1
     assert spans[0].resource.attributes["service.name"] == "aksara-test"
     assert spans[0].resource.attributes["deployment.environment.name"] == "test"
+    assert "CANARY" not in repr(
+        (dict(spans[0].attributes or {}), spans[0].status.description, spans[0].events)
+    )
+    assert spans[0].attributes["http.url"] == "http://example.test/search"
     tracer_provider.shutdown()
 
     metric_reader = InMemoryMetricReader()
@@ -141,6 +159,37 @@ def test_api_request_emits_structured_log_and_metrics_with_request_id() -> None:
         {"http.method": "GET", "http.route": "/health"},
     )
     assert duration_count - before_duration_count == 1
+
+
+def test_malformed_json_logs_and_counts_validation_error() -> None:
+    app = create_app(_settings())
+    before_errors = counter_total(
+        "aksara.errors", {"stage": "api", "error_code": "invalid_request"}
+    )
+    with TestClient(app) as client, capture_logs() as records:
+        response = client.post(
+            "/api/v1/questions",
+            content="{bad json",
+            headers={
+                "content-type": "application/json",
+                "X-Request-ID": "bad-json-1",
+            },
+        )
+
+    assert response.status_code == 400
+    entries = json_logs(records)
+    failed = [item for item in entries if item["message"] == "request_validation_failed"]
+    assert len(failed) == 1
+    assert failed[0]["event"] == "request_validation_failed"
+    assert failed[0]["outcome"] == "error"
+    assert failed[0]["error_code"] == "invalid_request"
+    assert failed[0]["status_code"] == 400
+    assert failed[0]["request_id"] == "bad-json-1"
+    assert (
+        counter_total("aksara.errors", {"stage": "api", "error_code": "invalid_request"})
+        - before_errors
+        >= 1
+    )
 
 
 def test_api_errors_are_logged_and_counted_without_path_cardinality() -> None:

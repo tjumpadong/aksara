@@ -22,7 +22,6 @@ LOG_EXTRA_FIELDS: tuple[str, ...] = (
     "error_code",
     "error_type",
     "model_id",
-    "embedding_model_id",
     "prompt_version",
     "pipeline_version",
     "input_tokens",
@@ -33,7 +32,6 @@ LOG_EXTRA_FIELDS: tuple[str, ...] = (
     "degraded",
     "duration_ms",
     "attempt",
-    "retry_count",
     "document_id",
     "version_id",
     "chunk_id",
@@ -62,7 +60,8 @@ _SENSITIVE_PATTERNS: tuple[tuple[re.Pattern[str], str], ...] = (
     (
         re.compile(
             r"(?i)\b(password|passwd|secret|access_token|refresh_token|token|"
-            r"api[_-]?key|authorization)\b\s*[=:]\s*[^\s,;]+"
+            r"api[_-]?key|authorization)\b\s*[=:]\s*"
+            r"(?:(?:bearer|basic)\s+)?(?:'[^']*'|\"[^\"]*\"|[^\s,;]+)"
         ),
         r"\1=[REDACTED]",
     ),

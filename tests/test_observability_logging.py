@@ -8,7 +8,7 @@ from opentelemetry import trace
 
 from aksara.config import Settings
 from aksara.middleware import request_id_context
-from aksara.observability.logging import JsonLogFormatter, configure_logging
+from aksara.observability.logging import JsonLogFormatter, configure_logging, redact_text
 from tests.support.telemetry import ensure_telemetry_providers
 
 
@@ -72,6 +72,20 @@ def test_json_log_drops_unknown_fields_and_redacts_credentials() -> None:
     assert "[REDACTED]" in payload["message"]
     assert "[REDACTED]" in payload["event"]
     assert payload["event"].startswith("request with Bearer ")
+
+
+def test_redact_text_masks_basic_auth_and_quoted_secrets() -> None:
+    basic = redact_text("Authorization: Basic dXNlcjpwYXNz")
+    quoted = redact_text("password = 'secret with spaces'")
+    double_quoted = redact_text('password = "secret with spaces"')
+
+    assert "dXNlcjpwYXNz" not in basic
+    assert "secret" not in quoted
+    assert "with spaces" not in quoted
+    assert "with spaces" not in double_quoted
+    assert "[REDACTED]" in basic
+    assert "[REDACTED]" in quoted
+    assert "[REDACTED]" in double_quoted
 
 
 def test_json_log_redacts_credentials_in_exception_text() -> None:

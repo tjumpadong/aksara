@@ -216,6 +216,8 @@ def configure_metrics(settings: Settings) -> MeterProvider | None:
 
 def _metrics_endpoint(base_url: str) -> str:
     base = base_url.rstrip("/")
-    if base.endswith("/v1/metrics"):
-        return base
+    for suffix in ("/v1/traces", "/v1/metrics"):
+        if base.endswith(suffix):
+            base = base[: -len(suffix)]
+            break
     return f"{base}/v1/metrics"

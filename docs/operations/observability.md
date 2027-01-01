@@ -53,13 +53,14 @@ Example `query.completed` record (synthetic values):
 ### Privacy and redaction
 
 - **No content by default.** Logs never include document text, chunk text, titles or section paths derived from content, prompts, completions, embeddings, raw query/question text, or provider SDK payloads.
-- **No credentials.** Bearer tokens, JWTs, passwords, API keys, authorization headers, cookies, and connection strings are never logged. `JsonLogFormatter` additionally redacts bearer/token/password-shaped substrings in message, allowed string extras, and exception text as defense in depth.
+- **No credentials.** Bearer tokens, JWTs, passwords, API keys, authorization headers, cookies, and connection strings are never logged. `JsonLogFormatter` additionally redacts bearer/basic/token/password-shaped substrings, including quoted values, in message, allowed string extras, and exception text as defense in depth.
 - **Allow-list extraction.** Only fields named in `LOG_EXTRA_FIELDS` are copied from a log record; any other extra is discarded.
 - **Safe identifiers only.** Opaque `request_id`, `document_id`, `version_id`, `chunk_id`, and `citation_id` values are allowed. Metric attributes never use these unbounded identifiers.
 - **Routes, not raw paths.** API logs record the matched route template (for example `/api/v1/questions`) or `unmatched`, never the raw path, query string, or request body.
+- **Sanitized spans.** Before export, spans drop `exception` events, clear error status descriptions, and strip query strings from URL attributes and query-only attributes.
 - **Stack traces** are retained only in diagnostic logs (redacted), never in API responses.
 
-Tests scan formatted logs and span attributes for synthetic canary questions, document content, titles, and provider error text.
+Tests scan formatted logs, span attributes, span events, and status descriptions for synthetic canary questions, document content, titles, query strings, and provider error text.
 
 ## Request Tracing
 
@@ -82,7 +83,7 @@ flowchart TD
 |---|---|---|
 | Question path | API server span → `auth.resolve`, `rag.query` → `rag.retrieval` → `retrieval.embedding`, `retrieval.search`; `rag.generation` → `rag.citation_validation` | IDs (`request.id`, opaque document/chunk IDs where applicable), language, model `model_id`, prompt version, counts, token counts, truncation/degraded flags, outcomes, error codes |
 | Ingestion pipeline | `ingestion.process` → `ingestion.parse`, `ingestion.chunk`, `ingestion.embedding` → `embedding.generate`, `ingestion.index` | `request.id`, version/document IDs (opaque), pipeline version, model ID, page/chunk/attempt counts, outcome, error code |
-| Retrieval orchestrator | `retrieval.query` | Outcome, result count, error code |
+| Retrieval orchestrator | `retrieval.query` | `request.id`, outcome, result count, error code |
 | Search adapter | `retrieval.embedding`, `retrieval.search` | Embedding model ID, dense/reranker flags, candidate count, outcome |
 
 ### Correlation identifiers
@@ -90,6 +91,7 @@ flowchart TD
 - HTTP requests accept a valid `X-Request-ID` header (pattern `[A-Za-z0-9._-]{1,128}`) or generate a UUID hex ID; the ID is echoed in the response header and in `error.request_id`.
 - The request ID is bound in context for the request and attached to every log line, span attribute (`request.id` on API and root spans), and `QueryUsage` record.
 - Background ingestion without an HTTP request generates an opaque correlation ID for the processing call so all stage logs and spans share one identifier; the context is restored afterward.
+- Direct non-HTTP calls to the RAG service and retrieval orchestrator also generate an opaque correlation ID when no request ID is supplied or bound, so spans, logs, and usage records still correlate.
 - Logs include the active `trace_id` and `span_id`, linking logs to traces without logging content.
 - No span sampling is configured in the MVP; when an exporter is enabled, spans (including error paths) are exported. Sampling can be added later without changing span names or attributes.
 

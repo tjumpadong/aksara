@@ -14,6 +14,7 @@ from opentelemetry.sdk.trace.export import SimpleSpanProcessor
 from opentelemetry.sdk.trace.export.in_memory_span_exporter import InMemorySpanExporter
 
 from aksara.observability.logging import JsonLogFormatter
+from aksara.observability.tracing import SanitizingSpanExporter
 
 _SPAN_EXPORTER = InMemorySpanExporter()
 _METRIC_READER = InMemoryMetricReader()
@@ -25,7 +26,7 @@ def ensure_telemetry_providers() -> None:
     if _PROVIDERS_READY:
         return
     tracer_provider = TracerProvider()
-    tracer_provider.add_span_processor(SimpleSpanProcessor(_SPAN_EXPORTER))
+    tracer_provider.add_span_processor(SimpleSpanProcessor(SanitizingSpanExporter(_SPAN_EXPORTER)))
     trace.set_tracer_provider(tracer_provider)
     metrics.set_meter_provider(MeterProvider(metric_readers=[_METRIC_READER]))
     _PROVIDERS_READY = True

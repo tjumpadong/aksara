@@ -23,7 +23,7 @@ from aksara.generation.usage import RagOutcome
 from aksara.interfaces.llm import LLMProvider, LLMRequest, LLMResponse
 from aksara.interfaces.repository import DocumentRepository
 from aksara.interfaces.search import SearchProvider, SearchQuery
-from aksara.middleware import correlation_context, request_id_context
+from aksara.middleware import correlation_context, resolve_correlation_id
 from aksara.observability.fields import error_code_for
 from aksara.observability.metrics import (
     record_error,
@@ -76,7 +76,7 @@ class RagService:
         """Answer a validated question with citations or a safe abstention."""
         started = time.perf_counter()
         language = detect_question_language(question)
-        resolved_request_id = request_id or request_id_context.get()
+        resolved_request_id = resolve_correlation_id(request_id)
 
         with (
             correlation_context(resolved_request_id),

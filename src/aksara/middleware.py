@@ -46,6 +46,16 @@ def _resolve_request_id(candidate: str | None) -> str:
     return uuid.uuid4().hex
 
 
+def resolve_correlation_id(request_id: str | None = None) -> str:
+    """Return a supplied or active correlation ID, generating one when absent."""
+    if request_id:
+        return request_id
+    current = request_id_context.get()
+    if current != "-":
+        return current
+    return uuid.uuid4().hex
+
+
 @contextmanager
 def correlation_context(request_id: str) -> Iterator[None]:
     """Bind a request or correlation identifier for the enclosed operation."""
