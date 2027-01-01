@@ -12,6 +12,7 @@ This section defines how contributors work on Aksara: coding standards, Git work
 | [Git workflow](git-workflow.md) | Branching, commits, reviews, and releases |
 | [Local development](local-development.md) | Environment setup and expected developer workflow |
 | [CI pipeline](ci.md) | GitHub Actions quality, test, evaluation, container, and infrastructure checks |
+| [Docker environment](docker.md) | Container image, Compose stack, migrations, health checks, volumes, shutdown, and verification |
 | [Implementation readiness](implementation-readiness.md) | Pre-implementation review, confirmed scope and decisions, interfaces, blockers, and workstream boundaries |
 | [Ingestion implementation](ingestion-implementation.md) | Implemented MVP ingestion modules, decisions, contract dependencies, and validation |
 | [Retrieval engine implementation](retrieval-implementation.md) | Implemented retrieval modules, Azure AI Search adapter, filtering, ranking, orchestration, tests, and limitations |

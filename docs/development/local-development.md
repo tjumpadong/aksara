@@ -12,7 +12,7 @@ This document describes how to run, test, and validate Aksara locally. The stack
 - Baseline unit tests cover configuration, health, readiness, request IDs, log format, error handling, and migrations; integration tests cover PostgreSQL persistence and are skipped without a database.
 - Shared MVP contracts, synthetic fixtures, mock adapters, and initial contract tests exist under `src/aksara/` and `tests/`.
 - Ingestion, retrieval, generation, authorization, and evaluation remain `Planned`; see [implementation readiness](implementation-readiness.md) for blockers and workstream boundaries.
-- Local PostgreSQL and Azurite are defined in `compose.yaml`. Azure AI Search, Azure OpenAI, Service Bus, Document Intelligence, and Key Vault have no local emulators; use a fake or a sandbox subscription.
+- Local PostgreSQL, Azurite, and the API container are defined in `compose.yaml`; see [Docker environment](docker.md) for the container workflow. Azure AI Search, Azure OpenAI, Service Bus, Document Intelligence, and Key Vault have no local emulators; use a fake or a sandbox subscription.
 
 ## Prerequisites
 
@@ -20,7 +20,7 @@ This document describes how to run, test, and validate Aksara locally. The stack
 |---|---|
 | Python | 3.12 |
 | Package manager | uv 0.11 or later |
-| Containers | Docker with Compose for local PostgreSQL and Azurite |
+| Containers | Docker with Compose for the local API, PostgreSQL, and Azurite stack |
 | Cloud access | Azure CLI with a sandbox subscription, only when exercising Azure services |
 | Infrastructure | OpenTofu 1.10 or later, only for infrastructure work |
 | Git | Required |
@@ -51,6 +51,8 @@ uv run uvicorn aksara.main:app --reload
 
 The API starts without cloud configuration. Cloud-backed features fail with a clear configuration error until their endpoints and identity are provided.
 
+To run the API itself in the container stack instead of a local Uvicorn process, follow [Docker environment](docker.md). The container path builds the image, applies migrations from the API entrypoint, and exposes `GET /health` on `127.0.0.1:8000`.
+
 Verify the service:
 
 ```bash
@@ -73,6 +75,7 @@ The response reports the service name, environment, and version; the `X-Request-
 | PostgreSQL integration tests | `AKSARA_TEST_DATABASE_URL=postgresql://... uv run pytest tests/integration` |
 | Run the API | `uv run uvicorn aksara.main:app --reload` |
 | Build the container | `docker build -t aksara:local .` |
+| Run the container stack | `docker compose up --build -d` (see [Docker environment](docker.md)) |
 | Validate infrastructure | `tofu -chdir=infra init -backend=false && tofu -chdir=infra validate` |
 
 The same format, lint, type, and test commands run in [CI](ci.md). In CI, a disposable PostgreSQL service sets `AKSARA_TEST_DATABASE_URL` so PostgreSQL integration tests execute; locally they are skipped automatically unless `AKSARA_TEST_DATABASE_URL` points at a disposable PostgreSQL database — never point tests at a database you cannot reset. The CI pipeline also validates the golden dataset, deterministic fixture evaluation, container build and startup, and OpenTofu formatting and validation.
@@ -140,6 +143,7 @@ Do not point a local environment at production data stores. Tests and fixtures u
 
 ## Related Documents
 
+- [Docker environment](docker.md)
 - [Coding standards](coding-standards.md)
 - [Git workflow](git-workflow.md)
 - [CI pipeline](ci.md)

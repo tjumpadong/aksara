@@ -118,8 +118,8 @@ modifying them:
    that health payload, and stops the container. Container logs are printed only
    if startup fails.
 
-The Compose validation is configuration-only; `compose.yaml` defines local
-PostgreSQL and Azurite backing services rather than an application service.
+The Compose validation is configuration-only; `compose.yaml` defines the local
+API container, PostgreSQL, and Azurite services.
 
 ### OpenTofu validation
 
@@ -245,8 +245,9 @@ validating Compose locally.
   security suite in `tests/security` runs on every pipeline.
 - Container layer caching across runs and image publishing are not configured;
   no registry or deployment is used.
-- The Compose check validates configuration only; it does not start PostgreSQL or
-  Azurite. PostgreSQL-backed application tests use the CI service container.
+- The Compose check validates configuration only; it does not start the Compose
+  stack (PostgreSQL, Azurite, or the API container). PostgreSQL-backed
+  application tests use the CI service container.
 
 ## Related Documents
 
